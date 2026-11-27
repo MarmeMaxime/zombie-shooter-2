@@ -25,4 +25,25 @@ const SPRITES_FOSSOYEUR = {
     lancer: images('monstres/fossoyeur/lancer', 4),
     tombe: images('monstres/tombe/tombe', 3)
 };
+// Tirés des sprites du Zombie et du Tank d'origine (outils/sprites/zombies_derives.js)
+const SPRITES_POURRI = { marche: images('monstres/pourri/marche', 6), rampant: images('monstres/rampant/marche', 8) };
+// main / collier : où accrocher la laisse, image par image (pixels du sprite ; zombies_derives.js et chien_sprite.js)
+const SPRITES_PROMENEUR = {
+    marche: images('monstres/promeneur/marche', 6),
+    chien: images('monstres/chien/marche', 8),
+    main: [[10, 31], [18, 36], [26, 29], [24, 31], [17, 36], [11, 33]],
+    collier: [[15, 23], [15, 24], [15, 25], [15, 24], [15, 23], [15, 22], [15, 21], [15, 22]]
+};
+// bouche : où naissent les notes de musique, pour chaque image du chant (pixels du sprite)
+const SPRITES_CHANTEUSE = { marche: images('monstres/chanteuse/marche', 12), chant: images('monstres/chanteuse/chant', 4), bouche: [[31, 16], [36, 16], [32, 16], [36, 16]] };
+// Le Ferrailleur : corps nu (marche, creuse) ; ses 6 pièces d'armure posées sur chaque image de
+// marche (portees, dans l'ordre où le jeu les pose) ; chaque pièce seule, avec son coin sur
+// l'image 1 (ancres, pixels de l'image 128), pour celles qui sautent (outils/sprites/ferrailleur_sprite.js)
+const SPRITES_FERRAILLEUR = {
+    marche: images('monstres/ferrailleur/marche', 8),
+    creuse: images('monstres/ferrailleur/creuse', 4),
+    plaques: images('monstres/ferrailleur/plaque', 6),
+    portees: [1, 2, 3, 4, 5, 6].map(k => images('monstres/ferrailleur/armure' + k + '-', 8)),
+    ancres: [[40, 74], [48, 58], [60, 28], [36, 34], [8, 60], [22, 14]]   // jupe, plaque, portière, enjoliveur, pare-chocs, seau
+};
 const SPRITES_ATTACHE = { attache: images('monstres/zombie-attache/attache', 8), poteau: image('monstres/zombie-attache/poteau') };

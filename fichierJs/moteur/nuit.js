@@ -29,6 +29,12 @@ function yeux(z) {
         case 'emeute': return [[25, 14]];
         case 'pondeuse': return [[25, 15]];
         case 'larve': return [[7, 28]];
+        case 'pourri': return [[28, 8]];      // tirés du Zombie : son œil à lui
+        case 'rampant': return [[7, 30]];
+        case 'promeneur': return [[28, 8]];
+        case 'chien': return [[10, 24]];
+        case 'chanteuse': return [[29, 10]];  // tirée du Tank
+        case 'ferrailleur': return z.fer && z.fer.creuse > 0 ? [[31, 59]] : [[27, 39]];   // sprite de 128 px
         default: return [[t * 0.42, t * 0.08], [t * 0.42 + 4, t * 0.08]];
     }
 }

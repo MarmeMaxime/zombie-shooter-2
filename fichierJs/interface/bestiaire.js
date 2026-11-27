@@ -52,6 +52,27 @@ const FICHES = [
         conseil: 'Tire une fois pour le faire bouger, puis achève-le pendant qu\'il transpire.'
     },
     {
+        // Le Pourri et son Rampant ne font qu'un : on compte les Rampants achevés
+        type: 'pourri', nom: 'Le Pourri', compte: 'rampant',
+        description: 'Il a raté l\'apocalypse de peu : il était déjà en train de pourrir. Ses jambes tiennent avec de la bonne volonté et un peu de lichen. Au premier coup, elles abandonnent. Lui, non.',
+        conseil: 'Il tombe au premier tir, mais son buste continue en rampant, au ras du sol : baisse ta visée.'
+    },
+    {
+        type: 'promeneur', nom: 'Le Promeneur',
+        description: 'Il sortait le chien quand tout a commencé. Il n\'a jamais trouvé de raison de rentrer. Robe de chambre, pantoufles, et toujours pas de sac pour ramasser.',
+        conseil: 'Tue le chien d\'abord. Si tu tues le maître, le chien est lâché, et il est rapide.'
+    },
+    {
+        type: 'chien', nom: 'Le Chien',
+        description: 'Un bon chien. Enfin, il l\'a été. Il rapporte encore, mais plus la balle : ton bras. En laisse, il tire à droite, à gauche, partout sauf au pied.',
+        conseil: 'En laisse, il zigzague devant son maître. Lâché, il zigzague sur tout l\'écran.'
+    },
+    {
+        type: 'chanteuse', nom: 'La Diva', hardcore: true,
+        description: 'Elle devait chanter le soir de la première. La salle s\'est vidée, puis s\'est remplie de zombies. Ils adorent. Chaque fois qu\'elle pousse sa note, ils accourent pour le rappel.',
+        conseil: 'Quand elle s\'arrête pour chanter, abats-la avant la dernière note, sinon une horde arrive.'
+    },
+    {
         type: 'boss', nom: 'Le Mastodonte', boss: true,
         description: 'Deux mètres cinquante de chair verdâtre. Des pustules qui clignotent comme des guirlandes de Noël, une haleine qui décolle le papier peint, un crachat d\'acide qui troue le bitume. Elle sent le fromage oublié tout l\'été dans une voiture. Les autres zombies changent de trottoir quand elle passe. Et pourtant… elle t\'aime. Vraiment. Chaque crachat est une déclaration, chaque zombie qu\'elle invoque, un bouquet de fleurs. Son petit nom, c\'est Alana.',
         conseil: 'Elle arrive une fois sur deux. Sors de la ligne de son crachat. Ne lui brise pas le cœur trop vite.'
@@ -60,6 +81,11 @@ const FICHES = [
         type: 'fossoyeur', nom: 'Le Fossoyeur', boss: true,
         description: 'Il a enterré tout le village, puis le village d\'à côté, puis lui-même. Il ne s\'en est jamais remis. Maintenant il creuse pour les autres, il te réserve une place au premier rang et il prend les mesures à distance, à coups de pelle. Il est très professionnel : chaque tombe est livrée avec son occupant.',
         conseil: 'Sors du cercle avant que la pelletée tombe. Casse les tombes avant qu\'elles s\'ouvrent, ou tape le patron.'
+    },
+    {
+        type: 'ferrailleur', nom: 'Le Ferrailleur', boss: true,
+        description: 'Un mutant qui se prend pour une casse automobile. Personne ne sait d\'où sort sa ferraille : il plonge les bras dans le sable et il en tire une portière, un enjoliveur, une plaque du Nord. Il se rhabille avec. C\'est son côté coquet.',
+        conseil: 'Chaque tir arrache une pièce de son armure. Une fois nu, il creuse pour s\'en refaire une : c\'est là qu\'il faut taper. Sors de la ligne de ce qui roule.'
     }
 ];
 
@@ -71,7 +97,7 @@ const Bestiaire = (() => {
 
     // Ancienne sauvegarde : les monstres déjà tués sont découverts
     for (const f of FICHES) {
-        if (!decouverts().includes(f.type) && (Sauvegarde.donnees.stats.tues[f.type] || 0) > 0) decouverts().push(f.type);
+        if (!decouverts().includes(f.type) && (Sauvegarde.donnees.stats.tues[f.compte || f.type] || 0) > 0) decouverts().push(f.type);
     }
 
     // Appelée à la première apparition d'un monstre dans une partie (zombie.js)
@@ -123,7 +149,7 @@ const Bestiaire = (() => {
             texte.append(nom, desc);
             if (connu) {
                 const conseil = document.createElement('small');
-                conseil.textContent = T('💡 {conseil} · Tués : {n}', { conseil: f.conseil, n: Sauvegarde.donnees.stats.tues[f.type] || 0 });
+                conseil.textContent = T('💡 {conseil} · Tués : {n}', { conseil: f.conseil, n: Sauvegarde.donnees.stats.tues[f.compte || f.type] || 0 });
                 texte.append(conseil);
             }
             ligne.append(vignette(f.type, connu), texte);

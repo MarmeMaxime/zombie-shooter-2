@@ -67,7 +67,8 @@ const CONFIG = {
         normaux: { base: 8, parVague: 3 },
         speciaux: {
             tank: [2, 0.5, 6], joggeur: [3, 0.4, 5], emeute: [4, 0.35, 4], pondeuse: [5, 0.35, 4],
-            infirmier: [6, 0.25, 3], magicalgirl: [3, 0.4, 5], boxeur: [7, 0.3, 4]
+            infirmier: [6, 0.25, 3], magicalgirl: [3, 0.4, 5], boxeur: [7, 0.3, 4],
+            pourri: [2, 0.4, 5], promeneur: [4, 0.3, 3], chanteuse: [6, 0.25, 2]
         },
         intervalle: { depart: 1.6, min: 0.55, parVague: 0.07 },   // secondes entre deux monstres
         boutique: {
@@ -274,6 +275,78 @@ const CONFIG = {
         rechargeEsquive: 4         // après une esquive, il est essoufflé : 4 s pour le toucher
     },
 
+    // Le Pourri (normal et hardcore) : il tombe au premier tir… et son buste continue
+    // en rampant (pourri.js). Les deux ne comptent que pour une victime.
+    pourri: {
+        taille: 64,
+        points: 10,
+        pv: 1,
+        vitesseMin: { normal: 70, hardcore: 85 },
+        vitesseAleatoire: 15,
+        dureeImage: 0.24,          // 6 images par pas (assets/monstres/pourri/, tirées du Zombie)
+        intervalle: { normal: 14, hardcore: 16 },
+        premiereApparition: { normal: 30, hardcore: 45 },
+        remplacement: 1,           // deux cibles en une : il remplace un zombie normal entier
+        devient: 'rampant'
+    },
+    // Le Rampant : jamais d'apparition seul ; lent, mais au ras du sol, petit à viser
+    rampant: {
+        invoque: true,
+        taille: 48,
+        points: 15,
+        pv: 1,
+        vitesseMin: { normal: 36, hardcore: 44 },
+        vitesseAleatoire: 8,
+        dureeImage: 0.12           // 8 images (assets/monstres/rampant/)
+    },
+
+    // Le Promeneur (normal et hardcore) et son chien en laisse, qui zigzague devant lui.
+    // Maître tué d'abord : le chien est lâché, plus rapide, et zigzague sur tout l'écran (promeneur.js).
+    promeneur: {
+        taille: 64,
+        points: 30,
+        pv: 2,
+        vitesseMin: { normal: 36, hardcore: 42 },
+        vitesseAleatoire: 6,
+        dureeImage: 0.34,          // 6 images par pas (assets/monstres/promeneur/, tirées du Zombie)
+        intervalle: { normal: 22, hardcore: 26 },
+        premiereApparition: { normal: 70, hardcore: 100 },
+        remplacement: 1,           // il vient avec son chien : il remplace un zombie normal entier
+        laisse: 72,                // distance entre le maître et le chien
+        amplitude: 50,             // en laisse, le chien s'écarte jusqu'à 50 px de la ligne du maître
+        periode: 1.6               // secondes pour un aller-retour
+    },
+    chien: {
+        invoque: true,
+        taille: 48,
+        points: 20,
+        pv: 1,
+        vitesseMin: { normal: 150, hardcore: 175 },   // lâché (en laisse, il va au pas du maître)
+        vitesseAleatoire: 10,
+        dureeImage: 0.06,          // 8 images de galop (assets/monstres/chien/)
+        zigzag: 150                // lâché : vitesse verticale de ses zigzags
+    },
+
+    // La Diva (hardcore seulement) : elle s'arrête et chante ; si elle va au bout de son
+    // air, une horde accourt (chanteuse.js).
+    chanteuse: {
+        modes: ['hardcore'],
+        taille: 64,
+        points: 45,
+        pv: 2,
+        vitesseMin: 40,
+        vitesseAleatoire: 8,
+        dureeImage: 0.18,          // 12 images (assets/monstres/chanteuse/, tirées du Tank)
+        intervalle: 30,
+        premiereApparition: 120,
+        remplacement: 0.5,
+        xChant: 0.55,              // elle s'arrête ici pour chanter (fraction de la largeur) : à portée du fusil à pompe
+        xMin: 0.35,                // trop près du joueur, elle ne chante plus
+        dureeChant: 4.5,
+        horde: 5,
+        recharge: 9                // après une horde, elle reprend sa marche puis rechante
+    },
+
     // Boss « Le Fossoyeur » : alterne avec le Mastodonte (fossoyeur.js). Il reste
     // à distance, jette des pelletées là où est le joueur et creuse des tombes.
     fossoyeur: {
@@ -306,6 +379,30 @@ const CONFIG = {
         vitesseMin: 0,
         vitesseAleatoire: 0,
         dureeImage: 1
+    },
+
+    // Boss « Le Ferrailleur » (ferrailleur.js) : une armure de ferraille dont chaque tir arrache
+    // une pièce. Armé, il ne perd pas de PV et fait rouler de la ferraille sur la ligne du joueur.
+    // Nu, il s'agenouille et creuse pour s'en refaire une : c'est là qu'il faut taper.
+    ferrailleur: {
+        invoque: true,
+        nom: 'LE FERRAILLEUR',
+        taille: 128,
+        points: 600,
+        pvBase: 14,
+        pvParBoss: 3,
+        pvMax: 24,
+        vitesseMin: 24,
+        vitesseAleatoire: 0,
+        dureeImage: 0.18,          // 8 images par pas (assets/monstres/ferrailleur/)
+        xArret: 0.6,
+        suivi: 26,                 // vitesse à laquelle il suit la ligne du joueur
+        plaques: 6,                // pièces d'armure
+        delaiFerraille: 2.8,       // armé : il fait rouler un morceau de ferraille
+        vitesseFerraille: 230,
+        dureeCreuse: { normal: 7, hardcore: 5.5 },
+        colere: 75,                // au bout de 75 s, il avance sur le joueur
+        vitesseColere: 26
     },
 
     // Boss « Le Mastodonte » : arrive toutes les 3 minutes, plus résistant à chaque fois.

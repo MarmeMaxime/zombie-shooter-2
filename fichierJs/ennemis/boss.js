@@ -1,6 +1,6 @@
 /* =========================================================================
-   BOSS : apparition toutes les 3 minutes, en alternance le Mastodonte et le
-   Fossoyeur (fossoyeur.js), barre de vie en haut de l'écran.
+   BOSS : apparition toutes les 3 minutes, à tour de rôle le Mastodonte, le
+   Fossoyeur (fossoyeur.js) et le Ferrailleur (ferrailleur.js), barre de vie en haut de l'écran.
    LE MASTODONTE : crachats d'acide, invocations.
    Réglages : CONFIG.boss ; sprite : assets/monstres/mastodonte/ ; il fait partie de la liste
    « zombies » (zombie.js) pour les tirs et les collisions.
@@ -50,8 +50,8 @@ function reset_boss() {
 }
 
 function faire_apparaitre_boss(largeurCanvas, hauteurCanvas, typeImpose = null) {
-    // Un boss sur deux : Mastodonte, Fossoyeur, Mastodonte… (une mission de la campagne peut imposer le sien)
-    const type = typeImpose || (bossApparus % 2 === 0 ? 'boss' : 'fossoyeur');
+    // À tour de rôle : Mastodonte, Fossoyeur, Ferrailleur… (une mission de la campagne peut imposer le sien)
+    const type = typeImpose || ['boss', 'fossoyeur', 'ferrailleur'][bossApparus % 3];
     const cfg = TYPES_ZOMBIE[type].config;
     const pv = Math.min(cfg.pvMax, cfg.pvBase + cfg.pvParBoss * bossApparus);   // chaque boss est plus résistant que le précédent
     bossApparus++;
@@ -85,6 +85,7 @@ function fin_boss() {
     // Le Fossoyeur vaincu : sa terre encore en vol retombe sans effet (sinon une pelletée
     // coûtait une vie après sa mort). Ses tombes restent : elles s'ouvriront quand même.
     pelletees = [];
+    ferrailles = [];   // pareil pour la ferraille qui roulait encore (ferrailleur.js)
     prochainBoss = etat.temps + CONFIG.boss.intervalle;
     ui_boss.barre.classList.add('hidden');
 }

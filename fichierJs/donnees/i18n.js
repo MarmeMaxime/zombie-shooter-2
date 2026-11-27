@@ -99,5 +99,5 @@ const T = Langue.T;
 Langue.traduire_objets(Object.values(CONFIG.personnages), ['nom', 'description']);
 Langue.traduire_objets(Object.values(CONFIG.armes), ['nom']);
 Langue.traduire_objets(Object.values(CONFIG.pouvoirs), ['nom', 'description']);
-Langue.traduire_objets([CONFIG.boss, CONFIG.fossoyeur], ['nom']);
+Langue.traduire_objets([CONFIG.boss, CONFIG.fossoyeur, CONFIG.ferrailleur], ['nom']);
 if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = Langue.code === 'zombie' ? 'fr' : Langue.code;

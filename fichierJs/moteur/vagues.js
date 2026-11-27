@@ -3,7 +3,7 @@
    - Une vague = une liste de monstres qui arrivent un par un. Elle est finie
      quand tout est tué ; la partie se fige et la boutique s'ouvre.
    - Les espèces spéciales arrivent au fil des vagues (CONFIG.vagues), un boss
-     toutes les 5 vagues (Mastodonte et Fossoyeur à tour de rôle, boss.js).
+     toutes les 5 vagues (Mastodonte, Fossoyeur et Ferrailleur à tour de rôle, boss.js).
    - Le décor change après chaque boss (désert, ville, métro) ; certaines
      vagues se jouent de nuit, à la lampe (nuit.js).
    - Boutique : on dépense ses points en améliorations, valables jusqu'à la

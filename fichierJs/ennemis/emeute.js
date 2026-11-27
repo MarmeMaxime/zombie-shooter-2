@@ -63,7 +63,7 @@ function draw_eclats(ctx) {
     for (const p of eclats) {
         ctx.globalAlpha = 1 - p.age / p.duree;
         if (p.type === 'etincelle') {
-            ctx.fillStyle = '#ffe680';
+            ctx.fillStyle = p.couleur || '#ffe680';   // le Pourri y projette des bouts d'os et de chair
             ctx.fillRect(p.x, p.y, 2, 2);
         } else {
             // Le bouclier brisé tournoie et tombe

@@ -76,7 +76,8 @@ function hitbox(x, y, taille) {
     return { x: x + r, y: y + r, largeur: taille - 2 * r, hauteur: taille - 2 * r };
 }
 
-const hitbox_zombie = z => hitbox(z.x, z.y, z.taille);
+// Un monstre de forme particulière (le Rampant, au ras du sol) peut avoir sa propre hitbox
+const hitbox_zombie = z => (comportement(z).hitbox ? comportement(z).hitbox(z) : hitbox(z.x, z.y, z.taille));
 
 // Zombie touché le plus proche du joueur (le plus à gauche)
 function trouver_cible(zone) {
@@ -123,9 +124,14 @@ function intervalle_apparition(type, tempsJeu) {
 
 /* Un ennemi spécial remplace un zombie normal (le prochain normal est repoussé
    d'autant) et leur nombre à l'écran est plafonné : quand le plafond est atteint,
-   le suivant attend qu'une place se libère. Les larves ne comptent pas. */
-// Les tombes laissées par un Fossoyeur vaincu ne comptent pas : elles ne doivent pas bloquer les autres spéciaux
-const est_special = z => z.type !== 'normal' && z.type !== 'larve' && z !== boss && !(z.type === 'tombe' && !boss);
+   le suivant attend qu'une place se libère. Ceux qui n'apparaissent jamais seuls
+   (larves, Rampant, chien du Promeneur : config.invoque) ne comptent pas. */
+// Les tombes comptent tant que le Fossoyeur est là ; celles d'un Fossoyeur vaincu ne doivent pas bloquer les autres spéciaux
+const est_special = z => {
+    if (z === boss || z.type === 'normal') return false;
+    if (z.type === 'tombe') return Boolean(boss);
+    return !TYPES_ZOMBIE[z.type].config.invoque;
+};
 
 function gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     let speciaux = zombies.filter(est_special).length;
@@ -144,8 +150,8 @@ function gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
             creer_zombie(type, largeurCanvas, hauteurCanvas);
             if (special) {
                 speciaux++;
-                // il prend la place d'un zombie normal (ou d'une partie)
-                chronos.normal -= parMode(CONFIG.apparitions.remplacement) * intervalle_apparition('normal', tempsJeu);
+                // il prend la place d'un zombie normal (ou d'une partie ; plus pour ceux qui viennent à plusieurs)
+                chronos.normal -= parMode(cfg.remplacement ?? CONFIG.apparitions.remplacement) * intervalle_apparition('normal', tempsJeu);
             }
         }
     }
@@ -198,10 +204,14 @@ function toucher_zombie(z, degats = 1, tir) {
         return;
     }
     zombies.splice(index, 1);
-    if (etat.tues) etat.tues[z.type] = (etat.tues[z.type] || 0) + 1;   // bilan de fin de partie
-    ajouter_cadavre(z);
+    // Le Pourri ne meurt pas vraiment : son buste continue en Rampant (config.devient). Les deux
+    // ne comptent que pour une victime, à la mort du Rampant (jauge, missions, succès, bilan).
+    const victime = !TYPES_ZOMBIE[z.type].config.devient;
+    if (victime && etat.tues) etat.tues[z.type] = (etat.tues[z.type] || 0) + 1;   // bilan de fin de partie
+    if (!comp.pasDeCadavre) ajouter_cadavre(z);
     if (comp.mort) comp.mort(z);
     ajouter_score(Math.round(TYPES_ZOMBIE[z.type].config.points * Nuit.bonus()));   // la nuit rapporte plus
+    if (!victime) { Son.effet('mort'); return; }
     pouvoir_zombie_tue();
     Son.effet('mort');
     if (z === boss) {

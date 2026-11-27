@@ -86,8 +86,15 @@ On commence avec le Soldat ; chaque personnage suivant se débloque en réussiss
 Zombie, Tank, Magical girl (hardcore, se téléporte), Joggeur (charge quand il est
 aligné), Anti-émeute (3 PV, un seul par tir, arrête la foudre), Pondeuse (éclate en
 larves), Infirmier (soigne les zombies autour de lui), Boxeur (hardcore, esquive un
-tir puis s'essouffle), et deux boss : le Mastodonte et le Fossoyeur. Un ennemi
-spécial prend la place d'un zombie normal, et leur nombre à l'écran est plafonné.
+tir puis s'essouffle), Pourri (tombe au premier tir, puis continue en Rampant au ras
+du sol ; les deux comptent pour une victime), Promeneur (son chien zigzague en laisse
+devant lui ; maître tué d'abord, le chien est lâché), Diva (hardcore, s'arrête pour
+chanter : à la dernière note, une horde arrive), et trois boss à tour de rôle : le
+Mastodonte, le Fossoyeur et le Ferrailleur (chaque tir arrache une pièce de son
+armure de ferraille, il fait rouler des pneus et des bidons ; nu, il creuse pour se
+refaire une armure, et c'est là qu'il est vulnérable). Un ennemi spécial prend la
+place d'un zombie normal (ou d'un zombie entier pour ceux qui viennent à deux), et
+leur nombre à l'écran est plafonné.
 Chaque monstre rencontré rejoint le **bestiaire 📖**, avec sa fiche.
 
 ## Contenu

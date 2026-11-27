@@ -36,7 +36,7 @@ const chemin_script = f => {
     for (const d of fs.readdirSync(racine)) { const p = path.join(racine, d, f); if (fs.existsSync(p)) return p; }
     throw new Error('script introuvable : ' + f);
 };
-for (const f of ['config.js', 'sauvegarde.js', 'traductions.js', 'i18n.js', 'audio.js', 'options.js', 'images.js', 'creatures_sprites.js', 'combat_decor.js', 'campagne_sprites.js', 'camp_decor.js', 'ville_decor.js', 'metro_decor.js', 'arene_decor.js', 'pont_decor.js', 'caserne_decor.js', 'boxe_sprites.js', 'deplacement_joueur.js', 'tir_joueur.js', 'zombie.js', 'boss.js', 'joggeur.js', 'emeute.js', 'morts.js', 'pondeuse.js', 'infirmier.js', 'boxeur.js', 'fossoyeur.js', 'pouvoirs.js', 'nuit.js', 'main.js', 'lootbox.js', 'succes.js', 'missions.js', 'vagues.js', 'menu.js', 'campagne_histoire.js', 'campagne.js', 'boxe.js']) {
+for (const f of ['config.js', 'sauvegarde.js', 'traductions.js', 'i18n.js', 'audio.js', 'options.js', 'images.js', 'creatures_sprites.js', 'combat_decor.js', 'campagne_sprites.js', 'camp_decor.js', 'ville_decor.js', 'metro_decor.js', 'arene_decor.js', 'pont_decor.js', 'caserne_decor.js', 'boxe_sprites.js', 'deplacement_joueur.js', 'tir_joueur.js', 'zombie.js', 'boss.js', 'joggeur.js', 'emeute.js', 'morts.js', 'pondeuse.js', 'infirmier.js', 'boxeur.js', 'fossoyeur.js', 'pourri.js', 'promeneur.js', 'chanteuse.js', 'ferrailleur.js','pouvoirs.js', 'nuit.js', 'main.js', 'lootbox.js', 'succes.js', 'missions.js', 'vagues.js', 'menu.js', 'campagne_histoire.js', 'campagne.js', 'boxe.js']) {
     vm.runInContext(fs.readFileSync(chemin_script(f), 'utf8'), ctx, { filename: f });
 }
 
@@ -59,6 +59,7 @@ const resultat = vm.runInContext(`
     const perdreOrig = perdre_vie;
     perdre_vie = () => { pertes++; perdreOrig(); };
     let instant = 0, cible = null, prochaineDecision = 0, aligneDepuis = 0;
+    let fuite = 0;   // sens de la fuite en cours : on s'y tient (sinon le bot hésite et reste sur place)
     const pertesParMinute = [];
     let pertesMinute = 0;
 
@@ -84,7 +85,8 @@ const resultat = vm.runInContext(`
             const degatsParTir = typeArme === 'pompe' ? 2 : arme.degats;
             const tTir = (Math.ceil(z.pv / degatsParTir) - 1) * arme.delai + 0.1 + (typeArme === 'grenade' ? (z.x - avant) / (arme.vitesse * MONDE.echelleX) : 0);
             const faisable = tAlign + tTir + reaction < t;
-            const score = (faisable ? 0 : 1000) + t - (z.surCamion ? 500 : 0);   // escorte : ceux agrippés au camion d'abord
+            // escorte : ceux agrippés au camion d'abord ; une Diva qui chante passe avant presque tout
+            const score = (faisable ? 0 : 1000) + t - (z.surCamion ? 500 : 0) - (z.chant && z.chant.actif ? 400 : 0);
             if (score < meilleurScore) { meilleurScore = score; meilleur = z; }
         }
         return meilleur;
@@ -122,7 +124,8 @@ const resultat = vm.runInContext(`
             return proches.some(z => collision(hb, hitbox(z.x - (z.vitesseActuelle || z.vitesse) * 0.25, z.y, z.taille)))
                 || zombies.some(z => z.joggeur && z.joggeur.etat !== 'marche' && z.joggeur.etat !== 'essouffle' && collision(hb, { x: 0, y: z.y + 10, largeur: 2000, hauteur: z.taille - 20 }))
                 || pelletees.some(p => Math.hypot((joueur.x + joueur.taille / 2 - p.x) / MONDE.echelleX, y + joueur.taille / 2 - p.y) < CONFIG.fossoyeur.rayonPelletee + 22)
-                || crachats.some(c => c.x > joueur.x && c.x - joueur.x < 700 && collision(hb, { x: c.x - 700, y: c.y - 4, largeur: c.taille + 700, hauteur: c.taille + 8 }));
+                || crachats.some(c => c.x > joueur.x && c.x - joueur.x < 700 && collision(hb, { x: c.x - 700, y: c.y - 4, largeur: c.taille + 700, hauteur: c.taille + 8 }))
+                || ferrailles.some(m => m.x > joueur.x && m.x - joueur.x < 700 && collision(hb, { x: m.x - 700, y: m.y - 17, largeur: 720, hauteur: 34 }));
         };
         const dir = commandes.bas ? 1 : commandes.haut ? -1 : 0;
         if (danger(joueur.y) && !(pret && joueur.rechargeTir === 0)) {
@@ -132,10 +135,11 @@ const resultat = vm.runInContext(`
                 const pas = joueur.vitesse * duree;
                 const hautOk = !danger(joueur.y - pas) && joueur.y - pas >= CONFIG.margeHaut;
                 const basOk = !danger(joueur.y + pas) && joueur.y + pas <= 400 - CONFIG.margeBas;
-                if (hautOk || basOk) { commandes.haut = hautOk && (!basOk || dir <= 0); commandes.bas = !commandes.haut; pret = false; break; }
+                if (hautOk || basOk) { commandes.haut = hautOk && (!basOk || (fuite ? fuite < 0 : dir <= 0)); commandes.bas = !commandes.haut; fuite = commandes.haut ? -1 : 1; pret = false; break; }
             }
-        } else if (dir && danger(joueur.y + dir * joueur.vitesse * 0.15)) {
-            commandes.haut = commandes.bas = false;
+        } else {
+            fuite = 0;
+            if (dir && danger(joueur.y + dir * joueur.vitesse * 0.15)) commandes.haut = commandes.bas = false;
         }
         // Pouvoir spécial : dès qu'il y a du monde ou une urgence
         if (pouvoir_pret() && (zombies_visibles().length >= 5 || zombies.some(z => urgence(z) < 1.5))) { activer_pouvoir(); pouvoirsUtilises++; }

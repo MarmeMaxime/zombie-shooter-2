@@ -29,6 +29,24 @@ async function liste_sprites() {
     serie('monstres/fossoyeur', 'marche', SPRITES_FOSSOYEUR.marche);
     serie('monstres/fossoyeur', 'lancer', SPRITES_FOSSOYEUR.lancer);
     serie('monstres/tombe', 'tombe', SPRITES_FOSSOYEUR.tombe);
+    // Tirés des zombies d'origine, pour garder leur style (zombies_derives.js) : le Pourri, son Rampant
+    // et le Promeneur à partir du Zombie, la Diva à partir du Tank ; le chien, lui, est dessiné en code
+    const pixels = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data }; };
+    const toile = im => { const c = document.createElement('canvas'); c.width = im.w; c.height = im.h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(im.d), im.w, im.h), 0, 0); return c; };
+    const D = ZOMBIES_DERIVES;
+    const zombies = await Promise.all([1, 2, 3, 4, 5, 6].map(i => charger(A + 'monstres/zombie/marche' + i + '.png').then(pixels)));
+    const tanks = await Promise.all(Array.from({ length: 12 }, (_, i) => charger(A + 'monstres/tank/marche' + (i + 1) + '.png').then(pixels)));
+    const pourris = zombies.map(D.pourri);
+    serie('monstres/pourri', 'marche', pourris.map(toile));
+    serie('monstres/rampant', 'marche', Array.from({ length: 8 }, (_, i) => toile(D.rampant(pourris[2], i))));
+    serie('monstres/promeneur', 'marche', zombies.map(z => toile(D.promeneur(z).image)));
+    serie('monstres/chien', 'marche', SPRITES_CHIEN.chien);
+    serie('monstres/chanteuse', 'marche', tanks.map((t, i) => toile(D.diva(t, false, i).image)));
+    serie('monstres/chanteuse', 'chant', [4, 5, 6, 5].map((k, i) => toile(D.diva(tanks[k], true, i).image)));
+    serie('monstres/ferrailleur', 'marche', SPRITES_FERRAILLEUR.marche);
+    serie('monstres/ferrailleur', 'creuse', SPRITES_FERRAILLEUR.creuse);
+    serie('monstres/ferrailleur', 'plaque', SPRITES_FERRAILLEUR.plaques);
+    SPRITES_FERRAILLEUR.portees.forEach((p, k) => serie('monstres/ferrailleur', 'armure' + (k + 1) + '-', p));
     // Le zombie attaché de l'entraînement : le zombie de base (3e image de marche), ficelé
     const zombie = await charger(A + 'monstres/zombie/marche3.png');
     const ATTACHE = [[0, 0], [-1, -1], [-1, -2], [-1, -1], [0, 0], [1, 1], [0, 0], [0, -2]];

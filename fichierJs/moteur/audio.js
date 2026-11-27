@@ -311,6 +311,15 @@ const Son = (() => {
             ton(1400, 0.24, 0.08, { vol: 0.08 });
         },
 
+        // Le chien du Promeneur : lâché, il aboie ; touché, il couine
+        aboiement: () => [0, 0.16].forEach(d => { ton(420, d, 0.09, { type: 'square', vol: 0.06, f2: 260 }); bruit(d, 0.07, { vol: 0.08, filtre: 1400, type: 'bandpass' }); }),
+        couinement: () => ton(1100, 0, 0.22, { type: 'triangle', vol: 0.06, f2: 1600 }),
+        // Le Ferrailleur : une pièce d'armure arrachée, la ferraille qui roule, il creuse, il se rhabille
+        clang: () => { ton(820 + Math.random() * 300, 0, 0.35, { type: 'square', vol: 0.04, f2: 610 }); ton(1930, 0, 0.25, { type: 'sine', vol: 0.05 }); bruit(0, 0.08, { vol: 0.12, filtre: 4000, type: 'highpass' }); },
+        roulement: () => { bruit(0, 0.6, { vol: 0.12, filtre: 400, filtreFin: 900, type: 'bandpass' }); ton(95, 0, 0.5, { type: 'square', vol: 0.03, f2: 140 }); },
+        creuse: () => { bruit(0, 0.7, { vol: 0.25, filtre: 350, filtreFin: 1200 }); ton(70, 0, 0.6, { type: 'sawtooth', vol: 0.06, f2: 50 }); },
+        armure: () => [0, 0.09, 0.18, 0.27].forEach(d => ton(500 + Math.random() * 500, d, 0.2, { type: 'square', vol: 0.035, f2: 350 })),
+
         // Petite fanfare de victoire (fin de mission de campagne)
         fanfare: () => {
             [523, 659, 784].forEach((f, i) => { ton(f, i * 0.12, 0.16, { type: 'sawtooth', vol: 0.07 }); ton(f, i * 0.12, 0.16, { type: 'triangle', vol: 0.12 }); });
@@ -942,6 +951,58 @@ const Son = (() => {
     }
     function setVibrations(valeur) { reglages.vibrations = valeur; Sauvegarde.sauver(); }
 
+    /* L'air de la Diva (chanteuse.js), façon voix de synthèse : une onde riche passée dans deux
+       filtres de « formants » (la voyelle change à chaque syllabe), des glissés très courts entre
+       les notes, un vibrato bien régulier et de petits creux de volume entre les syllabes.
+       Elle monte en arpège jusqu'à une note tenue tout en haut. Renvoie { arreter() } :
+       si on l'abat en plein air, la voix se coupe net. */
+    const VOYELLES = { a: [800, 1250], i: [320, 2400], o: [500, 900], e: [450, 2000] };
+    function chanter(duree) {
+        const c = contexte();
+        if (!c || !actif) return { arreter() {} };
+        const t0 = c.currentTime;
+        const voix = c.createOscillator(); voix.type = 'sawtooth';
+        const vib = c.createOscillator(); vib.frequency.value = 6.2;             // vibrato
+        const vibAmp = c.createGain(); vibAmp.gain.value = 0;
+        vib.connect(vibAmp).connect(voix.frequency);
+        const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 6;
+        const f2 = c.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 9;
+        const g1 = c.createGain(); g1.gain.value = 1;
+        const g2 = c.createGain(); g2.gain.value = 0.55;
+        const vol = c.createGain(); vol.gain.setValueAtTime(0.0001, t0);
+        voix.connect(f1).connect(g1).connect(vol);
+        voix.connect(f2).connect(g2).connect(vol);
+        vol.connect(sortieEffets);
+        // Arpège qui monte (en demi-tons depuis le la 440), puis la note finale tenue
+        const notes = [[0, 'a'], [4, 'i'], [7, 'a'], [12, 'o'], [7, 'e'], [12, 'a'], [16, 'i'], [19, 'a'], [24, 'a']];
+        const tenue = duree * 0.4, pas = (duree - tenue) / (notes.length - 1);
+        notes.forEach(([demiTons, v], i) => {
+            const t = t0 + i * pas, f = 440 * Math.pow(2, demiTons / 12);
+            voix.frequency.setTargetAtTime(f, t, 0.012);                         // glissé éclair, très « synthé »
+            f1.frequency.setTargetAtTime(VOYELLES[v][0], t, 0.02);
+            f2.frequency.setTargetAtTime(VOYELLES[v][1], t, 0.02);
+            vol.gain.setTargetAtTime(i ? 0.03 : 0.0001, t, 0.008);              // petite coupure entre les syllabes
+            vol.gain.setTargetAtTime(0.16, t + 0.03, 0.02);
+            vibAmp.gain.setTargetAtTime(f * 0.012, t + pas * 0.4, 0.05);       // le vibrato arrive sur chaque note
+        });
+        const fin = t0 + duree;
+        vibAmp.gain.setTargetAtTime(440 * 4 * 0.03, fin - tenue * 0.6, 0.3);    // la note finale vibre de plus en plus
+        vol.gain.setTargetAtTime(0.0001, fin, 0.05);
+        voix.start(t0); vib.start(t0);
+        voix.stop(fin + 0.4); vib.stop(fin + 0.4);
+        return {
+            arreter() {
+                const t = c.currentTime;
+                vol.gain.cancelScheduledValues(t);
+                vol.gain.setValueAtTime(vol.gain.value, t);
+                vol.gain.linearRampToValueAtTime(0.0001, t + 0.04);
+                voix.frequency.cancelScheduledValues(t);
+                voix.frequency.setTargetAtTime(voix.frequency.value * 0.6, t, 0.03);   // la note qui s'étrangle
+                try { voix.stop(t + 0.08); vib.stop(t + 0.08); } catch { /* déjà arrêtée */ }
+            }
+        };
+    }
+
     // Première interaction avec la page : le navigateur autorise enfin le son
     function debloquer() {
         if (actif && ambiance && !suspendue) jouer();
@@ -959,6 +1020,7 @@ const Son = (() => {
         volume: quoi => reglages[quoi],
         sortieMusique: () => (contexte(), sortieMusique),
         effet: nom => { if (BRUITAGES[nom]) BRUITAGES[nom](); },
+        chanter,
         arreterMusique,
         setActif,
         suspendreMusique,

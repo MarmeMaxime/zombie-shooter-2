@@ -24,7 +24,10 @@ puis la déclarer dans `LOOT.skins` (`fichierJs/interface/lootbox.js`).
 ## Sprites dessinés en code (`outils/sprites/`)
 
 Les créatures (Mastodonte, Joggeur, Anti-émeute, Pondeuse et larves, Infirmier,
-Boxeur, Fossoyeur et tombes, zombie attaché de l'entraînement), la campagne
+Boxeur, Fossoyeur et tombes, chien du Promeneur, Ferrailleur et ses pièces
+d'armure, zombie attaché de l'entraînement ; et, pour garder le style des zombies
+d'origine, le Pourri, son Rampant et le Promeneur tirés du Zombie, la Diva tirée
+du Tank, dans `zombies_derives.js`), la campagne
 (Sergent, portraits, labo, objets du camp, personne du labo, Commandant, Mira
 assise — faite depuis son sprite debout, pour chaque tenue) et le combat de
 boxe (Gégé, la foule, Brutus boxeur dans chaque tenue) sont dessinés par du code

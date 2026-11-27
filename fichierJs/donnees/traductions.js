@@ -700,5 +700,24 @@ const TRADUCTIONS = {
     '×10 (1 000 💀)': ['×10 (1,000 💀)', '×10 (1.000 💀)'],
     '{n} nouveau(x) skin(s) · {d} doublon(s), remboursé(s) {c} 💀': ['{n} new skin(s) · {d} duplicate(s), refunded {c} 💀', '{n} skin(s) nuevo(s) · {d} repetido(s), reembolsado(s) {c} 💀'],
     'doublon': ['duplicate', 'repetido'],
-    'Unique': ['Unique', 'Único']
+    'Unique': ['Unique', 'Único'],
+
+    // ---------- Nouveaux monstres : le Pourri, le Promeneur et son chien, la Diva, le Ferrailleur ----------
+    'LE FERRAILLEUR': ['THE SCRAPPER', 'EL CHATARRERO'],
+    'VULNÉRABLE !': ['VULNERABLE!', '¡VULNERABLE!'],
+    'Le Pourri': ['The Rotter', 'El Podrido'],
+    'Il a raté l\'apocalypse de peu : il était déjà en train de pourrir. Ses jambes tiennent avec de la bonne volonté et un peu de lichen. Au premier coup, elles abandonnent. Lui, non.': ['He barely missed the apocalypse: he was already rotting. His legs are held together by goodwill and a bit of lichen. At the first hit, they give up. He doesn\'t.', 'Se perdió el apocalipsis por poco: ya se estaba pudriendo. Sus piernas aguantan con buena voluntad y un poco de liquen. Al primer golpe, se rinden. Él, no.'],
+    'Il tombe au premier tir, mais son buste continue en rampant, au ras du sol : baisse ta visée.': ['He drops at the first shot, but his torso keeps crawling, right along the ground: aim low.', 'Cae al primer disparo, pero su torso sigue arrastrándose a ras de suelo: apunta bajo.'],
+    'Le Promeneur': ['The Dog Walker', 'El Paseante'],
+    'Il sortait le chien quand tout a commencé. Il n\'a jamais trouvé de raison de rentrer. Robe de chambre, pantoufles, et toujours pas de sac pour ramasser.': ['He was walking the dog when it all began. He never found a reason to go home. Bathrobe, slippers, and still no bag to pick up after.', 'Estaba paseando al perro cuando todo empezó. Nunca encontró motivo para volver. Bata, zapatillas, y sigue sin bolsa para recoger.'],
+    'Tue le chien d\'abord. Si tu tues le maître, le chien est lâché, et il est rapide.': ['Kill the dog first. If you kill the owner, the dog gets loose, and it\'s fast.', 'Mata al perro primero. Si matas al dueño, el perro queda suelto, y es rápido.'],
+    'Le Chien': ['The Dog', 'El Perro'],
+    'Un bon chien. Enfin, il l\'a été. Il rapporte encore, mais plus la balle : ton bras. En laisse, il tire à droite, à gauche, partout sauf au pied.': ['A good dog. Well, he used to be. He still fetches, but not the ball anymore: your arm. On the leash, he pulls left, right, everywhere but to heel.', 'Un buen perro. Bueno, lo fue. Todavía trae cosas, pero ya no la pelota: tu brazo. Con correa, tira a un lado, al otro, a todas partes menos al pie.'],
+    'En laisse, il zigzague devant son maître. Lâché, il zigzague sur tout l\'écran.': ['On the leash, he zigzags in front of his owner. Loose, he zigzags across the whole screen.', 'Con correa, zigzaguea delante de su dueño. Suelto, zigzaguea por toda la pantalla.'],
+    'La Diva': ['The Diva', 'La Diva'],
+    'Elle devait chanter le soir de la première. La salle s\'est vidée, puis s\'est remplie de zombies. Ils adorent. Chaque fois qu\'elle pousse sa note, ils accourent pour le rappel.': ['She was meant to sing on opening night. The hall emptied, then filled up with zombies. They love it. Every time she hits her note, they rush in for the encore.', 'Iba a cantar la noche del estreno. La sala se vació y luego se llenó de zombis. Les encanta. Cada vez que da su nota, acuden corriendo para el bis.'],
+    'Quand elle s\'arrête pour chanter, abats-la avant la dernière note, sinon une horde arrive.': ['When she stops to sing, take her down before the last note, or a horde shows up.', 'Cuando se detiene a cantar, abátela antes de la última nota, o llegará una horda.'],
+    'Le Ferrailleur': ['The Scrapper', 'El Chatarrero'],
+    'Un mutant qui se prend pour une casse automobile. Personne ne sait d\'où sort sa ferraille : il plonge les bras dans le sable et il en tire une portière, un enjoliveur, une plaque du Nord. Il se rhabille avec. C\'est son côté coquet.': ['A mutant who thinks he\'s a scrapyard. Nobody knows where his scrap comes from: he plunges his arms into the sand and pulls out a car door, a hubcap, a licence plate. He dresses up in them. He likes to look sharp.', 'Un mutante que se cree un desguace. Nadie sabe de dónde saca su chatarra: hunde los brazos en la arena y saca una puerta de coche, un tapacubos, una matrícula. Se viste con ellos. Es un poco coqueto.'],
+    'Chaque tir arrache une pièce de son armure. Une fois nu, il creuse pour s\'en refaire une : c\'est là qu\'il faut taper. Sors de la ligne de ce qui roule.': ['Every shot tears off a piece of his armour. Once bare, he digs to make a new one: that\'s when to hit him. Get out of the way of whatever rolls at you.', 'Cada disparo le arranca una pieza de la armadura. Una vez desnudo, excava para hacerse otra: ahí es cuando hay que darle. Apártate de lo que ruede hacia ti.']
 };
