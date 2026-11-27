@@ -24,7 +24,7 @@ TYPES_ZOMBIE.ferrailleur = {
     comportement: {
         creer(z) {
             const cfg = CONFIG.ferrailleur;
-            z.fer = { plaques: cfg.plaques, creuse: 0, ferraille: cfg.delaiFerraille, dernierTir: null, age: 0, son: 0 };
+            z.fer = { plaques: cfg.plaques, creuse: 0, ferraille: parMode(cfg.delaiFerraille), dernierTir: null, age: 0, son: 0 };
             maj_nom_ferrailleur(z);
         },
 
@@ -50,7 +50,7 @@ TYPES_ZOMBIE.ferrailleur = {
                 if (f.creuse <= 0) {
                     f.creuse = 0;
                     f.plaques = cfg.plaques;
-                    f.ferraille = cfg.delaiFerraille;
+                    f.ferraille = parMode(cfg.delaiFerraille);
                     z.etape = 0;
                     Son.effet('armure');
                     secouer_ecran(1);
@@ -61,12 +61,20 @@ TYPES_ZOMBIE.ferrailleur = {
             // Il suit doucement la ligne du joueur
             const cible = joueur.y + joueur.taille / 2 - z.taille / 2;
             const yMax = MONDE.hauteur - z.taille + 10;
-            z.y = Math.max(-10, Math.min(yMax, z.y + Math.sign(cible - z.y) * Math.min(Math.abs(cible - z.y), cfg.suivi * dt)));
-            // Un morceau de ferraille qui roule sur la ligne du joueur
+            z.y = Math.max(-10, Math.min(yMax, z.y + Math.sign(cible - z.y) * Math.min(Math.abs(cible - z.y), parMode(cfg.suivi) * dt)));
+            // Une salve de ferraille qui roule : sur la ligne du joueur, et sur une ligne voisine
+            // (les deux en hardcore). Il faut changer franchement de ligne, pas juste d'un pas.
             f.ferraille -= dt;
             if (f.ferraille <= 0) {
-                f.ferraille = cfg.delaiFerraille;
-                ferrailles.push({ x: z.x + 10, y: joueur.y + joueur.taille / 2, sorte: Math.floor(Math.random() * 3), rotation: 0 });
+                f.ferraille = parMode(cfg.delaiFerraille);
+                const y0 = joueur.y + joueur.taille / 2, n = parMode(cfg.salve);
+                const yMin = CONFIG.margeHaut + joueur.taille / 2, yBas = MONDE.hauteur - CONFIG.margeBas + joueur.taille / 2;
+                const cote = Math.random() < 0.5 ? -1 : 1;
+                const lignes = [0, cote * cfg.ecartSalve, -cote * cfg.ecartSalve].slice(0, n);
+                lignes.forEach((d, k) => {
+                    const y = Math.max(yMin, Math.min(yBas, y0 + d));
+                    ferrailles.push({ x: z.x + 10 + k * 34, y, sorte: Math.floor(Math.random() * 3), rotation: 0 });
+                });
                 Son.effet('roulement');
             }
         },
@@ -188,7 +196,7 @@ EXTENSIONS.push({
     reset() { ferrailles = []; piecesArrachees = []; },
     maj(dt) {
         const zone = hitbox(joueur.x, joueur.y, joueur.taille);
-        const v = CONFIG.ferrailleur.vitesseFerraille * MONDE.echelleX;
+        const v = parMode(CONFIG.ferrailleur.vitesseFerraille) * MONDE.echelleX;
         ferrailles = ferrailles.filter(m => {
             m.x -= v * dt;
             m.rotation -= v * dt / RAYON_FERRAILLE;

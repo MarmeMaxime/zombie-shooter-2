@@ -112,7 +112,8 @@ const resultat = vm.runInContext(`
                     const yp = y0 + d * Math.tan((i - milieu) * arme.ecartDegres * Math.PI / 180);
                     if (yp + 4 > h.y && yp < h.y + h.hauteur) touches++;
                 }
-                pret = d < arme.portee * 0.9 && touches >= Math.min(2, cible.pv);
+                // Contre un boss, un plomb suffit (le Ferrailleur perd une pièce d'armure par salve)
+                pret = d < arme.portee * 0.9 && touches >= (est_boss(cible.type) ? 1 : Math.min(2, cible.pv));
             } else {
                 pret = y0 + 10 > h.y && y0 < h.y + h.hauteur;
             }
@@ -135,7 +136,7 @@ const resultat = vm.runInContext(`
                 const pas = joueur.vitesse * duree;
                 const hautOk = !danger(joueur.y - pas) && joueur.y - pas >= CONFIG.margeHaut;
                 const basOk = !danger(joueur.y + pas) && joueur.y + pas <= 400 - CONFIG.margeBas;
-                if (hautOk || basOk) { commandes.haut = hautOk && (!basOk || (fuite ? fuite < 0 : dir <= 0)); commandes.bas = !commandes.haut; fuite = commandes.haut ? -1 : 1; pret = false; break; }
+                if (hautOk || basOk) { commandes.haut = hautOk && (!basOk || (fuite ? fuite < 0 : dir <= 0)); commandes.bas = !commandes.haut; fuite = commandes.haut ? -1 : 1; if (!(cible && est_boss(cible.type))) pret = false; break; }   // un boss est assez grand pour qu'on lui tire dessus en esquivant
             }
         } else {
             fuite = 0;

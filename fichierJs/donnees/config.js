@@ -389,18 +389,21 @@ const CONFIG = {
         nom: 'LE FERRAILLEUR',
         taille: 128,
         points: 600,
-        pvBase: 14,
-        pvParBoss: 3,
-        pvMax: 24,
+        pvBase: 20,
+        pvParBoss: 4,
+        pvMax: 32,
         vitesseMin: 24,
         vitesseAleatoire: 0,
         dureeImage: 0.18,          // 8 images par pas (assets/monstres/ferrailleur/)
-        xArret: 0.6,
-        suivi: 26,                 // vitesse à laquelle il suit la ligne du joueur
+        xArret: 0.55,              // à portée du fusil à pompe, comme le Fossoyeur
+        suivi: { normal: 40, hardcore: 50 },   // vitesse à laquelle il suit la ligne du joueur
         plaques: 6,                // pièces d'armure
-        delaiFerraille: 2.8,       // armé : il fait rouler un morceau de ferraille
-        vitesseFerraille: 230,
-        dureeCreuse: { normal: 7, hardcore: 5.5 },
+        // Armé : une salve de ferraille qui roule, sur la ligne du joueur et sur la (les) voisine(s)
+        delaiFerraille: { normal: 2.1, hardcore: 1.65 },
+        salve: { normal: 2, hardcore: 3 },
+        ecartSalve: 48,            // écart entre deux lignes de la salve
+        vitesseFerraille: { normal: 270, hardcore: 310 },
+        dureeCreuse: { normal: 5.5, hardcore: 4.5 },
         colere: 75,                // au bout de 75 s, il avance sur le joueur
         vitesseColere: 26
     },

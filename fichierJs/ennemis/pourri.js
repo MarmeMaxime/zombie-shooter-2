@@ -17,7 +17,7 @@ TYPES_ZOMBIE.pourri = {
             // Le buste continue en Rampant, posé là où étaient ses hanches
             const r = creer_zombie('rampant', MONDE.largeur, MONDE.hauteur);
             r.x = z.x + (z.taille - r.taille) / 2;
-            r.y = z.y + z.taille - r.taille;
+            r.y = Math.min(z.y + z.taille - r.taille, y_max_rampant(r));
             r.vu = true;   // pas de nouvelle fiche ni de conseil : c'est le même monstre
             jambesPourries.push({ x: z.x, y: z.y, taille: z.taille, image: SPRITES_POURRI.marche[z.etape % SPRITES_POURRI.marche.length], age: 0 });
             for (let k = 0; k < 8; k++) {
@@ -26,6 +26,15 @@ TYPES_ZOMBIE.pourri = {
         }
     }
 };
+
+// Le Rampant est plus bas que les autres : tout en bas de l'écran, il passerait sous la ligne
+// de tir la plus basse et plus personne ne pourrait le toucher. On le remonte juste assez pour
+// que sa hitbox croise encore les tirs du joueur quand celui-ci est tout en bas.
+function y_max_rampant(r) {
+    const tirLePlusBas = MONDE.hauteur - CONFIG.margeBas + CONFIG.canon.y + 10;   // bas de la balle (10 px de haut)
+    const hautHitbox = TYPES_ZOMBIE.rampant.comportement.hitbox(r).y - r.y;
+    return tirLePlusBas - 6 - hautHitbox;                                         // 6 px de recouvrement
+}
 
 TYPES_ZOMBIE.rampant = {
     config: CONFIG.rampant,
