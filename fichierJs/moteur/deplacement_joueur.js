@@ -52,6 +52,7 @@ function reset_joueur(mode, perso) {
     joueur.rechargeTir = 0;
     joueur.multCadence = 1;
     joueur.animTir = 0;
+    joueur.touche = 0;   // le flash rouge (et le recul) du coup qui a tué, dans la partie d'avant
     joueur.gachetteRelachee = true;
     relacher_commandes();
 }
@@ -59,7 +60,7 @@ function reset_joueur(mode, perso) {
 function relacher_commandes() {
     commandes.haut = commandes.bas = commandes.tir = commandes.tirAuto = false;
     commandes.axe = 0;
-    if (typeof Joystick !== 'undefined') Joystick.recentrer();
+    if (typeof Joystick !== 'undefined') Joystick.relacher();
 }
 
 function update_joueur(dt, hauteurCanvas) {
@@ -264,9 +265,13 @@ const Joystick = (() => {
 
     function recentrer() {
         doigt = null;
+        relacher();
+        zone.classList.remove('actif');
+    }
+    // Pause, dialogue : la commande est relâchée, mais le doigt resté posé continue de piloter à la reprise
+    function relacher() {
         commandes.axe = 0;
         bouton.style.transform = 'translate(-50%, -50%)';
-        zone.classList.remove('actif');
     }
 
     zone.addEventListener('pointerdown', e => {
@@ -285,7 +290,7 @@ const Joystick = (() => {
     zone.addEventListener('pointercancel', recentrer);
     zone.addEventListener('lostpointercapture', recentrer);
 
-    return { recentrer };
+    return { recentrer, relacher };
 })();
 
 document.getElementById('btn-touch-buy').addEventListener('pointerdown', e => {

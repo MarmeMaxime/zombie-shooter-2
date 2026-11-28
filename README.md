@@ -41,11 +41,26 @@ Au lancement d'un combat, on choisit le mode :
   5. « La Longue Marche » : des mois dans le désert, puis le Fossoyeur. Le lendemain,
      Brutus voit le mur du camp : la boucle se referme sur « La Débandade ».
 
-  Chapitre 3, « L'Artificière » (en cours) : le Sergent demande des démineurs, le
+  Chapitre 3, « L'Artificière » : le Sergent demande des démineurs, le
   génie n'a plus que Mira, qui donne un nom à chacune de ses bombes.
-  1. « Mèche courte » : en panne d'essence devant un pont, une horde aux trousses.
+  1. « Mèche courte » : en route vers l'ouest, en panne d'essence juste après un pont, une horde aux trousses.
      Le spécial de Mira ne lance pas le Tapis de bombes : chaque fois, une charge
      se colle au pont. Quatre charges, et le pont saute avec la horde.
+  2. « Averse » : à pied vers l'ouest et le camp, d'autres zombies aux trousses, l'orage éclate. Sous la pluie, les mèches prennent
+     l'eau (explosions plus petites) et le rideau de pluie cache le fond du terrain ;
+     les éclaircies sont le moment de frapper. Arrivée du Pourri et de son Rampant.
+  3. « Promenade du soir » : un lotissement au coucher du soleil, où les morts promènent encore
+     leur chien (arrivée du Promeneur). Les murets de pierre des jardins arrêtent les
+     explosions et tombent au troisième coup ; les morts les enjambent, les chiens sautent
+     par-dessus, le Tapis de bombes passe au-dessus. Pour l'instant, une seule rue.
+  4. « Bouchon » (en miroir : cette fois, Mira avance vers le camp) : la nationale bouchée
+     par les voitures du premier jour, à moitié démontées. Une grenade sur une voiture
+     déclenche son alarme : les monstres s'y regroupent, et une seule grenade les emporte.
+     Chaque voiture ne sonne qu'une fois. En hardcore, la Diva couvre les alarmes.
+  5. « La Casse » : au bout de la nationale, devant une casse, à une colline du camp. Ceux
+     de la nationale l'ont suivie ; puis le Ferrailleur, celui qui démontait les voitures,
+     rentre chez lui par la même route. L'épilogue : Mira arrive enfin au camp, où l'attendent
+     le Sergent, Brutus et le Soldat.
 
   Chaque mission garde son meilleur temps et ses vies restantes ; on peut revoir son
   intro et, une fois réussie, son outro. Chaque chapitre se termine sur un épilogue.
@@ -118,7 +133,7 @@ Chaque monstre rencontré rejoint le **bestiaire 📖**, avec sa fiche.
 - `fichierJs/` : tout le code du jeu, rangé par sujet :
   - `moteur/` : la boucle de jeu, le joueur, le tir, les zombies, les pouvoirs, le son, la manette, le mode Vagues ;
   - `ennemis/` : le comportement de chaque créature spéciale (Joggeur, Fossoyeur…) ;
-  - `campagne/` : le moteur de la campagne, son histoire, le combat de boxe, l'entraînement ;
+  - `campagne/` : le moteur de la campagne, son histoire, le combat de boxe, l'orage, les murets, les voitures, l'entraînement ;
   - `decors/` : les décors dessinés à la largeur de l'écran (désert, camp, ville, métro, pont, caserne…) ;
   - `interface/` : menus, options, bestiaire, succès, missions, lootbox, écran titre ;
   - `donnees/` : réglages, sauvegarde, traductions ;

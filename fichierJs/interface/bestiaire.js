@@ -5,6 +5,7 @@
    une partie (Sauvegarde.donnees.bestiaire) ; les autres restent des
    silhouettes. Une ancienne sauvegarde découvre ceux qu'elle a déjà tués.
    ========================================================================= */
+// (les succès « Naturaliste » et « Bestiaire complet » comptent ces fiches : voir la fin du fichier)
 const FICHES = [
     {
         type: 'normal', nom: 'Le Zombie',
@@ -165,3 +166,15 @@ const Bestiaire = (() => {
 
     return { rencontre };
 })();
+
+// Les succès du bestiaire suivent les fiches : « Naturaliste » (les découvrir toutes) et
+// « Bestiaire complet » (en tuer au moins un de chaque espèce ; le Pourri compte à la mort de son Rampant)
+if (typeof SUCCES !== 'undefined') {
+    const naturaliste = SUCCES.find(s => s.id === 'naturaliste'), complet = SUCCES.find(s => s.id === 'bestiaire');
+    if (naturaliste) { naturaliste.objectif = FICHES.length; naturaliste.desc = T('Découvrir les {n} monstres du bestiaire', { n: FICHES.length }); }
+    if (complet) {
+        complet.objectif = FICHES.length;
+        complet.valeur = () => FICHES.filter(f => (Sauvegarde.donnees.stats.tues[f.compte || f.type] || 0) > 0).length;
+    }
+    if (typeof Succes !== 'undefined') Succes.verifier();   // maintenant que les objectifs sont les bons
+}

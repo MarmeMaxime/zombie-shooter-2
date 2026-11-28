@@ -18,6 +18,9 @@ TYPES_ZOMBIE.pourri = {
             const r = creer_zombie('rampant', MONDE.largeur, MONDE.hauteur);
             r.x = z.x + (z.taille - r.taille) / 2;
             r.y = Math.min(z.y + z.taille - r.taille, y_max_rampant(r));
+            // (le lotissement : il reprend le muret là où le Pourri en était)
+            if (z.mur) r.mur = { ...z.mur, xMax: r.x };
+            if (z.mursPasses) r.mursPasses = new Set(z.mursPasses);
             r.vu = true;   // pas de nouvelle fiche ni de conseil : c'est le même monstre
             jambesPourries.push({ x: z.x, y: z.y, taille: z.taille, image: SPRITES_POURRI.marche[z.etape % SPRITES_POURRI.marche.length], age: 0 });
             for (let k = 0; k < 8; k++) {

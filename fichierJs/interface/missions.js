@@ -21,9 +21,14 @@ const statsPerso = perso => {
 const Records = {
     lire(perso, mode, variante) {
         const p = statsPerso(perso);
-        p.records ??= {};
+        if (!p.records) {
+            // Sauvegarde d'avant les records : son meilleur temps était celui du Classique (une seule fois)
+            p.records = {};
+            for (const m of ['normal', 'hardcore']) if (Number(p.meilleurTemps[m]) > 0) p.records[m + '-classique'] = { temps: Number(p.meilleurTemps[m]), score: 0 };
+        }
         const cle = mode + '-' + variante;
-        p.records[cle] ??= variante === 'vagues' ? { vague: 0, score: 0 } : { temps: Number(p.meilleurTemps[mode]) || 0, score: 0 };
+        // (un nouveau record part de zéro : le meilleur temps du perso mélange tous les modes, campagne comprise)
+        p.records[cle] ??= variante === 'vagues' ? { vague: 0, score: 0 } : { temps: 0, score: 0 };
         return p.records[cle];
     },
     // Garde le meilleur de chaque valeur pour la partie en cours (pas pendant l'entraînement)
@@ -151,7 +156,11 @@ for (const [perso, ordre] of Object.entries(ORDRE_MISSIONS)) {
 
 const Missions = (() => {
     const faites = () => Sauvegarde.donnees.missions;
-    let killsImage = 0, debutSansDegat = 0;
+    let debutSansDegat = 0;
+    const parTir = new Map();   // victimes de chaque tir : { n, t } (défi « d'un seul coup »)
+    let groupeEnCours;          // pendant un pouvoir qui frappe plusieurs fois : la clé commune
+    // Tout ce qui meurt pendant fn compte comme un seul coup (cle : l'Orage lancé, l'Onde de choc)
+    function groupe(cle, fn) { groupeEnCours = cle; try { fn(); } finally { groupeEnCours = undefined; } }
 
     function verifier() {
         const p = statsPerso(etat.perso);
@@ -173,26 +182,35 @@ const Missions = (() => {
     }
 
     // Appelé à chaque zombie tué pendant une partie
-    function zombie_tue(type) {
+    function zombie_tue(type, tir) {
         const p = statsPerso(etat.perso);
         p.tues[type] = (p.tues[type] || 0) + 1;
         p.total++;
         if (est_boss(type)) p.boss++;
-        killsImage++;
+        // Les victimes d'un même tir (les plombs d'une salve, une explosion) : elles peuvent tomber sur
+        // plusieurs images (les plombs volent), on les compte donc par tir, pendant quelques secondes
+        const cle = groupeEnCours ?? tir;   // un pouvoir (Orage, Onde de choc) compte pour un seul coup
+        if (cle !== undefined) {
+            const c = parTir.get(cle) || { n: 0, t: etat.temps };
+            c.n++;
+            parTir.set(cle, c);
+        }
         verifier();
     }
 
-    // Fin de chaque image : combien de zombies sont morts « d'un seul coup » (même tir, même explosion)
+    // Fin de chaque image : le plus de zombies morts « d'un seul coup » (même tir, même explosion)
     function fin_image() {
-        if (killsImage > 1) {
-            const p = statsPerso(etat.perso);
-            if (killsImage > p.coupMax) { p.coupMax = killsImage; verifier(); }
+        for (const [tir, c] of parTir) {
+            if (c.n > 1) {
+                const p = statsPerso(etat.perso);
+                if (c.n > p.coupMax) { p.coupMax = c.n; verifier(); }
+            }
+            if (etat.temps - c.t > 3) parTir.delete(tir);   // (le Tapis et l'onde s'étalent sur quelques secondes)
         }
-        killsImage = 0;
     }
 
     function degat() { debutSansDegat = etat.temps; }
-    function debut_partie() { debutSansDegat = 0; killsImage = 0; }
+    function debut_partie() { debutSansDegat = 0; parTir.clear(); }
 
     function seconde() {
         const p = statsPerso(etat.perso);
@@ -259,7 +277,7 @@ const Missions = (() => {
     });
     $m('btn-close-missions').addEventListener('click', () => $m('missions-overlay').classList.add('hidden'));
 
-    return { zombie_tue, fin_image, degat, debut_partie, seconde, fin_partie, terminees };
+    return { zombie_tue, fin_image, groupe, degat, debut_partie, seconde, fin_partie, terminees };
 })();
 
 /* =========================================================================
@@ -273,12 +291,22 @@ const Deblocage = (() => {
     const liste = () => Sauvegarde.donnees.persosDebloques;
     const est_debloque = id => !ordre.includes(id) || liste().includes(id);
 
-    // Ce qu'il manque pour débloquer ce perso : { precedent, faites, requis } (ou null)
+    // Le chapitre n de la campagne est ouvert : la mission d'avant sa première mission est réussie
+    function chapitre_ouvert(n) {
+        if (typeof MISSIONS_CAMPAGNE === 'undefined') return false;
+        const i = MISSIONS_CAMPAGNE.findIndex(m => m.chapitre === n);
+        if (i <= 0) return i === 0;
+        const r = Sauvegarde.donnees.campagne.missions[MISSIONS_CAMPAGNE[i - 1].id];
+        return Boolean(r && (r.normal || r.hardcore));
+    }
+
+    // Ce qu'il manque pour débloquer ce perso : { precedent, faites, requis, chapitre, ouvert } (ou null)
     function condition(id) {
         const i = ordre.indexOf(id);
         if (i <= 0) return null;
-        const precedent = ordre[i - 1];
-        return { precedent, faites: Math.min(Missions.terminees(precedent), CONFIG.deblocage.missions), requis: CONFIG.deblocage.missions };
+        const precedent = ordre[i - 1], chapitre = CONFIG.deblocage.chapitre[id] || null;
+        return { precedent, faites: Math.min(Missions.terminees(precedent), CONFIG.deblocage.missions), requis: CONFIG.deblocage.missions,
+            chapitre, ouvert: Boolean(chapitre && chapitre_ouvert(chapitre)) };
     }
 
     // Débloque tout ce qui peut l'être ; true si au moins un nouveau perso
@@ -287,7 +315,7 @@ const Deblocage = (() => {
         for (const id of ordre) {
             if (est_debloque(id)) continue;
             const c = condition(id);
-            if (!c || !est_debloque(c.precedent) || c.faites < c.requis) break;   // dans l'ordre : on s'arrête au premier verrou
+            if (!c || !est_debloque(c.precedent) || (c.faites < c.requis && !c.ouvert)) break;   // dans l'ordre : on s'arrête au premier verrou
             liste().push(id);
             nouveau = true;
             if (annoncer) Succes.notifier(T('🔓 Nouveau personnage débloqué : {nom} !', { nom: CONFIG.personnages[id].nom }));
@@ -299,10 +327,16 @@ const Deblocage = (() => {
         return nouveau;
     }
 
-    // Sauvegarde d'avant le déblocage : on ne retire rien au joueur
+    // Sauvegarde d'avant le déblocage : on ne retire rien au joueur. Une seule fois : ensuite, jouer un perso
+    // en campagne (Brutus au chapitre 2, Mira au chapitre 3) ne le débloque pas pour le Classique et les Vagues
+    // (c'est l'ouverture de son chapitre qui le fait, voir condition)
     const st = Sauvegarde.donnees.stats;
-    for (const id of ordre) {
-        if (!liste().includes(id) && (id === ordre[0] || st.persosJoues.includes(id) || Missions.terminees(id) > 0)) liste().push(id);
+    if (!Sauvegarde.donnees.deblocageMigre) {
+        for (const id of ordre) {
+            if (!liste().includes(id) && (id === ordre[0] || st.persosJoues.includes(id) || Missions.terminees(id) > 0)) liste().push(id);
+        }
+        Sauvegarde.donnees.deblocageMigre = true;
+        Sauvegarde.sauver();
     }
     verifier(false);
 

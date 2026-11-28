@@ -219,7 +219,7 @@ function toucher_zombie(z, degats = 1, tir) {
         secouer_ecran(4);
         Son.effet('bossMort');
     }
-    if (typeof Succes !== 'undefined' && !etat.tuto) Succes.zombie_tue(z.type);
+    if (typeof Succes !== 'undefined' && !etat.tuto) Succes.zombie_tue(z.type, tir);
     if (etat.variante === 'campagne' && typeof Campagne !== 'undefined') Campagne.tue(z);
 }
 
@@ -274,6 +274,7 @@ function maj_zombie(z, dt, hauteurCanvas) {
 
 // Un monstre a atteint le joueur ou est sorti de l'écran : ça coûte une vie
 function zombie_passe(z) {
+    if (etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.finale()) return;   // la vague est finie : Brutus arrive
     if (z !== boss) { perdre_vie(); return; }
     // Le boss passe : grosse perte, mais la partie continue
     fin_boss();

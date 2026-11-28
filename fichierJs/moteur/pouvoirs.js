@@ -50,6 +50,7 @@ function activer_pouvoir() {
     maj_hud_pouvoir();
     if (pm) pm.activer(); else POUVOIRS[pouvoir.id](cfg_pouvoir());
     Son.vibrer(0.6, 120);
+    if (pm) return;   // une charge posée sur le pont : ce n'est pas le pouvoir du perso (défis, succès)
     if (typeof Succes !== 'undefined' && !etat.tuto) Succes.compter('pouvoirs');
     if (typeof statsPerso !== 'undefined' && !etat.tuto) statsPerso(etat.perso).pouvoirs++;   // missions « utiliser N fois »
 }
@@ -74,22 +75,25 @@ const POUVOIRS = {
     artillerie(cfg) {
         // Cibles : les zombies les plus proches du joueur ; s'il en manque, au hasard devant lui
         const cibles = zombies_visibles().sort((a, b) => a.x - b.x).slice(0, cfg.obus);
+        const coup = {};   // défi « d'un seul coup » : tout le Tapis compte pour un coup (Missions.groupe)
         for (let k = 0; k < cfg.obus; k++) {
             const z = cibles[k];
             const c = z ? centre_zombie(z) : { x: MONDE.largeur * (0.35 + Math.random() * 0.5), y: y_aleatoire(MONDE.hauteur) + 30 };
-            pouvoir.obus.push({ x: c.x, y: c.y, chrono: cfg.delai + k * cfg.intervalle, suit: z || null });
+            pouvoir.obus.push({ x: c.x, y: c.y, chrono: cfg.delai + k * cfg.intervalle, suit: z || null, coup });
         }
         Son.effet('sifflement');
     },
 
     orage(cfg) {
-        for (const z of zombies_visibles()) {
+        const coup = {};   // défi « d'un seul coup » : tout l'Orage compte pour un coup (Missions.groupe)
+        const frapper = fn => (typeof Missions !== 'undefined' ? Missions.groupe(coup, fn) : fn());
+        for (const z of zombies_visibles()) frapper(() => {
             const c = centre_zombie(z);
             arcs.push({ points: [{ x: c.x + (Math.random() - 0.5) * 60, y: -20 }, { x: c.x + (Math.random() - 0.5) * 30, y: c.y / 2 }, c], age: 0 });
             z.foudroye = true;
             compteurTirs++;   // chaque éclair est un coup à part (l'Anti-émeute perd un PV)
             toucher_zombie(z, z === boss ? cfg.degatsBoss : cfg.degats, compteurTirs);
-        }
+        });
         pouvoir.eclair = 0.25;
         secouer_ecran(2);
         Son.effet('orage');
@@ -111,7 +115,8 @@ function update_pouvoir(dt) {
         o.chrono -= dt;
         if (o.suit && zombies.includes(o.suit)) Object.assign(o, centre_zombie(o.suit));
         if (o.chrono <= 0) {
-            exploser({ x: o.x - 5, y: o.y - 5, largeur: 10, hauteur: 10, rayon: CONFIG.armes.grenade.rayon, degats: CONFIG.armes.grenade.degats, tir: ++compteurTirs });
+            const boum = () => exploser({ x: o.x - 5, y: o.y - 5, largeur: 10, hauteur: 10, rayon: CONFIG.armes.grenade.rayon, degats: CONFIG.armes.grenade.degats, tir: ++compteurTirs, duCiel: true });
+            if (o.coup && typeof Missions !== 'undefined') Missions.groupe(o.coup, boum); else boum();
         }
     }
     pouvoir.obus = pouvoir.obus.filter(o => o.chrono > 0);
@@ -127,7 +132,9 @@ function update_pouvoir(dt) {
             o.touches.add(z);
             z.etourdi = onde.etourdissement * (z === boss ? 0.4 : 1);
             compteurTirs++;   // chaque zombie est un coup à part (l'Anti-émeute perd un PV)
-            toucher_zombie(z, onde.degats, compteurTirs);
+            // (mais pour le défi « d'un seul coup », toute l'onde compte pour un coup)
+            if (typeof Missions !== 'undefined') Missions.groupe(o, () => toucher_zombie(z, onde.degats, compteurTirs));
+            else toucher_zombie(z, onde.degats, compteurTirs);
         }
         // Des pierres jaillissent le long de la fissure
         if (o.front < MONDE.largeur) for (let k = 0; k < 3; k++) o.cailloux.push({ x: o.front + (Math.random() - 0.5) * 10, y: 20 + Math.random() * (MONDE.hauteur - 40), age: 0 });
@@ -219,10 +226,11 @@ const texte_pouvoir = document.getElementById('pouvoir-hud');
 
 function maj_hud_pouvoir() {
     const p = Math.min(1, pouvoir.charge / kills_requis());
+    const pm = pouvoir_mission(), pret = p >= 1 && !(pm && !pm.peut());   // (« Mèche courte » : plus de charge à poser)
     bouton_pouvoir.style.setProperty('--charge', (p * 100).toFixed(0) + '%');
-    bouton_pouvoir.classList.toggle('pret', p >= 1);
-    texte_pouvoir.textContent = p >= 1 ? T('★ PRÊT') : `★ ${Math.floor(p * 100)}%`;   // court : la barre doit tenir entre les boutons
-    texte_pouvoir.classList.toggle('pret', p >= 1);
+    bouton_pouvoir.classList.toggle('pret', pret);
+    texte_pouvoir.textContent = pret ? T('★ PRÊT') : `★ ${Math.floor(p * 100)}%`;   // court : la barre doit tenir entre les boutons
+    texte_pouvoir.classList.toggle('pret', pret);
     bouton_pouvoir.title = `${cfg_pouvoir().nom} (${Touches.libelle('pouvoir')}) : ${pouvoir.charge}/${kills_requis()}`;
 }
 

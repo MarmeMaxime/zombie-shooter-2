@@ -50,6 +50,9 @@ const Campagne = (() => {
     let dits = 0, finale = null;   // répliques déjà dites pendant la vague ; arrivée de Brutus (fin de « La Débandade »)
     let soins = 0;                 // soins des Infirmiers pendant la mission (succès « Hôpital fermé »)
     let charges = null;            // « Mèche courte » : charges posées, en vol, compte à rebours, effondrement du pont
+    let meteo = 0;                 // « Averse » : changements de temps déjà passés (pour varier ce que dit Mira)
+    let murs = 0;                  // le lotissement : murets déjà tombés (pour varier ce que dit Mira)
+    let alarmes = 0;               // « Bouchon » : alarmes déjà déclenchées (pour varier ce que dit Mira)
     let sousTitre = null;          // ce que dit un perso sans arrêter le jeu : { qui, texte, t }
     let partie = 0;                // numéro de la partie lancée : un minuteur d'une partie quittée ne joue pas dans la suivante
     const toujours = p => p === partie && m && etat.enCours;
@@ -72,6 +75,24 @@ const Campagne = (() => {
         finale = null;
         charges = m.charges ? { posees: 0, vols: [], compte: null, effondre: 0, dit: false, eclats: [] } : null;
         sousTitre = null;
+        meteo = 0;
+        if (m.orage) Orage.demarrer(m.orage[etat.mode]);
+        // Le lotissement : les murets de pierre ; quand l'un d'eux tombe, Mira le commente
+        if (m.murets) Murets.demarrer({ ...m.murets[etat.mode], liste: m.murets.liste }, () => {
+            const r = m.murets.repliques;
+            sousTitre = { qui: 'mira', texte: r[murs % r.length], t: 0 };
+            murs++;
+            maj_hud_mission();
+        });
+        murs = 0;
+        // « Bouchon » : les voitures abandonnées ; quand une alarme se déclenche, Mira le commente
+        if (m.voitures) Voitures.demarrer({ ...m.voitures[etat.mode], liste: m.voitures.liste }, () => {
+            const r = m.voitures.repliques;
+            sousTitre = { qui: 'mira', texte: r[alarmes % r.length], t: 0 };
+            alarmes++;
+            maj_hud_mission();
+        });
+        alarmes = 0;
         if (m.camion) {
             const c = m.camion;
             camion = { x: MONDE.largeur + 30, y: c.y, pv: c.pv[etat.mode], pvMax: c.pv[etat.mode], vitesse: (MONDE.largeur + 170) / c.duree[etat.mode], depart: c.depart, detruit: false };
@@ -87,9 +108,22 @@ const Campagne = (() => {
         // Une mission racontée (un souvenir) : le narrateur pose le décor, après le bandeau
         const mi = m, p = partie;
         // (pour un combat de boxe : la présentation, puis la cloche)
-        const go = () => { if (mi.boxe && toujours(p)) Boxe.commencer(); };
-        if (m.debut) setTimeout(() => { if (toujours(p) && !fini) dire_epilogue(mi.debut, 0, go); }, 1700);
-        else if (m.boxe) setTimeout(go, 1700);
+        const go = () => {
+            if (mi.boxe && toujours(p)) Boxe.commencer();
+            if (mi.bandeauRue && toujours(p)) bandeau(T(mi.bandeauRue));   // le lotissement : le nom de la rue
+        };
+        if (m.debut) apres_pause(p, () => { if (!fini) dire_epilogue(mi.debut, 0, go); }, 1700);
+        else if (m.boxe) apres_pause(p, go, 1700);
+    }
+
+    // Un minuteur de la mission : il attend que la partie ne soit plus en pause (écran PAUSE, réglages),
+    // et ne joue rien si on a quitté la partie entre-temps
+    function apres_pause(p, action, delai) {
+        setTimeout(() => {
+            if (!toujours(p)) return;
+            if (etat.pause) return apres_pause(p, action, 300);
+            action();
+        }, delai);
     }
 
     // Bandeau animé au centre de l'écran (le même que pour les vagues, en plus petit)
@@ -110,6 +144,9 @@ const Campagne = (() => {
         chantier = null;
         charges = null;
         sousTitre = null;
+        if (typeof Orage !== 'undefined') Orage.arreter();
+        if (typeof Murets !== 'undefined') Murets.arreter();
+        if (typeof Voitures !== 'undefined') Voitures.arreter();
         $c('hud-mission').classList.add('hidden');
         $c('bandeau-vague').classList.remove('bandeau-mission');
     }
@@ -137,7 +174,9 @@ const Campagne = (() => {
             $c('hud-mission').textContent = T('🔨 Mur : {n} %', { n: Math.floor(100 * chantier.avance) }) + (chantier.arret ? ' ' + T('⏸ à l\'abri !') : '');
             return;
         }
-        $c('hud-mission').textContent = '🎯 ' + Math.min(tues, objectif()) + ' / ' + objectif();
+        $c('hud-mission').textContent = '🎯 ' + Math.min(tues, objectif()) + ' / ' + objectif() + (m.orage ? (Orage.averse() ? ' · 🌧 ' + T('Averse') : ' · ☀ ' + T('Éclaircie')) : '')
+            + (m.murets ? ' · 🧱 ' + Murets.debout().length : '')
+            + (m.voitures ? ' · 🚨 ' + Voitures.restantes() : '');
     }
 
     // Appelée à chaque image à la place des apparitions du mode classique (zombie.js)
@@ -146,6 +185,7 @@ const Campagne = (() => {
         if (finale) return maj_finale(dt);   // la vague est finie : Brutus arrive, plus personne n'apparaît
         if (sousTitre && (sousTitre.t += dt) > 4.5) sousTitre = null;
         if (charges && maj_charges(dt)) return;   // compte à rebours, puis le pont saute : plus personne n'apparaît
+        if (m.orage) maj_orage(dt);
         if (camion) maj_camion(dt);
         if (chantier) maj_chantier(dt);
         // Elle a traversé l'écran sans tomber : elle est dans le camp
@@ -166,7 +206,7 @@ const Campagne = (() => {
         const r = Math.random();
         // Les types spéciaux (part de chaque apparition), sinon un zombie normal
         let cumul = 0, type = 'normal';
-        for (const t of ['tank', 'joggeur', 'infirmier', 'emeute', 'pondeuse']) { cumul += a[t] || 0; if (r < cumul) { type = t; break; } }
+        for (const t of ['tank', 'joggeur', 'infirmier', 'emeute', 'pondeuse', 'pourri', 'promeneur', 'chanteuse']) { cumul += a[t] || 0; if (r < cumul) { type = t; break; } }
         const z = creer_zombie(type, MONDE.largeur, MONDE.hauteur);
         if (a.panique) z.vitesse *= a.panique;   // ils fuient quelque chose : ils courent plus vite
         if (!camion) return;
@@ -200,7 +240,10 @@ const Campagne = (() => {
             secouer_ecran(4);
             return terminer(false);
         }
-        if (camion.x + CAISSE.x + CAISSE.l < 0) return terminer(true);   // arrivé au camp
+        if (camion.x + CAISSE.x + CAISSE.l < 0) {   // arrivé au camp : le moteur se tait
+            if (moteurCamion) { moteurCamion.arreter(); moteurCamion = null; }
+            return terminer(true);
+        }
     }
 
     /* Le chantier avance tant qu'aucun zombie n'est près du mur ; sinon les
@@ -289,6 +332,17 @@ const Campagne = (() => {
         sousTitre = null;
     }
 
+    /* « Averse » : le temps change (orage.js). Mira le commente sans arrêter le jeu,
+       et l'objectif affiché dit s'il pleut. */
+    function maj_orage(dt) {
+        const change = Orage.maj(dt);
+        if (!change) return;
+        const r = m.orage.repliques[change];
+        sousTitre = { qui: 'mira', texte: r[Math.floor(meteo / 2) % r.length], t: 0 };
+        meteo++;
+        maj_hud_mission();
+    }
+
     // Un zombie est tombé : objectif atteint ?
     function tue(z) {
         if (!m || fini || camion || chantier || charges) return;
@@ -301,6 +355,8 @@ const Campagne = (() => {
                 // La horde est repoussée… et elle arrive
                 phaseBoss = true;
                 faire_apparaitre_boss(MONDE.largeur, MONDE.hauteur, m.boss.type);
+                // Un boss de fin de chapitre peut être plus coriace que le premier boss du Classique (m.boss.pv)
+                if (m.boss.pv && boss) boss.pv = boss.pvMax = m.boss.pv[etat.mode];
                 bandeau(T(m.boss.bandeau || 'ELLE ARRIVE…'));
                 maj_hud_mission();
             }
@@ -346,12 +402,15 @@ const Campagne = (() => {
     function lancer_finale() {
         finale = { x: MONDE.largeur + 30, y: Math.max(CONFIG.margeHaut, Math.min(MONDE.hauteur - CONFIG.margeBas, joueur.y)), image: 0, chrono: 0, coup: 0, parle: false,
             averti: false, touches: 0, cri: '', criT: 0, secoue: 0, mort: false };   // tir ami (fin secrète)
+        pouvoir.rafale = 0;        // la Rafale tirait toute seule sur sa ligne… celle où Brutus arrive
+        for (const p of projectiles) p.retire = true;   // (et ses balles encore en vol)
         $c('hud-mission').classList.add('hidden');
         bandeau(T('QUELQUE CHOSE ARRIVE…'));
         Son.effet('grognementTank');
     }
     function maj_finale(dt) {
         const f = finale;
+        if (typeof Instructeur !== 'undefined' && Instructeur.ouvert()) return;
         f.criT = Math.max(0, f.criT - dt);
         f.secoue = Math.max(0, f.secoue - dt);
         if (f.parle) return;
@@ -394,6 +453,8 @@ const Campagne = (() => {
         Son.effet('degat');
         if (!f.averti) {
             f.averti = true;
+            pouvoir.rafale = 0;
+            for (const p of projectiles) p.retire = true;   // les balles déjà en vol : seul un nouveau tir, après l'avertissement, compte
             if (typeof Instructeur !== 'undefined' && document.getElementById('instructeur')) dire_epilogue(m.tirAmi.avertissement, 0, () => {});
             return true;
         }
@@ -421,7 +482,7 @@ const Campagne = (() => {
             game_over();
         };
         const mi = m, p = partie;   // on a pu quitter la mission pendant la courte attente
-        if (typeof Instructeur !== 'undefined' && document.getElementById('instructeur')) setTimeout(() => { if (toujours(p)) dire_epilogue(mi.tirAmi.fin, 0, conclure); }, 900);
+        if (typeof Instructeur !== 'undefined' && document.getElementById('instructeur')) apres_pause(p, () => dire_epilogue(mi.tirAmi.fin, 0, conclure), 900);
         else conclure();
     }
     // Brutus, tourné vers le Soldat (le dessin est retourné), qui marche ou qui cogne
@@ -434,6 +495,8 @@ const Campagne = (() => {
         ctx.translate(Math.round(finale.x) + 64 + sx, Math.round(finale.y));
         ctx.scale(-1, 1);
         if (finale.mort) { ctx.translate(32, 64); ctx.rotate(-Math.PI / 2); ctx.translate(-32, -64); }   // il tombe en arrière
+        const filtreB = Loot.filtre('brute', etat.temps);
+        if (filtreB) ctx.filter = filtreB;
         ctx.drawImage(img, 0, 0, 64, 64);
         ctx.restore();
         if (finale.criT > 0 && finale.cri) {
@@ -458,6 +521,10 @@ const Campagne = (() => {
     function terminer(victoire) {
         fini = true;
         etat.victoire = victoire;
+        // La pluie et les alarmes se taisent avec la fin de la mission (sinon elles tournent sous le débriefing et la sortie)
+        if (typeof Orage !== 'undefined') Orage.arreter();
+        if (typeof Voitures !== 'undefined') Voitures.silence();
+        if (typeof couper_voix_diva === 'function') couper_voix_diva();
         if (victoire) {
             Son.effet('fanfare');
             zombies.length = 0;
@@ -468,7 +535,14 @@ const Campagne = (() => {
         // Dernière mission d'un chapitre, réussie pour la première fois : l'épilogue suit le débriefing
         const epilogue = victoire && !chapitre_fini(m.chapitre) && derniere_du_chapitre(m) ? EPILOGUES[m.chapitre] : null;
         etat.finChapitre = Boolean(epilogue);
-        const suite = epilogue ? () => dire_epilogue(epilogue, 0, fin) : fin;
+        if (victoire) { enregistrer_victoire(m); Sauvegarde.sauver(); }
+        // Une mission loin du camp peut finir sur sa propre scène (m.sortie : « Averse », l'orage s'éloigne)
+        // Les scènes de fin se jouent partie figée : le chrono (meilleur temps, succès) ne tourne pas pendant qu'on les lit
+        const enScene = (id, ensuite, lignes) => () => { mettre_en_pause(true, false); intro(id, ensuite, lignes); };
+        // (dans l'ordre : la scène de sortie de la mission, puis l'épilogue du chapitre, puis l'écran de fin)
+        const sceneEpilogue = epilogue && SCENES_CAMPAGNE['epilogue' + m.chapitre];
+        const apresSortie = !epilogue ? fin : sceneEpilogue ? enScene('epilogue' + m.chapitre, fin, epilogue) : () => dire_epilogue(epilogue, 0, fin);
+        const suite = victoire && m.sortie && SCENES_CAMPAGNE[m.id] ? enScene(m.id, apresSortie, m.sortie) : apresSortie;
         if (texte && typeof Instructeur !== 'undefined' && document.getElementById('instructeur'))
             Instructeur.parler(T(texte), T(victoire ? 'Mission accomplie !' : (m.echecBouton || 'Compris, sergent…')), suite, m.debriefQui || 'sergent', LECTURE);
         else fin();
@@ -490,6 +564,9 @@ const Campagne = (() => {
     function dessiner_sol(ctx) {
         dessiner_brutus(ctx);
         if (m && m.decor === 'pont') dessiner_pont(ctx);
+        if (m && m.orage) Orage.dessiner_sol(ctx);
+        if (m && m.murets) Murets.dessiner(ctx);
+        if (m && m.voitures) Voitures.dessiner(ctx);
         if (!camion || camion.detruit) return;
         const x = Math.round(camion.x), y = Math.round(camion.y);
         ctx.drawImage(OBJETS_CAMP.camion, x, y + (Math.floor(etat.temps * 8) % 2));   // le moteur fait vibrer la caisse
@@ -625,6 +702,8 @@ const Campagne = (() => {
 
     // Par-dessus tout le reste : les charges en vol, et ce que dit un perso sans arrêter le jeu
     function dessiner_dessus(ctx) {
+        if (m && m.orage) Orage.dessiner(ctx);
+        if (m && m.murets) Murets.dessiner_eclats(ctx);
         if (charges) for (const v of charges.vols) {
             const k = Math.min(1, v.t / v.duree);
             const x = v.x0 + (v.x - v.x0) * k, y = v.y0 + (v.y - v.y0) * k - Math.sin(k * Math.PI) * 60;   // en cloche
@@ -637,7 +716,7 @@ const Campagne = (() => {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.font = 'bold ' + Math.max(11, Math.round(12 * e)) + 'px monospace';
         // Espaces insécables de la typographie française : « », ! ? : ; ne restent jamais seuls en début de ligne
-        const texte = (T(ORATEUR_NOMS[sousTitre.qui] || sousTitre.qui) + ' : « ' + T(sousTitre.texte) + ' »').replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+        const texte = T('{qui} : « {texte} »', { qui: T(ORATEUR_NOMS[sousTitre.qui] || sousTitre.qui), texte: T(sousTitre.texte) }).replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
         const maxL = Math.min(W - 40, 760 * e), mots = texte.split(' '), lignes = [''];
         for (const mot of mots) { const l = lignes[lignes.length - 1]; if (ctx.measureText(l + ' ' + mot).width > maxL && l) lignes.push(mot); else lignes[lignes.length - 1] = l ? l + ' ' + mot : mot; }
         const h = Math.max(14, Math.round(16 * e)), y0 = ctx.canvas.height - MONDE.decalageY - (lignes.length * h + 16 * e);
@@ -673,17 +752,24 @@ const Campagne = (() => {
     }
 
     // Écran de fin d'une mission (appelé par game_over) : victoire ou échec, et sauvegarde
+    // La réussite d'une mission : notée dès la victoire (terminer), et de nouveau à l'écran de fin
+    function enregistrer_victoire(mi) {
+        const id = mi.id;
+        S().missions[id] = { ...(S().missions[id] || {}), [etat.mode]: true };
+        if (!etat.viesPerdues) S().parfaites = { ...(S().parfaites || {}), [id]: true };   // sans perdre une vie
+        if (id === 'c2m3' && !soins) exploit('terminusSansSoin');                          // aucun Infirmier n'a soigné
+        if (etat.finChapitre) S().chapitres = { ...(S().chapitres || {}), [mi.chapitre]: true };
+    }
+
     function fin() {
         const id = etat.mission, mi = mission(id);
         let records = [];
         if (etat.victoire) {
-            S().missions[id] = { ...(S().missions[id] || {}), [etat.mode]: true };
-            if (!etat.viesPerdues) S().parfaites = { ...(S().parfaites || {}), [id]: true };   // sans perdre une vie
-            if (id === 'c2m3' && !soins) exploit('terminusSansSoin');                          // aucun Infirmier n'a soigné
-            if (etat.finChapitre) S().chapitres = { ...(S().chapitres || {}), [mi.chapitre]: true };
+            enregistrer_victoire(mi);
             records = noter_record(id);
             Sauvegarde.sauver();
             if (typeof Succes !== 'undefined') Succes.verifier();   // succès de campagne
+            if (typeof Deblocage !== 'undefined') Deblocage.verifier();   // un chapitre ouvert débloque son perso
         }
         $c('bilan-records').textContent = records.length ? T('🏅 Record de la mission : {liste} !', { liste: records.join(T(' et ')) }) : '';
         const carte = document.querySelector('#game-over-overlay .mission-card');
@@ -731,7 +817,20 @@ const Campagne = (() => {
     }
 
     /* ---------- Scène d'intro, dans le camp ---------- */
-    let scene = null;
+    let scene = null, jetonScene = 0;
+
+    // On quitte la partie pendant une scène (de fin de mission) : la scène se ferme sans rien enchaîner
+    function fermer_scene() {
+        if (!scene) return;
+        if (scene.moteur) scene.moteur.arreter(0.2);
+        if (scene.son) scene.son.arreter(0.2);
+        scene = null;
+        Instructeur.cacher();
+        $c('scene-campagne').classList.add('hidden');
+        $c('btn-passer-intro').classList.add('hidden');
+        $c('instructeur').classList.remove('dans-scene');
+        $c('game-container').classList.remove('en-scene');
+    }
 
     // lignes : d'autres répliques que celles de l'intro, dans le même décor (l'outro)
     function intro(id, ensuite, lignes = null) {
@@ -744,12 +843,14 @@ const Campagne = (() => {
         Son.jouerAmbiance('menu');   // la musique du camp, même en enchaînant depuis l'écran de fin
         $c('instructeur').classList.add('dans-scene');
         $c('game-container').classList.add('en-scene');   // pas de commandes de jeu pendant l'intro
-        const cfg = lignes ? { ...SCENES_CAMPAGNE[id], lignes } : SCENES_CAMPAGNE[id];
-        scene = { id, cfg, debut: performance.now(), ligne: -1, secousse: 0, sirene: 0, ensuite };
+        // (une mission peut changer de décor pour son outro : decorOutro, « Mèche courte » finit sur la route)
+        const cfg = lignes ? { ...SCENES_CAMPAGNE[id], ...((SCENES_CAMPAGNE[id] || {}).decorOutro || {}), lignes, outro: true } : SCENES_CAMPAGNE[id];
+        const jeton = ++jetonScene;
+        scene = { id, cfg, debut: performance.now(), ligne: -1, secousse: 0, sirene: 0, ensuite, jeton };
         // La jeep qui arrive : on entend son moteur, qui s'arrête quand elle se gare
         if (cfg.jeep) { scene.moteur = Son.moteur(0.8); setTimeout(() => { if (scene && scene.moteur) scene.moteur.arreter(0.6); }, 2300); }
-        requestAnimationFrame(dessiner_scene);
-        setTimeout(() => { if (scene && scene.id === id) dire(0); }, cfg.attente);
+        requestAnimationFrame(t => dessiner_scene(t, jeton));
+        setTimeout(() => { if (scene && scene.jeton === jeton) dire(0); }, cfg.attente);
     }
 
     function dire(i) {
@@ -759,6 +860,8 @@ const Campagne = (() => {
         scene.ligne = i;
         if (l.action === 'coup') { scene.secousse = performance.now(); Son.effet('impactTerre'); }
         if (l.action === 'sirene') { scene.sirene = performance.now(); sirene(); }
+        if (l.action === 'tonnerre') { scene.eclair = performance.now(); Son.effet('tonnerre'); }
+        if (l.action === 'pluie') { scene.pluie = performance.now(); if (!scene.son) { scene.son = Son.pluie(); scene.son.force(1); } }
         const qui = l.qui === 'sergent' && scene.cfg.sergent && scene.cfg.sergent.pyjama ? 'sergentPyjama' : l.qui;
         Instructeur.parler(T(l.texte), T(l.bouton || 'Suite ▶'), () => dire(i + 1), qui, LECTURE);
     }
@@ -767,6 +870,7 @@ const Campagne = (() => {
         if (!scene) return;
         const { ensuite, id } = scene;
         if (scene.moteur) scene.moteur.arreter(0.2);
+        if (scene.son) scene.son.arreter(0.4);
         scene = null;
         Instructeur.cacher();
         $c('scene-campagne').classList.add('hidden');
@@ -810,9 +914,9 @@ const Campagne = (() => {
         for (let k = 0; k < 4; k++) c.fillRect(Math.round(CAMP.feu.x + 30 + Math.sin(t * 2 + k) * 3), Math.round(CAMP.feu.y - 30 - ((t * 12 + k * 9) % 36)), 3, 3);
     }
 
-    function dessiner_scene(instant) {
-        if (!scene) return;
-        requestAnimationFrame(dessiner_scene);   // en premier : une image ratée n'arrête pas la scène
+    function dessiner_scene(instant, jeton) {
+        if (!scene || scene.jeton !== jeton) return;   // la scène a changé : cette boucle-ci s'arrête
+        requestAnimationFrame(t => dessiner_scene(t, jeton));   // en premier : une image ratée n'arrête pas la scène
         const toile = $c('scene-toile'), c = toile.getContext('2d');
         const dpr = window.devicePixelRatio || 1;
         if (toile.width !== Math.round(toile.clientWidth * dpr)) { toile.width = Math.round(toile.clientWidth * dpr); toile.height = Math.round(toile.clientHeight * dpr); }
@@ -833,7 +937,8 @@ const Campagne = (() => {
         c.setTransform(echelle, 0, 0, echelle, sx * echelle, (sy - haut) * echelle);
         c.imageSmoothingEnabled = false;
         if (cfg.lieu === 'caserne') return dessiner_caserne(c, L, t, instant);
-        c.drawImage(decor_camp(L, 400, etape()), 0, 0);
+        if (['route', 'lotissement', 'bouchon', 'casse'].includes(cfg.lieu)) return dessiner_route(c, L, t, instant);
+        c.drawImage(decor_camp(L, 400, cfg.etape ?? etape()), 0, 0);
         if (cfg.breche) dessiner_breche(c);
         else dessiner_feu(c, t);
 
@@ -869,9 +974,26 @@ const Campagne = (() => {
         if (cfg.brutus) {
             const parleB = ligne && ligne.qui === 'brutus' && Instructeur.parleEncore();
             c.save();
-            c.translate(cfg.brutus.x + 64, cfg.brutus.y + (parleB ? Math.round(Math.abs(Math.sin(t * 8))) : Math.round((Math.sin(t * 1.3) + 1) / 2)));
-            c.scale(-1, 1);
+            // (versDroite : il regarde à droite, vers Mira qui arrive, à la fin du chapitre 3)
+            c.translate(cfg.brutus.x + (cfg.brutus.versDroite ? 0 : 64), cfg.brutus.y + (parleB ? Math.round(Math.abs(Math.sin(t * 8))) : Math.round((Math.sin(t * 1.3) + 1) / 2)));
+            if (!cfg.brutus.versDroite) c.scale(-1, 1);
+            const filtreB = Loot.filtre('brute', t);
+            if (filtreB) c.filter = filtreB;
             c.drawImage(Loot.sprites('brute').arret, 0, 0, 64, 64);
+            c.restore();
+        }
+        // Mira (fin du chapitre 3) : elle arrive à pied par la droite, tournée vers les autres
+        if (cfg.mira) {
+            const M = cfg.mira, arrivee = Math.min(1, t / 2.6);
+            const mx = Math.round(M.depuis + (M.x - M.depuis) * arrivee);
+            const parleM = ligne && ligne.qui === 'mira' && Instructeur.parleEncore();
+            const sp = Loot.sprites('grenadier'), img = arrivee < 1 ? sp.marche[Math.floor(t * 7) % sp.marche.length] : sp.arret;
+            c.save();
+            const filtre = Loot.filtre('grenadier', t);
+            if (filtre) c.filter = filtre;
+            c.translate(mx + 64, M.y - (parleM ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0));
+            c.scale(-1, 1);
+            c.drawImage(img, 0, 0, 64, 64);
             c.restore();
         }
         // La personne du labo, sortie pour l'occasion (le reflet du feu dans ses lunettes)
@@ -907,6 +1029,108 @@ const Campagne = (() => {
     /* La caserne du génie (intro du chapitre 3) : le Commandant derrière son bureau,
        la radio qui grésille quand le Sergent parle, et Mira au fond, assise sur une
        caisse, qui astique Ginette (caserne_decor.js). */
+    /* La route de « Averse », dans le désert. L'intro : Mira arrive à pied et appelle le camp
+       à la radio pendant que les nuages arrivent (leur ombre glisse sur le sable, le ciel
+       s'assombrit), puis l'éclair et la pluie. La sortie (outro) : le sol trempé, les flaques,
+       et l'arc-en-ciel pendant que l'orage s'éloigne. */
+    function dessiner_route(c, L, t, instant) {
+        const cfg = scene.cfg, ligne = cfg.lignes[scene.ligne];
+        const parle = qui => ligne && ligne.qui === qui && Instructeur.parleEncore();
+        const hasard = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+        const lotissement = cfg.lieu === 'lotissement', bouchon = cfg.lieu === 'bouchon', casse = cfg.lieu === 'casse';
+        c.drawImage(lotissement ? decor_lotissement(L, 400) : bouchon ? decor_bouchon(L, 400) : casse ? decor_casse(L, 400) : decor_combat(L, 400), 0, 0);
+        // Les voitures de la nationale (sans alarme : elles se taisent dans les scènes)
+        // (sauf celles qui seraient sous les pieds de Mira, là où elle s'arrête : vers x = L / 2, pieds vers y = 232)
+        if (bouchon) Voitures.dessiner(c, mission(scene.id).voitures.liste.map(([fx, ligne], k) => ({ fx, ligne, k, alarme: 0 }))
+            .filter(v => !(Math.abs(v.fx * L + Voitures.LONG / 2 - (L * 0.5 + 32)) < Voitures.LONG && Math.abs(v.ligne + 4 - 232) < 50)), L, t);
+        // Les murets de la mission : debout à l'arrivée, et à la sortie, ce qu'il en reste
+        if (lotissement) {
+            const mi = mission(scene.id);
+            Murets.dessiner(c, mi.murets.liste.map(([fx, a, b], k) => ({ fx, a, b, pv: cfg.outro ? [0, 2, 0, 1, 0, 3, 0][k % 7] : 3, secousse: 0 })), L);
+        }
+        // Mira va vers l'ouest (la gauche), vers le camp : elle arrive par la droite (intro), puis
+        // s'arrête et parle à sa radio. Sur sa dernière réplique, elle se retourne vers ceux qui la suivent.
+        const sp = Loot.sprites('grenadier'), xFin = Math.round(L * 0.5), y = 168;
+        const arrivee = cfg.outro ? 1 : Math.min(1, t / 2.6);
+        const mx = Math.round(L + 10 + (xFin - L - 10) * arrivee);
+        const versOuest = cfg.outro || cfg.seRetourne === false || scene.ligne < cfg.lignes.length - 1;
+        const parleM = parle('mira');
+        const img = arrivee < 1 ? sp.marche[Math.floor(t * 7) % sp.marche.length] : sp.arret;
+        if (cfg.outro && !cfg.sec && cfg.lieu === 'route') {   // les flaques : seulement après l'orage d'« Averse »
+            // Le sol trempé et les flaques, où se reflète le ciel qui se dégage
+            c.fillStyle = 'rgba(40, 30, 22, 0.16)';
+            c.fillRect(0, 0, L, 400);
+            c.globalAlpha = 0.6;
+            for (let k = 0; k < 7; k++) {
+                const fx = hasard(k) * L, fy = 70 + hasard(k + 20) * 280, l = 18 + hasard(k + 40) * 24;
+                c.fillStyle = '#5a4c3a'; c.beginPath(); c.ellipse(fx, fy, l * 0.5 + 2, l * 0.17 + 1, 0, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#8a9ca4'; c.beginPath(); c.ellipse(fx, fy, l * 0.5, l * 0.17, 0, 0, Math.PI * 2); c.fill();
+            }
+            c.globalAlpha = 1;
+        }
+        c.fillStyle = 'rgba(26, 24, 20, 0.3)';
+        c.fillRect(mx + 18, y + 60, 30, 4);
+        c.save();
+        const filtre = Loot.filtre('grenadier', t);
+        if (filtre) c.filter = filtre;
+        c.translate(versOuest ? mx + 64 : mx, 0);
+        if (versOuest) c.scale(-1, 1);
+        c.drawImage(img, 0, y - (parleM ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0), 64, 64);
+        c.restore();
+        // La radio à la main : son voyant clignote quand le Sergent parle
+        if (arrivee >= 1) {
+            const rx = versOuest ? mx + 38 : mx + 20;   // la main, du bon côté
+            c.fillStyle = '#3a3e2c'; c.fillRect(rx, y + 30, 6, 9);
+            c.fillStyle = '#22251a'; c.fillRect(rx + 2, y + 24, 1, 6);
+            c.fillStyle = parle('sergentRadio') && Math.floor(instant / 120) % 2 ? '#7cff5a' : '#2c4a22'; c.fillRect(rx + 1, y + 32, 2, 2);
+        }
+        if (lotissement || bouchon || casse) return;   // ni orage ni arc-en-ciel : seulement sur la route d'« Averse »
+        if (cfg.outro) {
+            if (cfg.sec) return;   // « Mèche courte » : la route avant l'orage, sous le soleil
+            // L'arc-en-ciel, au loin, du côté où l'orage s'en va
+            c.save();
+            c.lineWidth = 4;
+            ['#e8463a', '#f0a03a', '#f0e04a', '#5ac85a', '#4a8ae8', '#8a5ae0'].forEach((couleur, k) => {
+                c.globalAlpha = 0.32;
+                c.strokeStyle = couleur;
+                c.beginPath(); c.arc(L * 0.78, 150, 120 - k * 4, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+            });
+            c.restore();
+            return;
+        }
+        // Les nuages arrivent au fil de la conversation : leurs ombres glissent sur le sable
+        const avance = Math.max(0, scene.ligne + 1) / cfg.lignes.length, pluie = scene.pluie ? Math.min(1, (instant - scene.pluie) / 1500) : 0;
+        const sombre = Math.min(1, 0.15 + avance * 0.85);
+        for (let k = 0; k < 6; k++) {
+            const x = ((hasard(k) * (L + 400) - t * (14 + k * 3)) % (L + 400) + L + 400) % (L + 400) - 200;
+            c.fillStyle = 'rgba(20, 22, 34, ' + (0.22 * sombre) + ')';
+            c.beginPath(); c.ellipse(x, 60 + k * 52, 110 + hasard(k + 9) * 60, 34 + hasard(k + 5) * 14, 0, 0, Math.PI * 2); c.fill();
+        }
+        c.fillStyle = 'rgba(18, 24, 40, ' + (0.12 + 0.3 * sombre + 0.08 * pluie) + ')';
+        c.fillRect(0, 0, L, 400);
+        // La pluie
+        if (pluie > 0) {
+            c.strokeStyle = '#b8c8d8';
+            c.lineWidth = 1;
+            c.globalAlpha = 0.55;
+            c.beginPath();
+            for (let k = 0, n = Math.round(200 * pluie); k < n; k++) {
+                const v = 480 + hasard(k + 0.5) * 240;
+                const yy = (hasard(k) * 440 + t * v) % 440 - 20;
+                const xx = ((hasard(k * 3.1) * (L + 60) - t * v * 0.18) % (L + 60) + L + 60) % (L + 60) - 30;
+                c.moveTo(xx, yy); c.lineTo(xx - 3, yy + 12);
+            }
+            c.stroke();
+            c.globalAlpha = 1;
+        }
+        // L'éclair : tout blanchit un instant
+        if (scene.eclair && instant - scene.eclair < 450) {
+            const e = 1 - (instant - scene.eclair) / 450;
+            c.fillStyle = 'rgba(238, 244, 255, ' + (0.55 * e) + ')';
+            c.fillRect(0, 0, L, 400);
+        }
+    }
+
     function dessiner_caserne(c, L, t, instant) {
         const ligne = scene.cfg.lignes[scene.ligne];
         const parle = qui => ligne && ligne.qui === qui && Instructeur.parleEncore();
@@ -963,7 +1187,8 @@ const Campagne = (() => {
         const mode = reussie(mi.id, difficulte_choisie) ? difficulte_choisie : reussie(mi.id, 'normal') ? 'normal' : 'hardcore';
         const lignes = [...(mi.brutus || [])];
         if (mi.debrief) lignes.push({ qui: mi.debriefQui || 'sergent', texte: mi.debrief[mode] });
-        if (derniere_du_chapitre(mi) && EPILOGUES[mi.chapitre]) lignes.push(...EPILOGUES[mi.chapitre]);
+        if (mi.sortie) lignes.push(...mi.sortie);
+        if (derniere_du_chapitre(mi) && EPILOGUES[mi.chapitre] && !SCENES_CAMPAGNE['epilogue' + mi.chapitre]) lignes.push(...EPILOGUES[mi.chapitre]);
         const fin = lignes[lignes.length - 1];
         lignes[lignes.length - 1] = { ...fin, bouton: fin.bouton || 'Fin ▶' };
         return lignes;
@@ -984,7 +1209,7 @@ const Campagne = (() => {
                 const coche = mode => (reussie(mi.id, mode) ? '✔ ' : '✗ ') + T(mode === 'normal' ? 'Normal' : 'Hardcore');
                 texte.append(el('strong', '', (mi.nuit ? '🌙 ' : '') + T('Mission {n} — {titre}', { n: mi.numero, titre: T(mi.titre) })),
                     el('small', '', ouverte
-                        ? (mi.charges ? T('Poser {n} charges sur le pont, puis le faire sauter', { n: mi.charges.nombre }) : mi.camion ? T('Escorter le camion jusqu\'au camp') : mi.chantier ? T('Couvrir la réparation du mur') : mi.boss ? T('Repousser la horde, puis l\'abattre') : T('Repousser {n} zombies', { n: mi.objectif[difficulte_choisie] })) + ' · ' + coche('normal') + ' · ' + coche('hardcore')
+                        ? (mi.boxe ? T('Battre Gégé sur le ring') : mi.charges ? T('Poser {n} charges sur le pont, puis le faire sauter', { n: mi.charges.nombre }) : mi.camion ? T('Escorter le camion jusqu\'au camp') : mi.chantier ? T('Couvrir la réparation du mur') : mi.boss ? T('Repousser la horde, puis l\'abattre') : T('Repousser {n} zombies', { n: mi.objectif[difficulte_choisie] })) + ' · ' + coche('normal') + ' · ' + coche('hardcore')
                         : T('🔒 Réussis la mission précédente pour la débloquer')));
                 const record = S().meilleurs && S().meilleurs[mi.id] && S().meilleurs[mi.id][difficulte_choisie];
                 if (record) texte.append(el('small', 'campagne-record', T('🏅 {temps} · ❤ {vies}', { temps: duree(record.temps), vies: record.vies })));
@@ -999,7 +1224,10 @@ const Campagne = (() => {
                 if (ouverte && reussieUneFois(mi.id)) {
                     const outro = el('button', '', '🏁');
                     outro.title = T('Revoir l\'outro');
-                    outro.addEventListener('click', () => { Son.bouton(); intro(mi.id, revenir_ecran, lignes_outro(mi)); });
+                    // (un épilogue qui a sa scène se joue ensuite, dans son décor)
+                    const ep = derniere_du_chapitre(mi) && EPILOGUES[mi.chapitre] && SCENES_CAMPAGNE['epilogue' + mi.chapitre] ? 'epilogue' + mi.chapitre : null;
+                    const apresOutro = ep ? () => intro(ep, revenir_ecran, EPILOGUES[mi.chapitre]) : revenir_ecran;
+                    outro.addEventListener('click', () => { Son.bouton(); intro(mi.id, apresOutro, lignes_outro(mi)); });
                     boutons.append(outro);
                 }
                 const jouer = el('button', ouverte ? 'campagne-jouer' : '', T('JOUER'));
@@ -1017,6 +1245,9 @@ const Campagne = (() => {
         requestAnimationFrame(() => { if (derniere) liste.scrollTop = Math.max(0, derniere.offsetTop - liste.offsetTop - liste.clientHeight + derniere.offsetHeight + 8); });
     }
 
+    // Un chapitre déjà ouvert débloque son perso (le déblocage a été vérifié avant que la campagne soit chargée)
+    if (typeof Deblocage !== 'undefined') Deblocage.verifier(false);
+
     // Objectif des succès de campagne : le nombre de missions du chapitre
     if (typeof SUCCES !== 'undefined') {
         for (const s of SUCCES) {
@@ -1027,24 +1258,23 @@ const Campagne = (() => {
 
     // Boutons (absents du simulateur : on vérifie qu'ils existent)
     if ($c('btn-campagne') && $c('btn-campagne').addEventListener) {
-        $c('btn-campagne').addEventListener('click', () => { Son.bouton(); ouvrir(); });
-        $c('btn-close-campagne').addEventListener('click', () => { Son.bouton(); $c('campagne-overlay').classList.add('hidden'); });
-        $c('btn-passer-intro').addEventListener('click', () => { Son.bouton(); terminer_intro(); });
+        // (le son de clic est déjà joué pour tous les boutons : menu.js)
+        $c('btn-campagne').addEventListener('click', () => ouvrir());
+        $c('btn-close-campagne').addEventListener('click', () => $c('campagne-overlay').classList.add('hidden'));
+        $c('btn-passer-intro').addEventListener('click', () => terminer_intro());
         $c('btn-retour-campagne').addEventListener('click', () => {
-            Son.bouton();
             quitter_partie();
             retour_menu_principal();
             ouvrir();
         });
         $c('btn-mission-suivante').addEventListener('click', () => {
-            Son.bouton();
             ui.gameOver.classList.add('hidden');
             lancer($c('btn-mission-suivante').dataset.mission);
         });
     }
 
-    return { demarrer, arreter, maj, tue, fin, lancer, ouvrir, etape, dessiner_nuit, dessiner_sol, dessiner_dessus, balle_sur_brutus, miroir: () => Boolean(m && m.miroir),
-        decor: () => (!m || !m.decor ? null : ({ ville: decor_ville, metro: decor_metro, arene: decor_arene, pont: decor_pont }[m.decor] || (() => null))()),
+    return { demarrer, arreter, fermer_scene, finale: () => Boolean(finale && !fini), maj, tue, fin, lancer, ouvrir, etape, dessiner_nuit, dessiner_sol, dessiner_dessus, balle_sur_brutus, miroir: () => Boolean(m && m.miroir),
+        decor: () => (!m || !m.decor ? null : ({ ville: decor_ville, metro: decor_metro, arene: decor_arene, pont: decor_pont, lotissement: decor_lotissement, bouchon: decor_bouchon, casse: decor_casse }[m.decor] || (() => null))()),
         pouvoir: pouvoir_mission,
         // Fin d'un combat de boxe (boxe.js) : comme la fin d'une vague
         fin_boxe,

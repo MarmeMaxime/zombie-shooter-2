@@ -143,6 +143,11 @@ const Loot = (() => {
         } else {
             L().dechets[objet.id] = (L().dechets[objet.id] || 0) + 1;
         }
+        // Les compteurs des succès « L'Élu du RNG » et suivants : tout de suite, pas à la fin de la roulette
+        // (fermer le jeu pendant qu'elle tourne garde l'objet, et doit garder le compte aussi)
+        const st = Sauvegarde.donnees.stats;
+        if (objet.rarete.id === 'mythique') st.mythiques = (Number(st.mythiques) || 0) + 1;
+        if (objet.rarete.id === 'unique') st.uniques = (Number(st.uniques) || 0) + 1;
         sauver();
         return { objet, doublon, garanti };
     }

@@ -68,8 +68,9 @@ function rafraichir_cartes_persos() {
         carte.classList.toggle('verrouille', verrouille);
         carte.disabled = verrouille;
         const c = Deblocage.condition(id);
-        carte.querySelector('.verrou').textContent = verrouille && c
-            ? T('🔒 Réussir {n} défis avec {perso} ({f}/{n})', { n: c.requis, perso: CONFIG.personnages[c.precedent].nom, f: c.faites }) : '';
+        carte.querySelector('.verrou').textContent = !verrouille || !c ? ''
+            : c.chapitre ? T('🔒 Terminer le chapitre {c} de la campagne, ou réussir {n} défis avec {perso} ({f}/{n})', { c: c.chapitre - 1, n: c.requis, perso: CONFIG.personnages[c.precedent].nom, f: c.faites })
+            : T('🔒 Réussir {n} défis avec {perso} ({f}/{n})', { n: c.requis, perso: CONFIG.personnages[c.precedent].nom, f: c.faites });
     }
 }
 rafraichir_cartes_persos();

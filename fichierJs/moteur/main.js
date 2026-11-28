@@ -109,9 +109,10 @@ function mettre_en_pause(valeur, ecran = true) {
     if (valeur) {
         if (idAnimation !== null) cancelAnimationFrame(idAnimation);
         idAnimation = null;
-        if (ecran) Son.suspendreMusique();   // quand le Sergent parle, la musique continue
+        if (ecran) { Son.suspendreMusique(); Son.pauseBoucles(true); }   // quand le Sergent parle, la musique continue
     } else {
         Son.reprendreMusique();
+        Son.pauseBoucles(false);   // pluie, alarme, moteur, voix de la Diva : coupées pendant l'écran PAUSE
         reprendre_tir_tactile();
         dernierInstant = performance.now();   // pas de « saut » de temps à la reprise
         idAnimation = requestAnimationFrame(boucle);
@@ -121,13 +122,28 @@ function mettre_en_pause(valeur, ecran = true) {
 document.addEventListener('keydown', e => {
     if (typeof Instructeur !== 'undefined' && Instructeur.ouvert()) return;   // le sergent attend une réponse
     if (typeof Vagues !== 'undefined' && Vagues.enBoutique()) return;        // la boutique est ouverte
+    // Les réglages sont ouverts (la partie reste en pause dessous), ou une scène de la campagne se joue
+    if (!document.getElementById('options-overlay').classList.contains('hidden')) return;
+    if (document.getElementById('game-container').classList.contains('en-scene')) return;
     if (Touches.action(e.code) === 'pause' && etat.enCours && !e.repeat) {
         e.preventDefault();
         mettre_en_pause(!etat.pause);
     }
 });
 // Changer d'onglet ou de fenêtre met le jeu en pause automatiquement
-window.addEventListener('blur', () => mettre_en_pause(true));
+window.addEventListener('pagehide', () => Sauvegarde.sauver());   // onglet fermé, page quittée
+window.addEventListener('blur', () => {
+    if (etat.enCours && etat.pause && ecran_pause.classList.contains('hidden')) {
+        Son.suspendreMusique(); Son.pauseBoucles(true); sansEcranMuet = true;   // un dialogue ou la boutique : pas d'écran PAUSE à mettre
+    } else mettre_en_pause(true);
+});
+// … et reprennent au retour dans l'onglet (l'écran PAUSE, lui, attend qu'on le ferme)
+let sansEcranMuet = false;
+window.addEventListener('focus', () => {
+    if (!sansEcranMuet) return;
+    sansEcranMuet = false;
+    if (ecran_pause.classList.contains('hidden')) { Son.reprendreMusique(); Son.pauseBoucles(false); }
+});
 document.getElementById('btn-pause').addEventListener('click', () => mettre_en_pause(true));
 document.getElementById('btn-reprendre').addEventListener('click', () => mettre_en_pause(false));
 document.getElementById('btn-pause-menu').addEventListener('click', () => {
@@ -275,8 +291,11 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
 
 function quitter_partie() {
     arreter_boucle();
+    Sauvegarde.sauver();   // les dernières secondes de la partie (victimes, temps…) ne sont pas perdues
+    Son.pauseBoucles(false);
+    if (typeof couper_voix_diva === 'function') couper_voix_diva();
     if (typeof Vagues !== 'undefined') Vagues.arreter();
-    if (typeof Campagne !== 'undefined') Campagne.arreter();
+    if (typeof Campagne !== 'undefined') { Campagne.fermer_scene(); Campagne.arreter(); }   // (une scène de fin de mission en cours se ferme)
     if (typeof Tutoriel !== 'undefined') Tutoriel.arreter();
     if (typeof Instructeur !== 'undefined') Instructeur.cacher();
     relacher_commandes();
@@ -293,8 +312,8 @@ function game_over() {
     LootUI.maj_soldes();
     Sauvegarde.point_de_restauration(T('Fin de partie ({perso}, score {s})', { perso: CONFIG.personnages[etat.perso].nom, s: etat.score }));
 
-    remplir_bilan();
-    habiller_fin();
+    habiller_fin();    // (en campagne : la mission enregistre sa réussite et ses succès…)
+    remplir_bilan();   // … qui apparaissent donc dans le bilan
     ui.gameOver.classList.remove('hidden');
     ouvertureFin = performance.now();
 }
@@ -326,7 +345,8 @@ function remplir_bilan() {
     if (avant.temps > 0 && apres.temps > avant.temps) records.push(T('temps (avant : {n} s)', { n: avant.temps }));
     if (avant.score > 0 && apres.score > avant.score) records.push(T('score (avant : {n})', { n: avant.score }));
     $b('bilan-vague').textContent = etat.variante === 'vagues' ? T('🌊 Vague atteinte : {n}', { n: etat.vague }) : '';
-    $b('bilan-records').textContent = records.length ? T('🏅 Nouveau record de {perso} : {liste} !', { perso: CONFIG.personnages[etat.perso].nom, liste: records.join(T(' et ')) }) : '';
+    // (en campagne, la ligne est celle du record de la mission : Campagne.fin l'a déjà écrite)
+    if (etat.variante !== 'campagne') $b('bilan-records').textContent = records.length ? T('🏅 Nouveau record de {perso} : {liste} !', { perso: CONFIG.personnages[etat.perso].nom, liste: records.join(T(' et ')) }) : '';
 
     // Victimes par espèce, avec la vignette du monstre (boss en premier, puis les plus nombreux)
     const especes = Object.entries(etat.tues).filter(([type]) => TYPES_ZOMBIE[type])

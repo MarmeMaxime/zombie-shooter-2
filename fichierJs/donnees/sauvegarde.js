@@ -86,6 +86,13 @@ const Sauvegarde = (() => {
         d.son.effets = Math.min(1, d.son.effets);
         const garder = (obj, test) => { for (const cle of Object.keys(obj)) if (!test(obj[cle])) delete obj[cle]; };
         garder(d.stats.persos, estObjet);
+        for (const p of Object.values(d.stats.persos)) {
+            if (p.records !== undefined && !estObjet(p.records)) delete p.records;
+            if (p.records) garder(p.records, r => estObjet(r) && Object.values(r).every(Number.isFinite));
+            if (p.meilleurTemps !== undefined && !estObjet(p.meilleurTemps)) p.meilleurTemps = {};
+            if (p.meilleurTemps) garder(p.meilleurTemps, Number.isFinite);
+            for (const [cle, v] of Object.entries(p)) if (typeof v === 'number' && !Number.isFinite(v)) delete p[cle];
+        }
         garder(d.loot.equipes, v => typeof v === 'string');
         garder(d.loot.dechets, v => Number.isFinite(v) && v >= 0);
         garder(d.options.touches, v => Array.isArray(v) && v.every(c => typeof c === 'string'));
@@ -150,7 +157,16 @@ const Sauvegarde = (() => {
     // Navigation privée, stockage plein ou bloqué : on prévient une fois, au lieu de perdre la progression en silence
     let averti = false;
     function sauver() {
-        if (ecrire(CLE, serialiser()) || averti || typeof Succes === 'undefined') return;
+        if (ecrire(CLE, serialiser())) return;
+        // Le stockage est peut-être plein de points de restauration : on garde les plus récents et on réessaie
+        const h = historique();
+        while (h.length) {
+            h.splice(Math.max(1, Math.floor(h.length / 2)));
+            if (h.length === 1) h.length = 0;
+            ecrire(CLE_HISTORIQUE, JSON.stringify(h));
+            if (ecrire(CLE, serialiser())) return;
+        }
+        if (averti || typeof Succes === 'undefined') return;
         averti = true;
         Succes.notifier(T('⚠ Impossible d\'enregistrer : ta progression sera perdue en fermant le jeu. Télécharge ta sauvegarde (💾).'));
     }
@@ -168,7 +184,8 @@ const Sauvegarde = (() => {
         const instantane = JSON.stringify(donnees);
         if (dernier && JSON.stringify(dernier.donnees) === instantane) return;   // rien n'a changé
         h.unshift({ date: new Date().toISOString(), raison, version: versionFichier, donnees: JSON.parse(instantane) });
-        ecrire(CLE_HISTORIQUE, JSON.stringify(h.slice(0, TAILLE_HISTORIQUE)));
+        // Stockage plein : on garde moins de points (les plus récents), plutôt que de n'en garder aucun de nouveau
+        for (let n = TAILLE_HISTORIQUE; n >= 1; n = Math.floor(n / 2)) if (ecrire(CLE_HISTORIQUE, JSON.stringify(h.slice(0, n)))) return;
     }
 
     function remplacer(nouvelles) {

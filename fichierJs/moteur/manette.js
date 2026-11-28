@@ -10,7 +10,7 @@
 const Manette = (() => {
     const ZONE_MORTE = 0.3;
     // Boutons « standard » (Xbox / PlayStation) : numéros de la Gamepad API
-    const BOUTONS = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, rt: 7, start: 9, haut: 12, bas: 13 };
+    const BOUTONS = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, rt: 7, start: 9, haut: 12, bas: 13, gauche: 14, droite: 15 };
     // Écrans qu'on referme avec B (dans cet ordre de priorité) et leur bouton « fermer »
     const ECRANS = [
         ['vestiaire-overlay', 'btn-close-vestiaire'], ['loot-overlay', 'btn-close-loot'], ['perso-overlay', 'btn-close-perso'],
@@ -19,6 +19,20 @@ const Manette = (() => {
     ];
     const visible = id => { const e = document.getElementById(id); return e && !e.classList.contains('hidden'); };
     const cliquer = id => document.getElementById(id).click();
+
+    /* Dans un écran à choix (boutique des Vagues, caisses, vestiaire) : la croix ou le stick passe
+       d'un bouton à l'autre, A appuie sur celui qui a le focus. Renvoie true si l'appui a servi. */
+    function naviguer(id, b, appui) {
+        const ecran = document.getElementById(id);
+        const boutons = [...ecran.querySelectorAll('button')].filter(x => !x.disabled && x.offsetParent !== null);
+        if (!boutons.length) return false;
+        const i = boutons.indexOf(document.activeElement);
+        const sens = appui('bas') || appui('droite') || (b.axe > 0.5 && !avant.axeHaut && !avant.axeBas) ? 1
+            : appui('haut') || appui('gauche') || (b.axe < -0.5 && !avant.axeHaut && !avant.axeBas) ? -1 : 0;
+        if (sens) { boutons[i < 0 ? 0 : (i + sens + boutons.length) % boutons.length].focus(); return true; }
+        if (appui('a') && i >= 0) { boutons[i].click(); return true; }
+        return false;
+    }
 
     let avant = {};          // boutons enfoncés à l'image précédente (pour détecter les appuis)
     let axeManette = false;  // c'est la manette qui a réglé commandes.axe
@@ -29,6 +43,7 @@ const Manette = (() => {
         const b = {};
         for (const [nom, i] of Object.entries(BOUTONS)) b[nom] = Boolean(gp.buttons[i] && gp.buttons[i].pressed);
         b.axe = Math.abs(gp.axes[1] || 0) > ZONE_MORTE ? gp.axes[1] : (b.bas ? 1 : 0) - (b.haut ? 1 : 0);
+        b.axeHaut = (gp.axes[1] || 0) < -0.5; b.axeBas = (gp.axes[1] || 0) > 0.5;
         return b;
     }
 
@@ -53,8 +68,17 @@ const Manette = (() => {
             if (Object.keys(BOUTONS).some(appui)) document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }));
             return;
         }
-        if (visible('boutique-overlay')) {   // boutique des vagues (la partie y est en pause, donc avant la pause) : A ou Start pour la vague suivante
+        if (visible('boutique-overlay')) {   // boutique des vagues (la partie y est en pause, donc avant la pause)
+            // La croix choisit un article et A l'achète ; Start (ou A sans choix) lance la vague suivante
+            if (naviguer('boutique-overlay', b, appui)) return;
             if (appui('a') || appui('start')) Vagues.vague_suivante();
+            return;
+        }
+        // Une scène de la campagne se joue (entre deux répliques) : rien à faire, surtout pas la pause
+        if (document.getElementById('game-container').classList.contains('en-scene')) return;
+        // Les réglages, ouverts en pleine partie : B les ferme (la partie reste en pause dessous)
+        if (visible('options-overlay')) {
+            if (appui('b')) cliquer('btn-close-options');
             return;
         }
         if (etat.enCours && etat.pause) {
@@ -63,6 +87,7 @@ const Manette = (() => {
             return;
         }
         if (visible('game-over-overlay')) {
+            if (typeof ouvertureFin !== 'undefined' && performance.now() - ouvertureFin < 600) return;
             if (appui('a') || appui('start')) cliquer(visible('btn-mission-suivante') ? 'btn-mission-suivante' : 'btn-retry');
             else if (appui('x') && visible('btn-retour-campagne')) cliquer('btn-retour-campagne');
             else if (appui('b')) cliquer('btn-return-menu');
@@ -72,6 +97,8 @@ const Manette = (() => {
         const choix = visible('choix-variante') && (appui('a') ? 'btn-classique' : appui('x') ? 'btn-vagues' : appui('y') ? 'btn-campagne' : null);
         if (choix) { cliquer(choix); return; }
         if (visible('campagne-overlay') && appui('a')) { const d = document.getElementById('campagne-liste').dataset.derniere; if (d) Campagne.lancer(d); return; }
+        // Les caisses et le vestiaire : la croix choisit (ouvrir, une tenue…), A appuie
+        for (const id of ['vestiaire-overlay', 'loot-overlay']) if (visible(id) && naviguer(id, b, appui)) return;
         const ouvert = ECRANS.find(([ecran]) => visible(ecran));
         if (ouvert) { if (appui('b')) cliquer(ouvert[1]); return; }
         if (visible('main-menu') && (appui('a') || appui('start'))) cliquer('btn-start');

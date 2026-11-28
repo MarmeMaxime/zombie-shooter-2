@@ -55,7 +55,7 @@ const SUCCES = [
     { id: 'profanateur', nom: 'Profanateur', desc: 'Détruire 30 tombes avant qu\'elles s\'ouvrent', titre: 'Pilleur de tombes', recompense: 150, objectif: 30, valeur: () => SV().stats.tues.tombe || 0 },
     // 1.1
     { id: 'recruteur', nom: 'Recruteur', desc: 'Débloquer tous les personnages', titre: 'Chef d\'escouade', recompense: 300, objectif: 4, valeur: () => SV().persosDebloques.length },
-    { id: 'naturaliste', nom: 'Naturaliste', desc: 'Découvrir les 11 monstres du bestiaire', titre: 'Naturaliste', recompense: 200, objectif: 11, valeur: () => SV().bestiaire.length },
+    { id: 'naturaliste', nom: 'Naturaliste', desc: 'Découvrir les 11 monstres du bestiaire', titre: 'Naturaliste', recompense: 200, objectif: Infinity, valeur: () => SV().bestiaire.length },   // (objectif : le nombre de fiches, fixé par bestiaire.js)
     { id: 'coeur_brise', nom: 'Cœur brisé', desc: 'Vaincre Alana (le Mastodonte) 3 fois', titre: 'Briseur de cœurs', recompense: 250, objectif: 3, valeur: () => SV().stats.tues.boss || 0 },
     { id: 'perpetuite', nom: 'Concession à perpétuité', desc: 'Vaincre 5 Fossoyeurs', titre: 'Gardien du cimetière', recompense: 400, objectif: 5, valeur: () => SV().stats.tues.fossoyeur || 0 },
     { id: 'naissances', nom: 'Contrôle des naissances', desc: 'Tuer 25 Pondeuses', titre: 'Planning familial', recompense: 120, objectif: 25, valeur: () => SV().stats.tues.pondeuse || 0 },
@@ -88,7 +88,7 @@ const SUCCES = [
     // Mode Vagues
     { id: 'vague_10', nom: 'Brise-lames', desc: 'Terminer la vague 10', titre: 'Brise-lames', recompense: 200, objectif: 10, valeur: () => SV().stats.meilleureVague || 0 },
     { id: 'vague_25', nom: 'Raz-de-marée', desc: 'Terminer la vague 25', titre: 'Digue humaine', recompense: 500, objectif: 25, valeur: () => SV().stats.meilleureVague || 0 },
-    { id: 'bestiaire', nom: 'Bestiaire complet', desc: 'Tuer au moins un monstre de chaque espèce', titre: 'Zoologiste', recompense: 250, objectif: 11,
+    { id: 'bestiaire', nom: 'Bestiaire complet', desc: 'Tuer au moins un monstre de chaque espèce', titre: 'Zoologiste', recompense: 250, objectif: Infinity,   // (bestiaire.js)
         valeur: () => ['normal', 'tank', 'magicalgirl', 'joggeur', 'emeute', 'pondeuse', 'larve', 'infirmier', 'boxeur', 'boss', 'fossoyeur'].filter(t => (SV().stats.tues[t] || 0) > 0).length }
 ];
 
@@ -154,11 +154,11 @@ const Succes = (() => {
         }
     }
 
-    function zombie_tue(type) {
+    function zombie_tue(type, tir) {
         const t = SV().stats.tues;
         t[type] = (Number(t[type]) || 0) + 1;
         if (est_boss(type)) SV().stats.bossTues++;
-        if (typeof Missions !== 'undefined') Missions.zombie_tue(type);
+        if (typeof Missions !== 'undefined') Missions.zombie_tue(type, tir);
         verifier();
     }
 
@@ -187,9 +187,8 @@ const Succes = (() => {
         verifier();
     }
 
-    function apres_caisse(objet) {
-        if (objet.rarete.id === 'mythique') SV().stats.mythiques++;
-        if (objet.rarete.id === 'unique') SV().stats.uniques = (SV().stats.uniques || 0) + 1;
+    // Après la roulette : les succès des caisses (les compteurs, eux, sont déjà à jour : Loot.ouvrir)
+    function apres_caisse() {
         verifier();
     }
 
@@ -207,7 +206,7 @@ const Succes = (() => {
 
     function maj_titre() {
         const t = titre_actuel();
-        $s('titre-joueur').textContent = t ? `« ${t} »` : '';
+        $s('titre-joueur').textContent = t ? T('« {titre} »', { titre: t }) : '';
     }
 
     /* ---------- Écran des succès ---------- */

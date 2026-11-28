@@ -25,6 +25,7 @@ TYPES_ZOMBIE.chanteuse = {
                     c.chrono = 0;
                     z.etape = 0;
                     c.voix = Son.chanter(cfg.dureeChant);
+                    voixDiva.push({ z, voix: c.voix });
                 }
                 return;
             }
@@ -69,9 +70,18 @@ TYPES_ZOMBIE.chanteuse = {
     }
 };
 
+// Les voix en cours : une Diva retirée sans mourir (partie quittée, écran vidé à la fin d'une mission)
+// ne doit pas continuer à chanter
+let voixDiva = [];
+// Toutes les voix se taisent (partie quittée, mission finie : la boucle de jeu ne tourne plus pour le voir)
+function couper_voix_diva() { for (const v of voixDiva) v.voix.arreter(); voixDiva = []; }
 EXTENSIONS.push({
-    reset() { notesDiva = []; },
+    reset() { notesDiva = []; couper_voix_diva(); },
     maj(dt) {
+        for (const v of voixDiva) if (!zombies.includes(v.z)) v.voix.arreter();   // retirée en plein chant
+        // Étourdie, son maj ne tourne pas : le chant (et sa voix, réglée sur l'horloge du son) avance quand même
+        for (const v of voixDiva) if (zombies.includes(v.z) && v.z.etourdi > 0 && v.z.chant.actif) v.z.chant.chrono += dt;
+        voixDiva = voixDiva.filter(v => zombies.includes(v.z) && v.z.chant.actif);
         for (const n of notesDiva) { n.age += dt; n.x += n.vx * dt; n.y += n.vy * dt; }
         notesDiva = notesDiva.filter(n => n.age < 1.1);
     },

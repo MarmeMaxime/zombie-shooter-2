@@ -396,6 +396,12 @@ span#score.score-ready {
   .carte-perso img { width: 48px; height: 48px; }
   .carte-perso .description, .carte-perso .pouvoir { display: none; }
 }
+/* Téléphone à l'horizontale (peu de hauteur) : on garde le bouton VALIDER à l'écran */
+@media (max-height: 450px) {
+  .carte-perso img { width: 48px; height: 48px; }
+  .carte-perso .description, .carte-perso .pouvoir { display: none; }
+  .mission-card.perso-card { max-height: 96vh; overflow-y: auto; padding: 8px 16px; }
+}
 
 /* =========================================================================
    9. LOOTBOX ET VESTIAIRE

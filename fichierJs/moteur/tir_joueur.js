@@ -76,7 +76,7 @@ function foudroyer(p, premier) {
         const de = centre(touches[touches.length - 1]);
         let suivant = null, meilleure = Infinity;
         for (const z of zombies) {
-            if (touches.includes(z)) continue;
+            if (touches.includes(z) || z.x >= MONDE.largeur - z.taille * 0.3) continue;   // pas encore à l'écran
             const c = centre(z);
             // Distance comptée en unités de référence (même portée de saut sur tout écran)
             const d = Math.hypot((c.x - de.x) / MONDE.echelleX, c.y - de.y);
@@ -104,10 +104,20 @@ function tirer(tireur) {
 function exploser(p) {
     const cx = p.x + p.largeur / 2;
     const cy = p.y + p.hauteur / 2;
-    const rayon = p.rayon;
+    // « Averse » (orage.js) : sous la pluie, les mèches prennent l'eau et le souffle est plus petit
+    const mouille = typeof Orage !== 'undefined' ? Orage.mouille() : 1;
+    const rayon = p.rayon * mouille;
+    if (mouille < 0.85 && !p.duCiel) Son.effet('pschitt');   // (pas pour chaque bombe du Tapis : elles tombent toutes ensemble)
 
+    // Le lotissement (murets.js) : un muret entre l'explosion et le monstre le protège,
+    // sauf pour ce qui tombe du ciel (Tapis de bombes) ; les murets proches s'abîment
+    const murets = typeof Murets !== 'undefined' && Murets.actif() && !p.duCiel;
+    if (murets) Murets.souffle(cx, cy, rayon);
+    // « Bouchon » (voitures.js) : une explosion proche déclenche l'alarme des voitures
+    if (typeof Voitures !== 'undefined' && Voitures.actif()) Voitures.souffle(cx, cy, rayon);
     // On copie la liste : toucher_zombie peut retirer des zombies pendant la boucle
     for (const z of zombies.slice()) {
+        if (murets && Murets.protege(cx, cy, z)) continue;
         const h = hitbox_zombie(z);
         // Distance entre le centre de l'explosion et le point le plus proche de la hitbox
         const dx = Math.max(h.x - cx, 0, cx - (h.x + h.largeur));
@@ -131,6 +141,7 @@ function exploser(p) {
 /* ---------- Mise à jour ---------- */
 function update_balles(dt, largeurCanvas, hauteurCanvas) {
     projectiles = projectiles.filter(p => {
+        if (p.retire) return false;   // retiré (fin de « La Débandade » : les balles en vol quand Brutus arrive)
         // Vitesse horizontale à l'échelle de la largeur du monde (voir MONDE dans main.js)
         const k = MONDE.echelleX;
         const dx = p.vx * k * dt;
@@ -146,7 +157,21 @@ function update_balles(dt, largeurCanvas, hauteurCanvas) {
         p.portee -= Math.hypot(dx / k, dy);   // portée comptée en unités de référence
         if (p.rotation !== undefined) p.rotation += dt * 12;
 
-        const cible = trouver_cible(trajet);
+        let cible = trouver_cible(trajet);
+        // Un muret de pierre (murets.js) avant le monstre : la grenade explose contre lui
+        const mur = p.type === 'grenade' && typeof Murets !== 'undefined' ? Murets.touche(trajet) : null;
+        if (mur && (!cible || hitbox_zombie(cible).x > Math.round(mur.fx * MONDE.largeur))) {
+            p.x = Math.round(mur.fx * MONDE.largeur) - p.largeur;
+            exploser(p);
+            return false;
+        }
+        // Une voiture abandonnée (voitures.js) avant le monstre : la grenade explose contre elle
+        const auto = p.type === 'grenade' && typeof Voitures !== 'undefined' ? Voitures.touche(trajet) : null;
+        if (auto && (!cible || hitbox_zombie(cible).x > Math.round(auto.fx * MONDE.largeur))) {
+            p.x = Math.round(auto.fx * MONDE.largeur) - p.largeur;
+            exploser(p);
+            return false;
+        }
         if (cible) {
             if (p.type === 'grenade') exploser(p);
             else if (p.type === 'eclair') foudroyer(p, cible);

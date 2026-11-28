@@ -28,7 +28,8 @@ function yeux(z) {
         case 'infirmier': return [[24, 11]];
         case 'emeute': return [[25, 14]];
         case 'pondeuse': return [[25, 15]];
-        case 'larve': return [[7, 28]];
+        case 'tombe': return [];   // une pierre tombale n'a pas d'yeux
+    case 'larve': return [[7, 28]];
         case 'pourri': return [[28, 8]];      // tirés du Zombie : son œil à lui
         case 'rampant': return [[7, 30]];
         case 'promeneur': return [[28, 8]];
@@ -119,7 +120,7 @@ const Nuit = (() => {
                 if (prochaine <= 0 && !boss) tomber();   // pas pendant un combat de boss : il est assez dur comme ça
             } else {
                 restant -= dt;
-                if (restant <= 0) lever();
+                if (restant <= 0 || boss) lever();   // un boss arrive : le jour se lève (pas de combat de boss dans le noir)
             }
         }
         const pas = dt / CONFIG.nuit.transition;

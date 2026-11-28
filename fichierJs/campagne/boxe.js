@@ -249,6 +249,8 @@ const Boxe = (() => {
                     texte(g.parfait ? T('PARFAIT !') : T('ESQUIVÉ !'), MONDE.largeur / 2 - 150, SOL - 150, g.parfait ? '#7aff9a' : '#c8e8ff', g.parfait ? 16 : 13, 0.8);
                     rage(g.parfait ? 15 : 8);
                     c.ferveur = Math.min(1, c.ferveur + 0.1);
+                } else if (b.etat === 'uppercut') {
+                    g.rate = true;   // l'uppercut que rien n'arrête : Brutus passe sous le coup
                 } else if (b.etat !== 'ko') {
                     touche_brutus();
                 }
@@ -280,6 +282,7 @@ const Boxe = (() => {
 
     function touche_brutus() {
         const b = c.b;
+        if (typeof Missions !== 'undefined') Missions.degat();   // (il ne perd pas de vie : ses PV de boxeur baissent)
         b.pv = Math.max(0, b.pv - c.r.degats);
         changer_b('sonne', 0.5);
         Son.effet('coupFort');

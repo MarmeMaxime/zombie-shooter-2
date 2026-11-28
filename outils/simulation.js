@@ -36,7 +36,7 @@ const chemin_script = f => {
     for (const d of fs.readdirSync(racine)) { const p = path.join(racine, d, f); if (fs.existsSync(p)) return p; }
     throw new Error('script introuvable : ' + f);
 };
-for (const f of ['config.js', 'sauvegarde.js', 'traductions.js', 'i18n.js', 'audio.js', 'options.js', 'images.js', 'creatures_sprites.js', 'combat_decor.js', 'campagne_sprites.js', 'camp_decor.js', 'ville_decor.js', 'metro_decor.js', 'arene_decor.js', 'pont_decor.js', 'caserne_decor.js', 'boxe_sprites.js', 'deplacement_joueur.js', 'tir_joueur.js', 'zombie.js', 'boss.js', 'joggeur.js', 'emeute.js', 'morts.js', 'pondeuse.js', 'infirmier.js', 'boxeur.js', 'fossoyeur.js', 'pourri.js', 'promeneur.js', 'chanteuse.js', 'ferrailleur.js','pouvoirs.js', 'nuit.js', 'main.js', 'lootbox.js', 'succes.js', 'missions.js', 'vagues.js', 'menu.js', 'campagne_histoire.js', 'campagne.js', 'boxe.js']) {
+for (const f of ['config.js', 'sauvegarde.js', 'traductions.js', 'i18n.js', 'audio.js', 'options.js', 'images.js', 'creatures_sprites.js', 'combat_decor.js', 'campagne_sprites.js', 'camp_decor.js', 'ville_decor.js', 'metro_decor.js', 'arene_decor.js', 'pont_decor.js', 'lotissement_decor.js', 'bouchon_decor.js', 'casse_decor.js', 'caserne_decor.js', 'boxe_sprites.js', 'deplacement_joueur.js', 'tir_joueur.js', 'zombie.js', 'boss.js', 'joggeur.js', 'emeute.js', 'morts.js', 'pondeuse.js', 'infirmier.js', 'boxeur.js', 'fossoyeur.js', 'pourri.js', 'promeneur.js', 'chanteuse.js', 'ferrailleur.js','pouvoirs.js', 'nuit.js', 'main.js', 'lootbox.js', 'succes.js', 'missions.js', 'vagues.js', 'menu.js', 'campagne_histoire.js', 'orage.js', 'murets.js', 'voitures.js', 'campagne.js', 'boxe.js']) {
     vm.runInContext(fs.readFileSync(chemin_script(f), 'utf8'), ctx, { filename: f });
 }
 
@@ -55,7 +55,7 @@ const resultat = vm.runInContext(`
     let pouvoirsUtilises = 0, crachatsRecus = 0, bossPasses = 0, dureesBoss = [], debutBoss = null;
     const uc = update_crachats; update_crachats = dt => { const v = etat.vies; uc(dt); crachatsRecus += Math.max(0, v - etat.vies); };
     const fb = fin_boss; fin_boss = () => { if (boss && boss.pv > 0) bossPasses++; if (debutBoss !== null) dureesBoss.push(Math.round(etat.temps - debutBoss)); debutBoss = null; fb(); };
-    const fab = faire_apparaitre_boss; faire_apparaitre_boss = (a, b) => { debutBoss = etat.temps; fab(a, b); };
+    const fab = faire_apparaitre_boss; faire_apparaitre_boss = (...args) => { debutBoss = etat.temps; fab(...args); };   // (avec le boss imposé par la mission : Fossoyeur, Ferrailleur)
     const perdreOrig = perdre_vie;
     perdre_vie = () => { pertes++; perdreOrig(); };
     let instant = 0, cible = null, prochaineDecision = 0, aligneDepuis = 0;
@@ -86,7 +86,9 @@ const resultat = vm.runInContext(`
             const tTir = (Math.ceil(z.pv / degatsParTir) - 1) * arme.delai + 0.1 + (typeArme === 'grenade' ? (z.x - avant) / (arme.vitesse * MONDE.echelleX) : 0);
             const faisable = tAlign + tTir + reaction < t;
             // escorte : ceux agrippés au camion d'abord ; une Diva qui chante passe avant presque tout
-            const score = (faisable ? 0 : 1000) + t - (z.surCamion ? 500 : 0) - (z.chant && z.chant.actif ? 400 : 0);
+            // Le lotissement : un monstre à l'abri derrière un muret attendra (il ne passe qu'en l'enjambant)
+            const abrite = typeof Murets !== 'undefined' && Murets.actif() && Murets.protege(joueur.x + CONFIG.canon.x, yVise(z) + CONFIG.canon.y + 5, z);
+            const score = (faisable ? 0 : 1000) + t - (z.surCamion ? 500 : 0) - (z.chant && z.chant.actif ? 400 : 0) + (abrite ? 3 : 0);
             if (score < meilleurScore) { meilleurScore = score; meilleur = z; }
         }
         return meilleur;

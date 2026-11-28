@@ -84,7 +84,8 @@ const Instructeur = (() => {
         if (!ouvert() || performance.now() < bloqueJusque) return;
         const ensuite = suite;
         cacher();
-        if (aFige) mettre_en_pause(false);
+        // (la boutique des Vagues a pu s'ouvrir pendant qu'il parlait : la partie reste alors en pause)
+        if (aFige && !(typeof Vagues !== 'undefined' && Vagues.enBoutique())) mettre_en_pause(false);
         aFige = false;
         if (ensuite) ensuite();
     }
@@ -100,6 +101,7 @@ const Instructeur = (() => {
     // Entrée ou Espace pour accepter, avant les autres raccourcis du jeu
     window.addEventListener('keydown', e => {
         if (!ouvert() || e.repeat || (e.code !== 'Enter' && e.code !== 'Space' && e.code !== 'NumpadEnter')) return;
+        if (!document.getElementById('options-overlay').classList.contains('hidden')) return;   // les réglages sont par-dessus
         e.preventDefault();
         e.stopImmediatePropagation();
         valider();
@@ -244,7 +246,7 @@ const Tutoriel = (() => {
         document.getElementById('btn-passer-tuto').classList.add('hidden');
     }
 
-    document.getElementById('btn-passer-tuto').addEventListener('click', () => { Son.bouton(); terminer(); });
+    document.getElementById('btn-passer-tuto').addEventListener('click', () => terminer());   // (le clic sonne déjà : menu.js)
     return { demarrer, maj, arreter };
 })();
 

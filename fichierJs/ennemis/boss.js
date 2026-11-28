@@ -60,9 +60,9 @@ function faire_apparaitre_boss(largeurCanvas, hauteurCanvas, typeImpose = null) 
         vitesse: cfg.vitesse || cfg.vitesseMin, pv, pvMax: pv, tempsImage: 0, etape: 0,
         chronoCrachat: cfg.delaiCrachat, chronoInvocation: cfg.delaiInvocation / 2, charge: false
     };
+    ui_boss.nom.textContent = cfg.nom;   // déjà traduit (i18n.js) ; avant creer, qui peut le compléter (les plaques du Ferrailleur)
     if (comportement(boss).creer) comportement(boss).creer(boss);
     zombies.push(boss);
-    ui_boss.nom.textContent = cfg.nom;   // déjà traduit (i18n.js)
     ui_boss.barre.classList.remove('hidden');
     placer_barre_boss();
     Son.effet('bossArrive');
@@ -85,6 +85,7 @@ function fin_boss() {
     // Le Fossoyeur vaincu : sa terre encore en vol retombe sans effet (sinon une pelletée
     // coûtait une vie après sa mort). Ses tombes restent : elles s'ouvriront quand même.
     pelletees = [];
+    crachats = [];     // l'acide du Mastodonte encore en vol
     ferrailles = [];   // pareil pour la ferraille qui roulait encore (ferrailleur.js)
     prochainBoss = etat.temps + CONFIG.boss.intervalle;
     ui_boss.barre.classList.add('hidden');

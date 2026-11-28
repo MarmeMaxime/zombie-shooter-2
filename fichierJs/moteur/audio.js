@@ -86,6 +86,7 @@ const Son = (() => {
         actif = valeur;
         reglages.actif = valeur;
         Sauvegarde.sauver();
+        maj_boucles();
         if (!ambiance) return;
         if (actif && !suspendue) jouer();
         else couper();
@@ -108,7 +109,12 @@ const Son = (() => {
     }
 
     /* ---------- Bruitages synthétisés (Web Audio, aucun fichier) ---------- */
-    let ac = null, bruitBlanc = null, sortieEffets = null, sortieMusique = null;
+    let ac = null, bruitBlanc = null, sortieEffets = null, sortieMusique = null, sortieBoucles = null;
+    let bouclesEnPause = false;
+    // Les sons en boucle (pluie, alarme, moteur, voix de la Diva) passent par sortieBoucles : muette quand le son
+    // est désactivé ou que la partie est en pause (écran PAUSE, réglages), sinon au volume des bruitages
+    function maj_boucles() { if (sortieBoucles) sortieBoucles.gain.setTargetAtTime(actif && !bouclesEnPause ? 1 : 0, ac.currentTime, 0.05); }
+    function pauseBoucles(valeur) { bouclesEnPause = valeur; maj_boucles(); }
     function contexte() {
         if (!ac) {
             const AC = window.AudioContext || window.webkitAudioContext;
@@ -125,6 +131,9 @@ const Son = (() => {
             sortieMusique = ac.createGain();
             sortieMusique.gain.value = reglages.musique;
             sortieMusique.connect(ac.destination);
+            sortieBoucles = ac.createGain();
+            sortieBoucles.gain.value = actif && !bouclesEnPause ? 1 : 0;
+            sortieBoucles.connect(sortieEffets);
         }
         if (ac.state === 'suspended') ac.resume();
         return ac;
@@ -319,6 +328,16 @@ const Son = (() => {
         roulement: () => { bruit(0, 0.6, { vol: 0.12, filtre: 400, filtreFin: 900, type: 'bandpass' }); ton(95, 0, 0.5, { type: 'square', vol: 0.03, f2: 140 }); },
         creuse: () => { bruit(0, 0.7, { vol: 0.25, filtre: 350, filtreFin: 1200 }); ton(70, 0, 0.6, { type: 'sawtooth', vol: 0.06, f2: 50 }); },
         armure: () => [0, 0.09, 0.18, 0.27].forEach(d => ton(500 + Math.random() * 500, d, 0.2, { type: 'square', vol: 0.035, f2: 350 })),
+        // « Averse » : le tonnerre qui roule après l'éclair, et une grenade à la mèche mouillée
+        tonnerre: () => {
+            bruit(0, 0.25, { vol: 0.45, filtre: 3500, filtreFin: 600 });
+            bruit(0.15, 2.4, { vol: 0.5, filtre: 420, filtreFin: 60 });
+            ton(48, 0.1, 1.8, { type: 'sawtooth', vol: 0.06, f2: 32 });
+        },
+        pschitt: () => bruit(0, 0.35, { vol: 0.12, filtre: 5000, filtreFin: 2500, type: 'highpass' }),
+        // Le lotissement : un muret de pierre qui encaisse, puis qui s'écroule
+        pierre: () => { bruit(0, 0.12, { vol: 0.3, filtre: 1800, filtreFin: 500 }); ton(140, 0, 0.08, { type: 'square', vol: 0.05, f2: 90 }); },
+        eboulement: () => { bruit(0, 0.9, { vol: 0.45, filtre: 900, filtreFin: 120 }); for (let k = 0; k < 6; k++) bruit(0.1 + k * 0.09, 0.06, { vol: 0.18, filtre: 1600, type: 'bandpass' }); },
 
         // Petite fanfare de victoire (fin de mission de campagne)
         fanfare: () => {
@@ -333,7 +352,7 @@ const Son = (() => {
        Silencieux si le son est coupé. */
     function moteur(force = 1) {
         const c = contexte();
-        if (!c || !actif) return { arreter() {} };
+        if (!c) return { arreter() {} };
         const g = c.createGain(), fl = c.createBiquadFilter(), lfo = c.createOscillator(), prof = c.createGain();
         fl.type = 'lowpass'; fl.frequency.value = 600;
         g.gain.setValueAtTime(0.0001, c.currentTime);
@@ -344,7 +363,7 @@ const Son = (() => {
         const oscs = BASES.map((f, i) => {
             const o = c.createOscillator(); o.type = i === 2 ? 'square' : 'sawtooth'; o.frequency.value = f; o.connect(fl); o.start(); return o;
         });
-        fl.connect(g).connect(sortieEffets);
+        fl.connect(g).connect(sortieBoucles);
         lfo.start();
         // Les tours changent : une accélération de temps en temps, puis le moteur retombe
         const regime = setInterval(() => {
@@ -361,6 +380,55 @@ const Son = (() => {
                 clearInterval(regime);
                 g.gain.setTargetAtTime(0.0001, c.currentTime, duree / 3);
                 setTimeout(() => { for (const o of [...oscs, lfo]) o.stop(); g.disconnect(); }, duree * 1000 + 200);
+            }
+        };
+    }
+
+    /* Pluie (« Averse ») : du bruit blanc en boucle, filtré comme un crépitement.
+       force(v) : de 0 (éclaircie, juste quelques gouttes) à 1 (l'averse). Silencieuse si le son est coupé. */
+    function pluie() {
+        const c = contexte();
+        if (!c) return { force() {}, arreter() {} };
+        const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+        src.buffer = bruitBlanc; src.loop = true;
+        fl.type = 'bandpass'; fl.frequency.value = 2600; fl.Q.value = 0.6;
+        g.gain.setValueAtTime(0.0001, c.currentTime);
+        src.connect(fl).connect(g).connect(sortieBoucles);
+        src.start();
+        let fini = false;
+        return {
+            force(v) { if (!fini) g.gain.setTargetAtTime(0.004 + 0.05 * v, c.currentTime, 0.6); },
+            arreter(duree = 0.8) {
+                if (fini) return;
+                fini = true;
+                g.gain.setTargetAtTime(0.0001, c.currentTime, duree / 3);
+                setTimeout(() => { src.stop(); g.disconnect(); }, duree * 1000 + 200);
+            }
+        };
+    }
+
+    /* Alarme de voiture (« Bouchon ») : la sirène à deux tons qui monte et descend, en boucle,
+       jusqu'à ce qu'on l'arrête. Silencieuse si le son est coupé. */
+    function alarme() {
+        const c = contexte();
+        if (!c) return { arreter() {} };
+        const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), prof = c.createGain(), hach = c.createOscillator(), hachG = c.createGain();
+        o.type = 'square'; o.frequency.value = 880;
+        lfo.type = 'square'; lfo.frequency.value = 2.2; prof.gain.value = 220;   // deux tons qui alternent
+        lfo.connect(prof).connect(o.frequency);
+        hach.type = 'square'; hach.frequency.value = 9; hachG.gain.value = 0.012;   // le « bip-bip » rapide
+        g.gain.setValueAtTime(0.0001, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.014, c.currentTime + 0.05);
+        hach.connect(hachG).connect(g.gain);
+        o.connect(g).connect(sortieBoucles);
+        o.start(); lfo.start(); hach.start();
+        let fini = false;
+        return {
+            arreter(duree = 0.15) {
+                if (fini) return;
+                fini = true;
+                g.gain.setTargetAtTime(0.0001, c.currentTime, duree / 3);
+                setTimeout(() => { for (const x of [o, lfo, hach]) x.stop(); g.disconnect(); }, duree * 1000 + 200);
             }
         };
     }
@@ -972,7 +1040,7 @@ const Son = (() => {
         const vol = c.createGain(); vol.gain.setValueAtTime(0.0001, t0);
         voix.connect(f1).connect(g1).connect(vol);
         voix.connect(f2).connect(g2).connect(vol);
-        vol.connect(sortieEffets);
+        vol.connect(sortieBoucles);   // coupée en pause (voir maj_boucles)
         // Arpège qui monte (en demi-tons depuis le la 440), puis la note finale tenue
         const notes = [[0, 'a'], [4, 'i'], [7, 'a'], [12, 'o'], [7, 'e'], [12, 'a'], [16, 'i'], [19, 'a'], [24, 'a']];
         const tenue = duree * 0.4, pas = (duree - tenue) / (notes.length - 1);
@@ -1030,6 +1098,9 @@ const Son = (() => {
         contexte,   // contexte Web Audio partagé (aussi utilisé par les sons de lootbox)
         ton,
         moteur,
+        pluie,
+        pauseBoucles,
+        alarme,
         bouton: () => jouerEffet(sonBouton)
     };
 })();
