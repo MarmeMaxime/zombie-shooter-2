@@ -20,7 +20,7 @@ TYPES_ZOMBIE.chanteuse = {
             if (!c.actif) {
                 // Elle s'arrête pour chanter, sauf si elle est déjà trop près
                 const loin = z.x > MONDE.largeur * cfg.xMin;
-                if (loin && c.recharge === 0 && z.x <= MONDE.largeur * cfg.xChant) {
+                if (loin && c.recharge === 0 && z.x <= MONDE.largeur * cfg.xChant && etat.enCours) {   // (partie perdue dans cette image : silence)
                     c.actif = true;
                     c.chrono = 0;
                     z.etape = 0;
@@ -75,6 +75,17 @@ TYPES_ZOMBIE.chanteuse = {
 let voixDiva = [];
 // Toutes les voix se taisent (partie quittée, mission finie : la boucle de jeu ne tourne plus pour le voir)
 function couper_voix_diva() { for (const v of voixDiva) v.voix.arreter(); voixDiva = []; }
+// Une pause : les voix se taisent (l'horloge du son, elle, ne s'arrête pas) ; à la reprise, chacune
+// rechante ce qui reste de son air, pour finir avec la jauge
+function suspendre_voix_diva() { for (const v of voixDiva) if (!v.suspendue) { v.voix.arreter(); v.suspendue = true; } }
+function reprendre_voix_diva() {
+    for (const v of voixDiva) {
+        if (!v.suspendue) continue;
+        v.suspendue = false;
+        const reste = CONFIG.chanteuse.dureeChant - v.z.chant.chrono;
+        if (reste > 0.3 && v.z.chant.actif) v.voix = v.z.chant.voix = Son.chanter(reste);
+    }
+}
 EXTENSIONS.push({
     reset() { notesDiva = []; couper_voix_diva(); },
     maj(dt) {

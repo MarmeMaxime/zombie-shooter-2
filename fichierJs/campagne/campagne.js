@@ -47,6 +47,7 @@ const Campagne = (() => {
        réparation, qui s'arrête quand un zombie est trop près), « boss » (une
        horde, puis le boss) ; « boxe » remplace toute la partie (boxe.js). */
     let m = null, chrono = 0, tues = 0, fini = false, camion = null, chantier = null, phaseBoss = false, moteurCamion = null;
+    let recordsNotes = null;       // records battus, notés dès la victoire (montrés à l'écran de fin)
     let dits = 0, finale = null;   // répliques déjà dites pendant la vague ; arrivée de Brutus (fin de « La Débandade »)
     let soins = 0;                 // soins des Infirmiers pendant la mission (succès « Hôpital fermé »)
     let charges = null;            // « Mèche courte » : charges posées, en vol, compte à rebours, effondrement du pont
@@ -66,6 +67,7 @@ const Campagne = (() => {
         chrono = 1.5;          // un court répit avant le premier zombie
         tues = 0;
         fini = false;
+        recordsNotes = null;
         etat.victoire = false;
         camion = null;
         chantier = m.chantier ? { avance: 0, arret: false } : null;
@@ -535,7 +537,7 @@ const Campagne = (() => {
         // Dernière mission d'un chapitre, réussie pour la première fois : l'épilogue suit le débriefing
         const epilogue = victoire && !chapitre_fini(m.chapitre) && derniere_du_chapitre(m) ? EPILOGUES[m.chapitre] : null;
         etat.finChapitre = Boolean(epilogue);
-        if (victoire) { enregistrer_victoire(m); Sauvegarde.sauver(); }
+        if (victoire) { enregistrer_victoire(m); recordsNotes = noter_record(m.id); Sauvegarde.sauver(); }
         // Une mission loin du camp peut finir sur sa propre scène (m.sortie : « Averse », l'orage s'éloigne)
         // Les scènes de fin se jouent partie figée : le chrono (meilleur temps, succès) ne tourne pas pendant qu'on les lit
         const enScene = (id, ensuite, lignes) => () => { mettre_en_pause(true, false); intro(id, ensuite, lignes); };
@@ -766,7 +768,8 @@ const Campagne = (() => {
         let records = [];
         if (etat.victoire) {
             enregistrer_victoire(mi);
-            records = noter_record(id);
+            records = recordsNotes ?? noter_record(id);   // (déjà noté à la victoire : on ne le compare pas à lui-même)
+            recordsNotes = null;
             Sauvegarde.sauver();
             if (typeof Succes !== 'undefined') Succes.verifier();   // succès de campagne
             if (typeof Deblocage !== 'undefined') Deblocage.verifier();   // un chapitre ouvert débloque son perso
@@ -848,7 +851,7 @@ const Campagne = (() => {
         const jeton = ++jetonScene;
         scene = { id, cfg, debut: performance.now(), ligne: -1, secousse: 0, sirene: 0, ensuite, jeton };
         // La jeep qui arrive : on entend son moteur, qui s'arrête quand elle se gare
-        if (cfg.jeep) { scene.moteur = Son.moteur(0.8); setTimeout(() => { if (scene && scene.moteur) scene.moteur.arreter(0.6); }, 2300); }
+        if (cfg.jeep) { scene.moteur = Son.moteur(0.8); setTimeout(() => { if (scene && scene.jeton === jeton && scene.moteur) scene.moteur.arreter(0.6); }, 2300); }
         requestAnimationFrame(t => dessiner_scene(t, jeton));
         setTimeout(() => { if (scene && scene.jeton === jeton) dire(0); }, cfg.attente);
     }
@@ -884,10 +887,9 @@ const Campagne = (() => {
 
     // Sirène d'alerte : trois montées et descentes
     function sirene() {
-        for (let k = 0; k < 3; k++) {
-            Son.ton(520, k * 1.4, 0.7, { type: 'sawtooth', vol: 0.05, f2: 900 });
-            Son.ton(900, k * 1.4 + 0.7, 0.7, { type: 'sawtooth', vol: 0.05, f2: 520 });
-        }
+        const jeton = scene && scene.jeton;
+        const note = (f1, f2, delai) => setTimeout(() => { if (scene && scene.jeton === jeton) Son.ton(f1, 0, 0.7, { type: 'sawtooth', vol: 0.05, f2 }); }, delai * 1000);
+        for (let k = 0; k < 3; k++) { note(520, 900, k * 1.4); note(900, 520, k * 1.4 + 0.7); }
     }
 
     /* La brèche : le mur éventré là où le camion est passé, des sacs éparpillés,
@@ -1273,7 +1275,7 @@ const Campagne = (() => {
         });
     }
 
-    return { demarrer, arreter, fermer_scene, finale: () => Boolean(finale && !fini), maj, tue, fin, lancer, ouvrir, etape, dessiner_nuit, dessiner_sol, dessiner_dessus, balle_sur_brutus, miroir: () => Boolean(m && m.miroir),
+    return { demarrer, arreter, fermer_scene, finale: () => Boolean(finale && !fini), termine: () => Boolean(m && fini), maj, tue, fin, lancer, ouvrir, etape, dessiner_nuit, dessiner_sol, dessiner_dessus, balle_sur_brutus, miroir: () => Boolean(m && m.miroir),
         decor: () => (!m || !m.decor ? null : ({ ville: decor_ville, metro: decor_metro, arene: decor_arene, pont: decor_pont, lotissement: decor_lotissement, bouchon: decor_bouchon, casse: decor_casse }[m.decor] || (() => null))()),
         pouvoir: pouvoir_mission,
         // Fin d'un combat de boxe (boxe.js) : comme la fin d'une vague

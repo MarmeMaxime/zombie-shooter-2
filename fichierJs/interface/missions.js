@@ -19,13 +19,17 @@ const statsPerso = perso => {
    stats.persos[perso].records['hardcore-vagues'] = { vague, score }, etc.
    Une ancienne sauvegarde reprend le meilleur temps déjà connu du perso. */
 const Records = {
-    lire(perso, mode, variante) {
+    // Sauvegarde d'avant les records : son meilleur temps était celui du Classique (une seule fois).
+    // Appelé aussi au lancement d'une mission : ensuite, le meilleur temps compte la campagne
+    migrer(perso) {
         const p = statsPerso(perso);
-        if (!p.records) {
-            // Sauvegarde d'avant les records : son meilleur temps était celui du Classique (une seule fois)
-            p.records = {};
-            for (const m of ['normal', 'hardcore']) if (Number(p.meilleurTemps[m]) > 0) p.records[m + '-classique'] = { temps: Number(p.meilleurTemps[m]), score: 0 };
-        }
+        if (p.records) return p;
+        p.records = {};
+        for (const m of ['normal', 'hardcore']) if (Number(p.meilleurTemps[m]) > 0) p.records[m + '-classique'] = { temps: Number(p.meilleurTemps[m]), score: 0 };
+        return p;
+    },
+    lire(perso, mode, variante) {
+        const p = Records.migrer(perso);
         const cle = mode + '-' + variante;
         // (un nouveau record part de zéro : le meilleur temps du perso mélange tous les modes, campagne comprise)
         p.records[cle] ??= variante === 'vagues' ? { vague: 0, score: 0 } : { temps: 0, score: 0 };

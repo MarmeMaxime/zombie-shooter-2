@@ -178,12 +178,13 @@ const Sauvegarde = (() => {
         try { const h = JSON.parse(lire(CLE_HISTORIQUE)); return Array.isArray(h) ? h : []; } catch { return []; }
     }
 
-    function point_de_restauration(raison) {
+    // raison : le texte en français (traduit à l'affichage, menu.js), params : ses valeurs
+    function point_de_restauration(raison, params) {
         const h = historique();
         const dernier = h[0];
         const instantane = JSON.stringify(donnees);
         if (dernier && JSON.stringify(dernier.donnees) === instantane) return;   // rien n'a changé
-        h.unshift({ date: new Date().toISOString(), raison, version: versionFichier, donnees: JSON.parse(instantane) });
+        h.unshift({ date: new Date().toISOString(), raison, ...(params ? { params } : {}), version: versionFichier, donnees: JSON.parse(instantane) });
         // Stockage plein : on garde moins de points (les plus récents), plutôt que de n'en garder aucun de nouveau
         for (let n = TAILLE_HISTORIQUE; n >= 1; n = Math.floor(n / 2)) if (ecrire(CLE_HISTORIQUE, JSON.stringify(h.slice(0, n)))) return;
     }
@@ -197,7 +198,7 @@ const Sauvegarde = (() => {
     function restaurer(index) {
         const entree = historique()[index];
         if (!entree) return false;
-        point_de_restauration(typeof T === 'function' ? T('Avant restauration') : 'Avant restauration');
+        point_de_restauration('Avant restauration');
         remplacer(migrer(Math.min(numVersion(entree.version) || 1, VERSION), entree.donnees));
         return true;
     }
@@ -228,7 +229,7 @@ const Sauvegarde = (() => {
     }
 
     function importer(obj) {
-        point_de_restauration(typeof T === 'function' ? T('Avant import') : 'Avant import');
+        point_de_restauration('Avant import');
         versionFichier = Math.max(numVersion(obj.version), VERSION);
         remplacer(migrer(Math.min(numVersion(obj.version), VERSION), obj.donnees));
     }

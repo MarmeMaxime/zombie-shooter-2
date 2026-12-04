@@ -146,7 +146,9 @@ const Vagues = (() => {
         a.acheter();
         Son.effet('pouvoirPret');
         maj_hud();   // score et vies de la barre du haut (main.js)
+        const liste = $v('boutique-liste'), i = [...liste.children].indexOf(document.activeElement);
         remplir();
+        if (i >= 0 && liste.children[i]) liste.children[i].focus();   // (manette : A rachète le même article)
     }
 
     function remplir() {

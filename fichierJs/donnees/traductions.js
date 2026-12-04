@@ -804,7 +804,6 @@ const TRADUCTIONS = {
     'Déménageur': ['Mover', 'Mudancero'],
     'Chef Cigare': ['Chief Cigar', 'Jefe Puro'],
     'Terminer le chapitre 2 de la campagne en hardcore': ['Finish chapter 2 of the campaign in hardcore', 'Terminar el capítulo 2 de la campaña en hardcore'],
-    'Vétéran des Trois Collines': ['Three Hills Veteran', 'Veterano de las Tres Colinas'],
     'Pas une égratignure': ['Not a Scratch', 'Ni un rasguño'],
     'Battre Gégé sans être touché': ['Beat Gégé without getting hit', 'Vencer a Gégé sin recibir un golpe'],
     'Danse avec le gorille': ['Dances with Gorillas', 'Bailando con el gorila'],

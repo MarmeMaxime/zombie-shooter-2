@@ -103,6 +103,7 @@ function gerer_boss(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     const cfg = CONFIG.boss;
     ui_boss.vie.style.width = `${(100 * boss.pv) / boss.pvMax}%`;
     if (boss.type !== 'boss') return;   // le Fossoyeur a son propre comportement (fossoyeur.js)
+    if (boss.etourdi > 0) return;      // étourdi (Onde de choc) : il ne crache ni n'invoque
 
     // Crachat d'acide sur la ligne où se trouve le joueur (annoncé : il rougit et gonfle)
     boss.chronoCrachat -= dt;

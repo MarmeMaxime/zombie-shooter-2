@@ -558,7 +558,7 @@ span#score.score-ready {
 #boss-vie { height: 100%; width: 100%; background: linear-gradient(#ff5a3a, #b01010); transition: width 0.15s; }
 
 #toast-succes {
-  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 300;
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 450;   /* devant l'écran titre (400) */
   background: #1a1a1a; border: 2px solid #ffd700; color: #ffd700; padding: 8px 16px; border-radius: 6px;
   font-size: 0.8rem; font-weight: bold; white-space: nowrap; box-shadow: 0 0 18px rgba(255, 215, 0, 0.6);
   animation: toast-entree 0.4s ease-out; pointer-events: none;

@@ -27,8 +27,9 @@ const Manette = (() => {
         const boutons = [...ecran.querySelectorAll('button')].filter(x => !x.disabled && x.offsetParent !== null);
         if (!boutons.length) return false;
         const i = boutons.indexOf(document.activeElement);
-        const sens = appui('bas') || appui('droite') || (b.axe > 0.5 && !avant.axeHaut && !avant.axeBas) ? 1
-            : appui('haut') || appui('gauche') || (b.axe < -0.5 && !avant.axeHaut && !avant.axeBas) ? -1 : 0;
+        // (le stick : un cran quand on le pousse ; la croix : un cran par appui, même tenue)
+        const sens = appui('bas') || appui('droite') || (b.axeBas && !avant.axeBas) ? 1
+            : appui('haut') || appui('gauche') || (b.axeHaut && !avant.axeHaut) ? -1 : 0;
         if (sens) { boutons[i < 0 ? 0 : (i + sens + boutons.length) % boutons.length].focus(); return true; }
         if (appui('a') && i >= 0) { boutons[i].click(); return true; }
         return false;
@@ -38,6 +39,7 @@ const Manette = (() => {
     let axeManette = false;  // c'est la manette qui a réglé commandes.axe
     let tirManette = false;
     let boucleLancee = false;
+    let boutiqueDepuis = 0;  // ouverture de la boutique des Vagues (A tenu pour tirer ne la saute pas)
 
     function lire(gp) {
         const b = {};
@@ -68,7 +70,10 @@ const Manette = (() => {
             if (Object.keys(BOUTONS).some(appui)) document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }));
             return;
         }
+        if (!visible('boutique-overlay')) boutiqueDepuis = 0;
+        else if (!boutiqueDepuis) boutiqueDepuis = performance.now();
         if (visible('boutique-overlay')) {   // boutique des vagues (la partie y est en pause, donc avant la pause)
+            if (performance.now() - boutiqueDepuis < 600) return;   // le temps de lâcher A
             // La croix choisit un article et A l'achète ; Start (ou A sans choix) lance la vague suivante
             if (naviguer('boutique-overlay', b, appui)) return;
             if (appui('a') || appui('start')) Vagues.vague_suivante();

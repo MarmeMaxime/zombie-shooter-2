@@ -97,6 +97,12 @@ function choisir_difficulte(mode) {
 btn_normal.addEventListener('click', () => choisir_difficulte('normal'));
 btn_hardcore.addEventListener('click', () => choisir_difficulte('hardcore'));
 
+// Le nom d'un point de restauration, dans la langue choisie (les anciens, déjà traduits, restent tels quels)
+function raison_traduite(entree) {
+    const params = Object.fromEntries(Object.entries(entree.params || {}).map(([k, v]) => [k, typeof v === 'string' ? T(v) : v]));
+    return T(entree.raison || '', params);
+}
+
 /* ---------- Navigation ---------- */
 $('btn-tuto').addEventListener('click', () => afficher(ecrans.tuto, true));
 $('btn-close-tuto').addEventListener('click', () => afficher(ecrans.tuto, false));
@@ -104,6 +110,8 @@ $('btn-perso').addEventListener('click', () => { rafraichir_cartes_persos(); aff
 $('btn-close-perso').addEventListener('click', () => afficher(ecrans.perso, false));
 
 $('btn-start').addEventListener('click', () => {
+    const ouverts = ['loot-overlay', 'vestiaire-overlay', 'missions-overlay', 'succes-overlay', 'bestiaire-overlay', 'save-overlay', 'perso-overlay', 'tutorial-overlay', 'options-overlay', 'campagne-overlay'];
+    if (ouverts.some(id => document.getElementById(id) && !document.getElementById(id).classList.contains('hidden'))) return;
     // Toute première partie : le sergent propose son entraînement
     if (typeof proposer_entrainement === 'function' && proposer_entrainement()) return;
     afficher_records_variantes();
@@ -163,7 +171,7 @@ function remplir_ecran_save() {
         ligne.className = 'save-ligne';
         const texte = document.createElement('span');
         const date = new Date(entree.date);
-        texte.textContent = `${date.toLocaleDateString(Langue.locale)} ${date.toLocaleTimeString(Langue.locale, { hour: '2-digit', minute: '2-digit' })} — ${entree.raison} — ${resume(entree.donnees || {})}`;
+        texte.textContent = `${date.toLocaleDateString(Langue.locale)} ${date.toLocaleTimeString(Langue.locale, { hour: '2-digit', minute: '2-digit' })} — ${raison_traduite(entree)} — ${resume(entree.donnees || {})}`;
         const bouton = document.createElement('button');
         bouton.textContent = T('Restaurer');
         bouton.addEventListener('click', () => {
@@ -209,5 +217,5 @@ $('input-import').addEventListener('change', async e => {
 });
 
 /* ---------- Démarrage ---------- */
-Sauvegarde.point_de_restauration(T('Lancement du jeu'));
+Sauvegarde.point_de_restauration('Lancement du jeu');
 Son.jouerAmbiance('menu'); // ne joue réellement qu'une fois le son activé

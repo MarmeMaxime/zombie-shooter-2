@@ -83,6 +83,12 @@ const Loot = (() => {
     // accès : après une restauration ou un import, c'est toujours la bonne.
     const L = () => Sauvegarde.donnees.loot;
     const sauver = () => Sauvegarde.sauver();
+    // Une sauvegarde d'avant les compteurs de mythiques et d'uniques : on compte ceux déjà possédés
+    {
+        const st = Sauvegarde.donnees.stats, possedes = rang => L().possedes.filter(id => LOOT.skins[id] && LOOT.skins[id].rarete === rang).length;
+        if (!(Number(st.mythiques) > 0) && possedes('mythique')) st.mythiques = possedes('mythique');
+        if (!(Number(st.uniques) > 0) && possedes('unique')) st.uniques = possedes('unique');
+    }
     // Un skin retiré par une future mise à jour reste dans la sauvegarde, mais n'est pas proposé
     const connu = skin => Object.prototype.hasOwnProperty.call(LOOT.skins, skin);
 
@@ -372,6 +378,7 @@ const LootUI = (() => {
     const LARGEUR_CASE = 72;      // largeur d'une case + marge, en px
     const INDEX_GAGNANT = 34;
     let enCours = false;
+    let ouvertures = 0;   // écran des caisses ouvert combien de fois (la musique qui revient après la fanfare)
 
     // Aperçu d'un objet : sprite filtré pour un skin, emoji pour un déchet
     function apercu(objet) {
@@ -532,9 +539,10 @@ const LootUI = (() => {
         setTimeout(() => {
             try {
                 if (lot.length > 1) afficher_lot(lot, res); else afficher_resultat(res);
-                // La musique de la boutique revient une fois la fanfare passée
+                // La musique de la boutique revient une fois la fanfare passée (sauf si l'écran a été rouvert : elle joue déjà)
+                const ouverture = ouvertures;
                 setTimeout(() => {
-                    if (!enCours && !$l('loot-overlay').classList.contains('hidden')) SonLoot.boutique();
+                    if (!enCours && ouverture === ouvertures && !$l('loot-overlay').classList.contains('hidden')) SonLoot.boutique();
                 }, 2600);
                 if (typeof rafraichir_cartes_persos === 'function') rafraichir_cartes_persos();
             } finally {
@@ -582,6 +590,7 @@ const LootUI = (() => {
 
     /* ---------- Branchements ---------- */
     $l('btn-caisses').addEventListener('click', () => {
+        ouvertures++;
         maj_soldes();
         Son.suspendreMusique();   // la musique du jeu laisse la place à celle de la boutique
         SonLoot.boutique();
@@ -592,7 +601,7 @@ const LootUI = (() => {
         $l('loot-overlay').classList.add('hidden');
         SonLoot.couper();
         Son.reprendreMusique();
-        Sauvegarde.point_de_restauration(T('Après les caisses'));
+        Sauvegarde.point_de_restauration('Après les caisses');
     });
     $l('btn-ouvrir').addEventListener('click', () => ouvrir_caisse(1));
     for (const n of LOOT.lots) $l('btn-ouvrir-' + n).addEventListener('click', () => ouvrir_caisse(n));

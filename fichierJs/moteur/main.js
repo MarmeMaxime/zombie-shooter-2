@@ -27,7 +27,7 @@ function redimensionner() {
     MONDE.largeur = canvas.width / MONDE.echelle;
     MONDE.decalageY = (canvas.height - REFERENCE.hauteur * MONDE.echelle) / 2;
     MONDE.echelleX = MONDE.largeur / REFERENCE.largeur;
-    if (etat.enCours) dessiner();
+    if (etat.enCours || !ui.gameOver.classList.contains('hidden')) dessiner();
 }
 // Échelle de l'interface (menus, HUD, boutons) : 1 pour un écran de 800×400
 function maj_echelle_ui() {
@@ -110,11 +110,14 @@ function mettre_en_pause(valeur, ecran = true) {
         if (idAnimation !== null) cancelAnimationFrame(idAnimation);
         idAnimation = null;
         if (ecran) { Son.suspendreMusique(); Son.pauseBoucles(true); }   // quand le Sergent parle, la musique continue
+        if (typeof suspendre_voix_diva === 'function') suspendre_voix_diva();   // (elle reprendra où en est son chant)
     } else {
         Son.reprendreMusique();
         Son.pauseBoucles(false);   // pluie, alarme, moteur, voix de la Diva : coupées pendant l'écran PAUSE
+        if (typeof reprendre_voix_diva === 'function') reprendre_voix_diva();
         reprendre_tir_tactile();
         dernierInstant = performance.now();   // pas de « saut » de temps à la reprise
+        if (idAnimation !== null) cancelAnimationFrame(idAnimation);   // (jamais deux boucles)
         idAnimation = requestAnimationFrame(boucle);
     }
 }
@@ -182,6 +185,8 @@ function acheter_vie() {
 
 function perdre_vie() {
     if (!etat.enCours) return;
+    // Mission de campagne déjà finie (camion détruit, boss passé) : son débriefing s'ouvre, on ne meurt plus
+    if (etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.termine()) return;
     if (etat.tuto) {   // entraînement : on montre le coup, sans retirer de vie
         Son.effet('degat');
         joueur_touche();
@@ -226,7 +231,7 @@ function boucle(instant) {
 
     dessiner();
 
-    if (etat.enCours) idAnimation = requestAnimationFrame(boucle);
+    if (etat.enCours && !etat.pause) idAnimation = requestAnimationFrame(boucle);
 }
 
 function arreter_boucle() {
@@ -241,6 +246,7 @@ function arreter_boucle() {
 // variante : 'classique' (infini), 'vagues' (vagues.js) ou 'campagne' (campagne.js, avec l'id de la mission)
 function init_game(mode, perso, tuto = false, variante = 'classique', mission = null) {
     arreter_boucle(); // garantit qu'une seule boucle tourne à la fois
+    redimensionner();   // le canvas est affiché : la vraie largeur du monde, avant de placer quoi que ce soit
 
     Object.assign(etat, {
         enCours: true,
@@ -266,7 +272,7 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
         missions: [],
         succes: [],
         // record du perso, pour cette difficulté et ce mode (copie d'avant la partie)
-        recordAvant: variante === 'campagne' && !tuto ? {} : { ...Records.lire(perso, mode, tuto ? 'classique' : variante) }
+        recordAvant: variante === 'campagne' && !tuto ? (Records.migrer(perso), {}) : { ...Records.lire(perso, mode, tuto ? 'classique' : variante) }
     });
     maj_hud();
 
@@ -310,7 +316,7 @@ function game_over() {
     ui.cranesGagnes.textContent = Loot.gagner(etat.score);
     Succes.fin_partie();
     LootUI.maj_soldes();
-    Sauvegarde.point_de_restauration(T('Fin de partie ({perso}, score {s})', { perso: CONFIG.personnages[etat.perso].nom, s: etat.score }));
+    Sauvegarde.point_de_restauration('Fin de partie ({perso}, score {s})', { perso: CONFIG.personnages[etat.perso].nom, s: etat.score });
 
     habiller_fin();    // (en campagne : la mission enregistre sa réussite et ses succès…)
     remplir_bilan();   // … qui apparaissent donc dans le bilan

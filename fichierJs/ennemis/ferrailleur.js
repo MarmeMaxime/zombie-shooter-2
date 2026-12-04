@@ -31,8 +31,8 @@ TYPES_ZOMBIE.ferrailleur = {
         // Armé : chaque tir arrache une pièce et ne fait rien d'autre. Nu : il encaisse.
         degats(z, degats, tir) {
             const f = z.fer;
+            if (tir !== undefined && f.dernierTir === tir) return null;   // (même la salve qui l'a mis à nu)
             if (f.creuse > 0) return degats;
-            if (tir !== undefined && f.dernierTir === tir) return null;
             f.dernierTir = tir;
             arracher_piece(z);
             return null;
