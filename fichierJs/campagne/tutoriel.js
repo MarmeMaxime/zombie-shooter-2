@@ -31,7 +31,10 @@ const Instructeur = (() => {
         // Chapitre 3 : Mira, son Commandant (caserne du génie), et le Sergent qu'on n'entend que par radio
         mira: { nom: 'Mira', image: () => Loot.sprites('grenadier').arret, cadre: [3, 0, 22, 22] },
         commandant: { nom: 'Commandant', image: ouvert => SPRITES_COMMANDANT.portrait[ouvert ? 1 : 0] },
-        sergentRadio: { nom: 'Sergent (radio)', image: ouvert => SPRITES_RADIO[ouvert ? 1 : 0] }
+        sergentRadio: { nom: 'Sergent (radio)', image: ouvert => SPRITES_RADIO[ouvert ? 1 : 0] },
+        // Chapitre 4 : la centrale, sa contremaîtresse, et Lassie
+        odette: { nom: 'Odette', image: ouvert => SPRITES_ODETTE.portrait[ouvert ? 1 : 0] },
+        lassie: { nom: 'Lassie', image: () => Loot.sprites('lassie').arret, cadre: [3, 0, 22, 22] }
     };
     let orateur = 'sergent';
 
@@ -109,7 +112,7 @@ const Instructeur = (() => {
 
     visage($i('instructeur-visage'), false);
     visage($i('proposition-visage'), false);
-    return { parler, valider, cacher, ouvert, visage, parleEncore: () => performance.now() < parleJusque };
+    return { parler, valider, cacher, ouvert, visage, parleEncore: () => performance.now() < parleJusque, nom: qui => (ORATEURS[qui] ? ORATEURS[qui].nom : qui) };
 })();
 
 // Nom d'une commande pour les consignes : la touche choisie, ou le bouton tactile

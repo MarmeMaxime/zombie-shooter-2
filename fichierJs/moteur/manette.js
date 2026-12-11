@@ -38,6 +38,7 @@ const Manette = (() => {
     let avant = {};          // boutons enfoncés à l'image précédente (pour détecter les appuis)
     let axeManette = false;  // c'est la manette qui a réglé commandes.axe
     let tirManette = false;
+    let avanceManette = false;
     let boucleLancee = false;
     let boutiqueDepuis = 0;  // ouverture de la boutique des Vagues (A tenu pour tirer ne la saute pas)
 
@@ -46,6 +47,7 @@ const Manette = (() => {
         for (const [nom, i] of Object.entries(BOUTONS)) b[nom] = Boolean(gp.buttons[i] && gp.buttons[i].pressed);
         b.axe = Math.abs(gp.axes[1] || 0) > ZONE_MORTE ? gp.axes[1] : (b.bas ? 1 : 0) - (b.haut ? 1 : 0);
         b.axeHaut = (gp.axes[1] || 0) < -0.5; b.axeBas = (gp.axes[1] || 0) > 0.5;
+        b.avance = b.droite || (gp.axes[0] || 0) > 0.5;   // avancer (chapitre 4 : la route de la centrale)
         return b;
     }
 
@@ -54,13 +56,14 @@ const Manette = (() => {
         if (b.axe !== 0) { commandes.axe = b.axe; axeManette = true; } else if (axeManette) { commandes.axe = 0; axeManette = false; }
         // Tir : maintenu = tir automatique, comme le bouton TIR tactile
         if (b.a || b.rt) { commandes.tir = commandes.tirAuto = true; tirManette = true; } else if (tirManette) { commandes.tir = commandes.tirAuto = false; tirManette = false; }
+        if (b.avance) { commandes.avancer = true; avanceManette = true; } else if (avanceManette) { commandes.avancer = false; avanceManette = false; }
         if (appui('x') || appui('lb') || appui('rb')) activer_pouvoir();
         if (appui('y')) acheter_vie();
         if (appui('start')) mettre_en_pause(true);
     }
 
     function dans_les_ecrans(b, appui) {
-        if (tirManette || axeManette) { relacher_commandes(); tirManette = axeManette = false; }
+        if (tirManette || axeManette || avanceManette) { relacher_commandes(); tirManette = axeManette = avanceManette = false; }
         if (typeof Instructeur !== 'undefined' && Instructeur.ouvert()) {   // le sergent attend : A pour accepter
             if (appui('a') || appui('start')) Instructeur.valider();
             return;
@@ -101,6 +104,11 @@ const Manette = (() => {
         // Ces deux écrans sont aussi dans ECRANS (B pour revenir) : leurs autres boutons passent avant
         const choix = visible('choix-variante') && (appui('a') ? 'btn-classique' : appui('x') ? 'btn-vagues' : appui('y') ? 'btn-campagne' : null);
         if (choix) { cliquer(choix); return; }
+        if (visible('choix-perso-mission')) {
+            if (naviguer('choix-perso-mission', b, appui)) return;
+            if (appui('b')) cliquer('btn-close-choix-perso');
+            return;
+        }
         if (visible('campagne-overlay') && appui('a')) { const d = document.getElementById('campagne-liste').dataset.derniere; if (d) Campagne.lancer(d); return; }
         // Les caisses et le vestiaire : la croix choisit (ouvrir, une tenue…), A appuie
         for (const id of ['vestiaire-overlay', 'loot-overlay']) if (visible(id) && naviguer(id, b, appui)) return;

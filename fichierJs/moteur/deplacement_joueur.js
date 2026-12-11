@@ -31,6 +31,8 @@ const joueur = {
     tempsImage: 0,
     etapeMarche: 0,
     bouge: false,
+    peutAvancer: false,  // une mission où l'on avance (la route de la centrale) : la touche Avancer sert
+    avance: false,       // il avance en ce moment (posé par cette mission)
 
     rechargeTir: 0,      // temps restant avant de pouvoir retirer
     animTir: 0,          // temps restant d'affichage du sprite de tir
@@ -38,7 +40,8 @@ const joueur = {
 };
 
 // État des commandes (clavier et tactile écrivent au même endroit)
-const commandes = { haut: false, bas: false, tir: false };
+// avancer : les missions où l'on avance (chapitre 4), en même temps que monter ou descendre
+const commandes = { haut: false, bas: false, tir: false, avancer: false };
 
 function reset_joueur(mode, perso) {
     joueur.perso = perso;
@@ -58,8 +61,9 @@ function reset_joueur(mode, perso) {
 }
 
 function relacher_commandes() {
-    commandes.haut = commandes.bas = commandes.tir = commandes.tirAuto = false;
+    commandes.haut = commandes.bas = commandes.tir = commandes.tirAuto = commandes.avancer = false;
     commandes.axe = 0;
+    commandes.avancerAxe = false;   // (le joystick tactile poussé vers la droite)
     if (typeof Joystick !== 'undefined') Joystick.relacher();
 }
 
@@ -67,7 +71,7 @@ function update_joueur(dt, hauteurCanvas) {
     // Déplacement : joystick analogique (-1 à 1) s'il est utilisé, sinon le clavier
     // (haut + bas en même temps = immobile)
     const direction = commandes.axe || ((commandes.bas ? 1 : 0) - (commandes.haut ? 1 : 0));
-    joueur.bouge = direction !== 0;
+    joueur.bouge = direction !== 0 || joueur.avance;
     joueur.y += direction * joueur.vitesse * dt;
     joueur.y = Math.max(CONFIG.margeHaut, Math.min(hauteurCanvas - CONFIG.margeBas, joueur.y));
 
@@ -197,7 +201,7 @@ function gerer_touche(e, appui) {
     if (!partie_en_cours()) return;
 
     const action = Touches.action(e.code);
-    if (action === 'haut' || action === 'bas' || action === 'tir') {
+    if (action === 'haut' || action === 'bas' || action === 'tir' || action === 'avancer') {
         // Empêche le défilement de la page et l'activation du bouton qui a le focus
         e.preventDefault();
         commandes[action] = appui;
@@ -254,13 +258,16 @@ const Joystick = (() => {
     const ZONE_MORTE = 0.15;
     // Mesures en pixels d'écran ; « facteur » convertit vers les pixels CSS de la zone
     // (l'interface est agrandie avec zoom, voir --ui dans styles.css)
-    let doigt = null, centreY = 0, rayon = 1, facteur = 1;
+    let doigt = null, centreX = 0, centreY = 0, rayon = 1, facteur = 1;
 
     function deplacer(e) {
         const dy = Math.max(-rayon, Math.min(rayon, e.clientY - centreY));
-        bouton.style.transform = `translate(-50%, calc(-50% + ${dy / facteur}px))`;
+        // Vers la droite : avancer (seulement dans les missions où l'on avance, sinon le bouton reste sur son rail)
+        const dx = joueur.peutAvancer ? Math.max(0, Math.min(rayon, e.clientX - centreX)) : 0;
+        bouton.style.transform = `translate(calc(-50% + ${dx / facteur}px), calc(-50% + ${dy / facteur}px))`;
         const axe = dy / rayon;
         commandes.axe = Math.abs(axe) < ZONE_MORTE ? 0 : axe;
+        commandes.avancerAxe = dx / rayon > 0.4;
     }
 
     function recentrer() {
@@ -271,6 +278,7 @@ const Joystick = (() => {
     // Pause, dialogue : la commande est relâchée, mais le doigt resté posé continue de piloter à la reprise
     function relacher() {
         commandes.axe = 0;
+        commandes.avancerAxe = false;
         bouton.style.transform = 'translate(-50%, -50%)';
     }
 
@@ -280,6 +288,7 @@ const Joystick = (() => {
         try { zone.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
         const r = zone.getBoundingClientRect();
         centreY = r.top + r.height / 2;
+        centreX = r.left + r.width / 2;
         rayon = r.height / 2;
         facteur = r.height / (zone.offsetHeight || r.height);
         zone.classList.add('actif');

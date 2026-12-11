@@ -84,7 +84,7 @@ const CONFIG = {
     deblocage: {
         ordre: ['soldat', 'brute', 'grenadier', 'lassie'],
         missions: 3,               // défis à réussir avec le perso précédent
-        chapitre: { brute: 2, grenadier: 3 }   // ou : son chapitre de la campagne est ouvert (le précédent est terminé)
+        chapitre: { brute: 2, grenadier: 3, lassie: 4 }   // ou : son chapitre de la campagne est ouvert (le précédent est terminé)
     },
 
     personnages: {

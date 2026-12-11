@@ -119,6 +119,15 @@
         </div>
       </div>
 
+      <div id="choix-perso-mission" class="hidden">
+        <div class="mission-card perso-card">
+          <h2>QUI Y VA ?</h2>
+          <p id="choix-perso-titre"></p>
+          <div id="choix-perso-liste"></div>
+          <button id="btn-close-choix-perso">RETOUR</button>
+        </div>
+      </div>
+
       <div id="boutique-overlay" class="hidden">
         <div class="mission-card loot-card boutique-card">
           <h2 id="boutique-titre">VAGUE TERMINÉE</h2>
@@ -367,6 +376,7 @@
     <script src="./fichierJs/decors/bouchon_decor.js"></script>
     <script src="./fichierJs/decors/casse_decor.js"></script>
     <script src="./fichierJs/decors/caserne_decor.js"></script>
+    <script src="./fichierJs/decors/centrale_decor.js"></script>
     <script src="./fichierJs/sprites/boxe_sprites.js"></script>
     <script src="./fichierJs/moteur/deplacement_joueur.js"></script>
     <script src="./fichierJs/moteur/tir_joueur.js"></script>
@@ -394,12 +404,40 @@
     <script src="./fichierJs/interface/ecran_titre.js"></script>
     <script src="./fichierJs/campagne/tutoriel.js"></script>
     <script src="./fichierJs/moteur/vagues.js"></script>
-    <script src="./fichierJs/campagne/campagne_histoire.js"></script>
-    <script src="./fichierJs/campagne/orage.js"></script>
-    <script src="./fichierJs/campagne/murets.js"></script>
-    <script src="./fichierJs/campagne/voitures.js"></script>
+    <!-- La campagne : son histoire, rangée par chapitre (un fichier par mission, dans l'ordre), puis son moteur -->
+    <script src="./fichierJs/campagne/histoire.js"></script>
+    <script src="./fichierJs/campagne/chapitre1/chapitre.js"></script>
+    <script src="./fichierJs/campagne/chapitre1/camion.js"></script>
+    <script src="./fichierJs/campagne/chapitre1/chantier.js"></script>
+    <script src="./fichierJs/campagne/chapitre1/c1m1.js"></script>
+    <script src="./fichierJs/campagne/chapitre1/c1m2.js"></script>
+    <script src="./fichierJs/campagne/chapitre1/c1m3.js"></script>
+    <script src="./fichierJs/campagne/chapitre1/c1m4.js"></script>
+    <script src="./fichierJs/campagne/chapitre1/c1m5.js"></script>
+    <script src="./fichierJs/campagne/chapitre2/chapitre.js"></script>
+    <script src="./fichierJs/campagne/chapitre2/debandade.js"></script>
+    <script src="./fichierJs/campagne/chapitre2/c2m1.js"></script>
+    <script src="./fichierJs/campagne/chapitre2/c2m2.js"></script>
+    <script src="./fichierJs/campagne/chapitre2/c2m3.js"></script>
+    <script src="./fichierJs/campagne/chapitre2/boxe.js"></script>
+    <script src="./fichierJs/campagne/chapitre2/c2m4.js"></script>
+    <script src="./fichierJs/campagne/chapitre2/c2m5.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/chapitre.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/scenes.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/charges.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/c3m1.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/orage.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/c3m2.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/murets.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/c3m3.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/voitures.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/c3m4.js"></script>
+    <script src="./fichierJs/campagne/chapitre3/c3m5.js"></script>
+    <script src="./fichierJs/campagne/chapitre4/chapitre.js"></script>
+    <script src="./fichierJs/campagne/chapitre4/centrale.js"></script>
+    <script src="./fichierJs/campagne/chapitre4/scenes.js"></script>
+    <script src="./fichierJs/campagne/chapitre4/c4m1.js"></script>
     <script src="./fichierJs/campagne/campagne.js"></script>
-    <script src="./fichierJs/campagne/boxe.js"></script>
     <script src="./fichierJs/moteur/manette.js"></script>
     <script>Langue.traduire_page(); Touches.maj_affichages();</script>
 

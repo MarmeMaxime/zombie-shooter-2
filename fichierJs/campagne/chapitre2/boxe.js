@@ -13,17 +13,18 @@
    Gégé change de rythme à 2/3 et 1/3 de sa vie : il rugit (il se tape la
    poitrine : il est ouvert), puis enchaîne deux, trois coups, plus vite ;
    en hardcore, il fait aussi des feintes (il arme… puis se remet en garde).
-   Les réglages viennent de la mission (campagne_histoire.js, « boxe »).
+   Les réglages viennent de la mission (chapitre2/c2m4.js, « boxe »).
    La foule de la bâtisse s'agite selon le combat.
    ========================================================================= */
 const Boxe = (() => {
-    let c = null;
+    let c = null, terminer = null;   // terminer(victoire) : à la fin du combat (la mission)
     const ECH = 2.25;              // les deux boxeurs à la même échelle (mêmes pixels à l'écran)
     const SOL = 334;               // ligne des pieds sur le ring (unités du monde)
 
     const alea = (a, b) => a + Math.random() * (b - a);
 
-    function demarrer(reglages) {
+    function demarrer(reglages, fin) {
+        terminer = fin;
         ui_combat(true);
         c = {
             r: reglages, lance: false, t: 0, fin: 0,
@@ -326,7 +327,7 @@ const Boxe = (() => {
         c.eclats = c.eclats.filter(x => x.age < 0.3);
         if (c.fin > 0) {
             c.fin -= dt;
-            if (c.fin <= 0) { const issue = c.issue; c.fin = -1; Campagne.fin_boxe(issue); }
+            if (c.fin <= 0) { const issue = c.issue; c.fin = -1; terminer(issue); }
         }
     }
 
@@ -478,4 +479,31 @@ const Boxe = (() => {
     }
 
     return { demarrer, arreter, actif, commencer, maj, dessiner, super: super_coup, etat: () => c };
+})();
+
+/* La règle de la mission (campagne.js, REGLES_MISSION : une mission avec un champ « boxe ») :
+   le combat remplace toute la partie ; pas d'objectif affiché, la vie des deux boxeurs suffit.
+   À la fin, les exploits du combat (gagné sans être touché, esquives parfaites). */
+REGLES_MISSION.boxe = (() => {
+    let M = null;
+    return {
+    demarrer(contexte) {
+        M = contexte;
+        document.getElementById('hud-mission').classList.add('hidden');
+        Boxe.demarrer(M.m.boxe[etat.mode], victoire => { if (!M.fini()) M.terminer(victoire); });
+    },
+    go: () => Boxe.commencer(),   // la présentation, puis la cloche
+    arreter: () => Boxe.arreter(),
+    hud: () => '',
+    terminer(victoire) {
+        const combat = Boxe.etat();
+        if (!combat) return;
+        const exploits = Sauvegarde.donnees.campagne.exploits || {};
+        if (combat.parfaits > (exploits.esquivesParfaites || 0)) M.exploit('esquivesParfaites', combat.parfaits);
+        if (victoire && combat.b.pv >= 100) M.exploit('gegeIntouchable');
+        Sauvegarde.sauver();
+        if (typeof Succes !== 'undefined') Succes.verifier();
+    },
+    resume: () => T('Battre Gégé sur le ring')
+    };
 })();

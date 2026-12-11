@@ -110,7 +110,7 @@ $('btn-perso').addEventListener('click', () => { rafraichir_cartes_persos(); aff
 $('btn-close-perso').addEventListener('click', () => afficher(ecrans.perso, false));
 
 $('btn-start').addEventListener('click', () => {
-    const ouverts = ['loot-overlay', 'vestiaire-overlay', 'missions-overlay', 'succes-overlay', 'bestiaire-overlay', 'save-overlay', 'perso-overlay', 'tutorial-overlay', 'options-overlay', 'campagne-overlay'];
+    const ouverts = ['loot-overlay', 'vestiaire-overlay', 'missions-overlay', 'succes-overlay', 'bestiaire-overlay', 'save-overlay', 'perso-overlay', 'tutorial-overlay', 'options-overlay', 'campagne-overlay', 'choix-perso-mission'];
     if (ouverts.some(id => document.getElementById(id) && !document.getElementById(id).classList.contains('hidden'))) return;
     // Toute première partie : le sergent propose son entraînement
     if (typeof proposer_entrainement === 'function' && proposer_entrainement()) return;

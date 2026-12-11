@@ -133,7 +133,7 @@ Chaque monstre rencontré rejoint le **bestiaire 📖**, avec sa fiche.
 - `fichierJs/` : tout le code du jeu, rangé par sujet :
   - `moteur/` : la boucle de jeu, le joueur, le tir, les zombies, les pouvoirs, le son, la manette, le mode Vagues ;
   - `ennemis/` : le comportement de chaque créature spéciale (Joggeur, Fossoyeur…) ;
-  - `campagne/` : le moteur de la campagne, son histoire, le combat de boxe, l'orage, les murets, les voitures, l'entraînement ;
+  - `campagne/` : le moteur de la campagne (`campagne.js`), l'entraînement, et son histoire (`histoire.js`) rangée par chapitre : `chapitreN/` contient le titre et l'épilogue du chapitre (`chapitre.js`), une mission par fichier (`cNmK.js`, avec la scène de son intro) les règles de chaque sorte de mission (le camion, le chantier, l'arrivée de Brutus, le combat de boxe, les charges du pont, l'orage, les murets, les voitures, la route de la centrale), inscrites dans `REGLES_MISSION` et appelées par le moteur, et les scènes qui ne se passent pas au camp (`scenes.js`) ;
   - `decors/` : les décors dessinés à la largeur de l'écran (désert, camp, ville, métro, pont, caserne…) ;
   - `interface/` : menus, options, bestiaire, succès, missions, lootbox, écran titre ;
   - `donnees/` : réglages, sauvegarde, traductions ;

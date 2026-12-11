@@ -65,6 +65,8 @@ async function liste_sprites() {
     une('campagne/chercheur/repos', SPRITES_CHERCHEUR[0]); une('campagne/chercheur/parle', SPRITES_CHERCHEUR[1]);
     une('campagne/commandant/repos', SPRITES_COMMANDANT[0]); une('campagne/commandant/parle', SPRITES_COMMANDANT[1]);
     une('campagne/commandant/portrait-repos', SPRITES_COMMANDANT.portrait[0]); une('campagne/commandant/portrait-parle', SPRITES_COMMANDANT.portrait[1]);
+    une('campagne/odette/repos', SPRITES_ODETTE[0]); une('campagne/odette/parle', SPRITES_ODETTE[1]);
+    une('campagne/odette/portrait-repos', SPRITES_ODETTE.portrait[0]); une('campagne/odette/portrait-parle', SPRITES_ODETTE.portrait[1]);
     // Mira assise (intro du chapitre 3), faite à partir de son sprite debout : pour le perso et chaque tenue
     for (const dossier of ['persos/mira', ...['rousse', 'treillis', 'gothique', 'plage', 'cyber', 'teto'].map(t => 'skins/mira/' + t)]) {
         const m = MIRA_ASSISE.depuis(await charger(A + dossier + '/arret.png'));

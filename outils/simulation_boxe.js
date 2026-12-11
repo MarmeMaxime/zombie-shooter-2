@@ -17,22 +17,21 @@ const ctx = {
     Son: { effet() {}, vibrer() {} },
     T: (s, v) => (v ? s.replace(/\{(\w+)\}/g, (_, k) => v[k]) : s),
     secouer_ecran() {},
-    Campagne: { fin_boxe: v => { fin = v; } },
     SPRITES_BOXE: { foule: { gens: [{}], dos: [{}] } }   // la foule n'a pas besoin d'images ici
 };
 vm.createContext(ctx);
-const histoire = fs.readFileSync(path.join(racine, 'campagne', 'campagne_histoire.js'), 'utf8').replace(/\r\n/g, '\n');   // fins de ligne Windows ou Unix
-const debutMissions = histoire.indexOf('const MISSIONS_CAMPAGNE');
+const mission = fs.readFileSync(path.join(racine, 'campagne', 'chapitre2', 'c2m4.js'), 'utf8').replace(/\r\n/g, '\n');   // fins de ligne Windows ou Unix
 // On ne garde que les réglages du combat (le reste du fichier a besoin du jeu)
-const reglages = vm.runInContext('(' + histoire.slice(histoire.indexOf('boxe: {', debutMissions) + 6, histoire.indexOf('        },\n        debut:', histoire.indexOf('boxe: {', debutMissions)) + 9).replace(/,\s*$/, '') + ')', ctx);
-vm.runInContext(fs.readFileSync(path.join(racine, 'campagne', 'boxe.js'), 'utf8') + '\nthis.Boxe = Boxe;', ctx);
+const reglages = vm.runInContext('(' + mission.slice(mission.indexOf('boxe: {') + 6, mission.indexOf('    },\n    debut:', mission.indexOf('boxe: {')) + 5).replace(/,\s*$/, '') + ')', ctx);
+// (boxe.js s'inscrit aussi comme règle de mission : REGLES_MISSION, déclaré par histoire.js dans le jeu)
+vm.runInContext('var REGLES_MISSION = {};\n' + fs.readFileSync(path.join(racine, 'campagne', 'chapitre2', 'boxe.js'), 'utf8') + '\nthis.Boxe = Boxe;', ctx);
 
 const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 
 let victoires = 0, durees = [], viesRestantes = [];
 for (let p = 0; p < Number(parties); p++) {
     fin = null;
-    ctx.Boxe.demarrer(reglages[mode]);
+    ctx.Boxe.demarrer(reglages[mode], v => { fin = v; });
     ctx.Boxe.commencer();
     const dt = 1 / 60;
     let t = 0, cible = null, dernierArmer = null, ratee = false, relache = 0;

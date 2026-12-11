@@ -10,12 +10,13 @@
 const TOUCHES_DEFAUT = {
     haut: ['ArrowUp', 'KeyW', 'KeyZ'],
     bas: ['ArrowDown', 'KeyS'],
+    avancer: ['ArrowRight', 'KeyD'],   // seulement dans les missions où l'on avance (chapitre 4 : la centrale)
     tir: ['Space'],
     pouvoir: ['KeyE', 'ShiftLeft', 'ShiftRight'],
     vie: ['KeyV'],
     pause: ['Escape', 'KeyP']
 };
-const ACTIONS_TOUCHES = [['haut', 'Monter'], ['bas', 'Descendre'], ['tir', 'Tirer'], ['pouvoir', 'Pouvoir spécial'], ['vie', 'Acheter une vie'], ['pause', 'Pause']];
+const ACTIONS_TOUCHES = [['haut', 'Monter'], ['bas', 'Descendre'], ['avancer', 'Avancer'], ['tir', 'Tirer'], ['pouvoir', 'Pouvoir spécial'], ['vie', 'Acheter une vie'], ['pause', 'Pause']];
 
 const Touches = (() => {
     const choix = Sauvegarde.donnees.options.touches;   // action -> codes choisis (absent = par défaut)

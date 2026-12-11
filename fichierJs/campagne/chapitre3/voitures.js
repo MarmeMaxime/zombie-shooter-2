@@ -143,3 +143,26 @@ const Voitures = (() => {
 
     return { demarrer, arreter, actif, silence, touche, souffle, dessiner, restantes, diva, LONG };
 })();
+
+/* La règle de la mission (campagne.js, REGLES_MISSION : une mission avec un champ « voitures ») :
+   quand une alarme se déclenche, Mira le commente ; l'objectif affiché compte les voitures. */
+REGLES_MISSION.voitures = (() => {
+    let M = null, alarmes = 0;   // alarmes déjà déclenchées (pour varier ce que dit Mira)
+    return {
+        demarrer(contexte) {
+            M = contexte;
+            alarmes = 0;
+            const m = M.m;
+            Voitures.demarrer({ ...m.voitures[etat.mode], liste: m.voitures.liste }, () => {
+                const r = m.voitures.repliques;
+                M.dire('mira', r[alarmes % r.length]);
+                alarmes++;
+                M.hud();
+            });
+        },
+        arreter: () => Voitures.arreter(),
+        terminer: () => Voitures.silence(),   // les alarmes se taisent avec la fin de la mission
+        suffixe: () => ' · 🚨 ' + Voitures.restantes(),
+        dessiner_sol: ctx => Voitures.dessiner(ctx)
+    };
+})();

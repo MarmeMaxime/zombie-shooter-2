@@ -30,19 +30,27 @@ const ctx = vm.createContext({
     performance: { now: () => 0 }, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
     Math: Object.assign(Object.create(Math), { random: rand }), console, localStorage: { getItem() {}, setItem() {} }
 });
-// Les scripts du jeu sont rangés en sous-dossiers de fichierJs/ (moteur, ennemis, campagne…)
+// Les scripts du jeu sont rangés en sous-dossiers de fichierJs/ (moteur, ennemis, campagne/chapitreN…) :
+// un nom de fichier, ou un chemin depuis fichierJs/ quand le nom ne suffit pas (chapitre1/chapitre.js)
 const chemin_script = f => {
     const racine = path.join(dir, 'fichierJs');
-    for (const d of fs.readdirSync(racine)) { const p = path.join(racine, d, f); if (fs.existsSync(p)) return p; }
-    throw new Error('script introuvable : ' + f);
+    if (fs.existsSync(path.join(racine, f))) return path.join(racine, f);
+    const trouves = [];
+    const fouiller = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) fouiller(p); else if (e.name === f) trouves.push(p); } };
+    fouiller(racine);
+    if (trouves.length !== 1) throw new Error((trouves.length ? 'script en double : ' : 'script introuvable : ') + f);
+    return trouves[0];
 };
-for (const f of ['config.js', 'sauvegarde.js', 'traductions.js', 'i18n.js', 'audio.js', 'options.js', 'images.js', 'creatures_sprites.js', 'combat_decor.js', 'campagne_sprites.js', 'camp_decor.js', 'ville_decor.js', 'metro_decor.js', 'arene_decor.js', 'pont_decor.js', 'lotissement_decor.js', 'bouchon_decor.js', 'casse_decor.js', 'caserne_decor.js', 'boxe_sprites.js', 'deplacement_joueur.js', 'tir_joueur.js', 'zombie.js', 'boss.js', 'joggeur.js', 'emeute.js', 'morts.js', 'pondeuse.js', 'infirmier.js', 'boxeur.js', 'fossoyeur.js', 'pourri.js', 'promeneur.js', 'chanteuse.js', 'ferrailleur.js','pouvoirs.js', 'nuit.js', 'main.js', 'lootbox.js', 'succes.js', 'missions.js', 'vagues.js', 'menu.js', 'campagne_histoire.js', 'orage.js', 'murets.js', 'voitures.js', 'campagne.js', 'boxe.js']) {
+// La campagne : ses scripts dans l'ordre de la page (l'histoire chapitre par chapitre, puis le moteur), sauf le tutoriel
+const scriptsCampagne = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/src="\.\/fichierJs\/(campagne\/[^"]+)"/g)].map(m => m[1]).filter(f => !f.endsWith('tutoriel.js'));
+for (const f of ['config.js', 'sauvegarde.js', 'traductions.js', 'i18n.js', 'audio.js', 'options.js', 'images.js', 'creatures_sprites.js', 'combat_decor.js', 'campagne_sprites.js', 'camp_decor.js', 'ville_decor.js', 'metro_decor.js', 'arene_decor.js', 'pont_decor.js', 'lotissement_decor.js', 'bouchon_decor.js', 'casse_decor.js', 'caserne_decor.js', 'centrale_decor.js', 'boxe_sprites.js', 'deplacement_joueur.js', 'tir_joueur.js', 'zombie.js', 'boss.js', 'joggeur.js', 'emeute.js', 'morts.js', 'pondeuse.js', 'infirmier.js', 'boxeur.js', 'fossoyeur.js', 'pourri.js', 'promeneur.js', 'chanteuse.js', 'ferrailleur.js','pouvoirs.js', 'nuit.js', 'main.js', 'lootbox.js', 'succes.js', 'missions.js', 'vagues.js', 'menu.js', ...scriptsCampagne]) {
     vm.runInContext(fs.readFileSync(chemin_script(f), 'utf8'), ctx, { filename: f });
 }
 
 // Surcharge de réglages pour les essais
 vm.runInContext('(p => { const fusion = (a, b) => { for (const k in b) (typeof b[k] === "object" && !Array.isArray(b[k])) ? fusion(a[k], b[k]) : (a[k] = b[k]); }; fusion(CONFIG, p); })', ctx)(JSON.parse(patch));
 
+ctx.PRUDENCE = Number(process.env.PRUDENCE) || 1.8;   // la route de la centrale : le bot avance si rien n'arrive avant
 if (process.env.LARGEUR) vm.runInContext('MONDE.largeur = ' + process.env.LARGEUR + '; MONDE.echelleX = MONDE.largeur / 800;', ctx);
 
 // --- Bot ---
@@ -58,6 +66,7 @@ const resultat = vm.runInContext(`
     const fab = faire_apparaitre_boss; faire_apparaitre_boss = (...args) => { debutBoss = etat.temps; fab(...args); };   // (avec le boss imposé par la mission : Fossoyeur, Ferrailleur)
     const perdreOrig = perdre_vie;
     perdre_vie = () => { pertes++; perdreOrig(); };
+    let routeMax;
     let instant = 0, cible = null, prochaineDecision = 0, aligneDepuis = 0;
     let fuite = 0;   // sens de la fuite en cours : on s'y tient (sinon le bot hésite et reste sur place)
     const pertesParMinute = [];
@@ -146,6 +155,8 @@ const resultat = vm.runInContext(`
         }
         // Pouvoir spécial : dès qu'il y a du monde ou une urgence
         if (pouvoir_pret() && (zombies_visibles().length >= 5 || zombies.some(z => urgence(z) < 1.5))) { activer_pouvoir(); pouvoirsUtilises++; }
+        // La route de la centrale : il avance tant que personne n'arrive trop vite sur lui
+        if (joueur.peutAvancer) commandes.avancer = !zombies.some(z => z.x + z.taille > joueur.x && urgence(z) < PRUDENCE);   // (PRUDENCE : secondes d'avance qu'il se garde, réglable)
         aligneDepuis = pret ? aligneDepuis + DT : 0;
         commandes.tir = !commandes.tir && aligneDepuis > 0.05 && joueur.rechargeTir === 0;
 
@@ -154,6 +165,7 @@ const resultat = vm.runInContext(`
         if (etat.variante !== 'vagues' && etat.score >= etat.prixVie) { acheter_vie(); achats++; }
         instant += DT * 1000;
         const avantListe = zombies.slice();
+        if (joueur.peutAvancer) routeMax = Math.round(100 * Centrale.part_route());   // (la route de la centrale : jusqu'où il est allé)
         boucle(instant);
         for (const z of avantListe) if (!zombies.includes(z) && z.pv > 0) { const k = z.type + (z.x + z.taille < 5 ? ':sortie' : ':contact'); causes[k] = (causes[k] || 0) + 1; }
         if (!etat.enCours) break;
@@ -163,7 +175,7 @@ const resultat = vm.runInContext(`
             pertesMinute = pertes;
         }
     }
-    return { victoire: etat.victoire, vague: etat.vague, tues: Sauvegarde.donnees.stats.tues, pouvoirsUtilises, joggeurs: (Sauvegarde.donnees.stats.tues.joggeur || 0) + ' tués, ' + Sauvegarde.donnees.stats.esquives + ' esquives, ' + Sauvegarde.donnees.stats.sprintsStoppes + ' sprints stoppés', missionsRatees: MISSIONS[perso].filter(m => !Sauvegarde.donnees.missions.includes(m.id)).map(m => m.nom + ' ' + m.valeur(statsPerso(perso)) + '/' + m.objectif).join(' | '), coupMax: statsPerso(perso).coupMax, crachatsRecus, bossPasses, dureesBoss: dureesBoss.join(','), boss: Sauvegarde.donnees.stats.bossTues, bossApparus, causes, survie: Math.round(etat.temps), vivant: etat.enCours, vies: etat.vies, pertes, achats, pertesParMinute: pertesParMinute.join('') };
+    return { route: routeMax, victoire: etat.victoire, vague: etat.vague, tues: Sauvegarde.donnees.stats.tues, pouvoirsUtilises, joggeurs: (Sauvegarde.donnees.stats.tues.joggeur || 0) + ' tués, ' + Sauvegarde.donnees.stats.esquives + ' esquives, ' + Sauvegarde.donnees.stats.sprintsStoppes + ' sprints stoppés', missionsRatees: MISSIONS[perso].filter(m => !Sauvegarde.donnees.missions.includes(m.id)).map(m => m.nom + ' ' + m.valeur(statsPerso(perso)) + '/' + m.objectif).join(' | '), coupMax: statsPerso(perso).coupMax, crachatsRecus, bossPasses, dureesBoss: dureesBoss.join(','), boss: Sauvegarde.donnees.stats.bossTues, bossApparus, causes, survie: Math.round(etat.temps), vivant: etat.enCours, vies: etat.vies, pertes, achats, pertesParMinute: pertesParMinute.join('') };
 })`, ctx)(mode, Number(minutes) * 60, Number(reaction), process.env.PERSO || 'soldat', process.env.VARIANTE || 'classique', process.env.MISSION || null);
 
 console.log(JSON.stringify({ perso: process.env.PERSO || 'soldat', mode, reaction: Number(reaction), ...resultat }));

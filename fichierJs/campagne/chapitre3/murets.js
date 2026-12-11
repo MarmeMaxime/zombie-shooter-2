@@ -169,3 +169,26 @@ const Murets = (() => {
 
     return { demarrer, arreter, actif, touche, protege, souffle, dessiner, dessiner_eclats, debout };
 })();
+
+/* La règle de la mission (campagne.js, REGLES_MISSION : une mission avec un champ « murets ») :
+   quand un muret tombe, Mira le commente ; l'objectif affiché compte ceux qui tiennent. */
+REGLES_MISSION.murets = (() => {
+    let M = null, murs = 0;   // murets déjà tombés (pour varier ce que dit Mira)
+    return {
+        demarrer(contexte) {
+            M = contexte;
+            murs = 0;
+            const m = M.m;
+            Murets.demarrer({ ...m.murets[etat.mode], liste: m.murets.liste }, () => {
+                const r = m.murets.repliques;
+                M.dire('mira', r[murs % r.length]);
+                murs++;
+                M.hud();
+            });
+        },
+        arreter: () => Murets.arreter(),
+        suffixe: () => ' · 🧱 ' + Murets.debout().length,
+        dessiner_sol: ctx => Murets.dessiner(ctx),
+        dessiner_dessus: ctx => Murets.dessiner_eclats(ctx)
+    };
+})();

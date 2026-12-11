@@ -9,6 +9,7 @@
    Chaque portrait est rangé dans le dossier de son personnage (portrait-…).
    - SPRITES_CHERCHEUR : la personne du labo, sortie dans l'ombre
    - SPRITES_COMMANDANT : le supérieur de Mira, à la caserne (et .portrait)
+   - SPRITES_ODETTE : la contremaîtresse de la centrale, chapitre 4 (et .portrait)
    - sprites_mira_assise() : Mira assise à la caserne, dans sa tenue équipée
      ({ corps, bras: [a, b] } ; Ginette se pose en MIRA_BOMBE, sur ses genoux)
    - OBJETS_CAMP : tentes (dont celle de Brutus), jeep, camion
@@ -36,6 +37,7 @@ const sprites_mira_assise = (() => {
     };
 })();
 const SPRITES_COMMANDANT = Object.assign(paire('commandant', 'repos', 'parle'), { portrait: paire('commandant', 'portrait-repos', 'portrait-parle') });
+const SPRITES_ODETTE = Object.assign(paire('odette', 'repos', 'parle'), { portrait: paire('odette', 'portrait-repos', 'portrait-parle') });
 const OBJETS_CAMP = {
     tente: image('campagne/objets/tente'),
     tenteCommandement: image('campagne/objets/tente-commandement'),

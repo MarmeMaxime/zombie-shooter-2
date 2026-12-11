@@ -154,3 +154,27 @@ const Orage = (() => {
 
     return { demarrer, arreter, actif, maj, mouille, averse, dessiner_sol, dessiner };
 })();
+
+/* La règle de la mission (campagne.js, REGLES_MISSION : une mission avec un champ « orage ») :
+   le temps change, Mira le commente sans arrêter le jeu, et l'objectif affiché dit s'il pleut. */
+REGLES_MISSION.orage = (() => {
+    let M = null, meteo = 0;   // changements de temps déjà passés (pour varier ce que dit Mira)
+    return {
+        demarrer(contexte) { M = contexte; meteo = 0; Orage.demarrer(M.m.orage[etat.mode]); },
+        arreter: () => Orage.arreter(),
+        terminer: () => Orage.arreter(),   // la pluie se tait avec la fin (sinon elle tourne sous le débriefing)
+        maj(dt) {
+            const change = Orage.maj(dt);
+            if (change) {
+                const r = M.m.orage.repliques[change];
+                M.dire('mira', r[Math.floor(meteo / 2) % r.length]);
+                meteo++;
+                M.hud();
+            }
+            return false;
+        },
+        suffixe: () => (Orage.averse() ? ' · 🌧 ' + T('Averse') : ' · ☀ ' + T('Éclaircie')),
+        dessiner_sol: ctx => Orage.dessiner_sol(ctx),
+        dessiner_dessus: ctx => Orage.dessiner(ctx)
+    };
+})();
