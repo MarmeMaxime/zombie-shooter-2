@@ -55,7 +55,7 @@ REGLES_MISSION.charges = (() => {
         const avant = charges.compte;
         charges.compte += dt;
         const bip = c => Math.floor(c * (2 + c * 3));
-        if (!charges.effondre && bip(charges.compte) !== bip(avant)) Son.ton(1400, 0, 0.05, { type: 'square', vol: 0.05 });
+        if (!charges.effondre && bip(charges.compte) !== bip(avant) && !Son.fichier('bipCharge')) Son.ton(1400, 0, 0.05, { type: 'square', vol: 0.05 });
         if (!charges.effondre && charges.compte >= m.charges.compte) faire_sauter();
         if (charges.effondre) {
             charges.effondre += dt;

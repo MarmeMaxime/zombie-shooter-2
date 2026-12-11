@@ -146,8 +146,12 @@ Chaque monstre rencontré rejoint le **bestiaire 📖**, avec sa fiche.
 - `assets/campagne/` : un dossier par personnage de l'histoire (le Sergent, le labo,
   la radio de l'éclaireur, la personne du labo, Gégé), avec son portrait de dialogue
   (`portrait-…`), plus les objets du camp et la foule de la bâtisse.
-- `assets/son/` : sons et playlist du mode hardcore.
-- `outils/` : scripts de génération des sprites et simulateurs d'équilibrage
+- `assets/son/` : sons et playlist du mode hardcore ; `assets/son/bruitages/<dossier>/` : les bruitages en MP3
+  (la liste des noms : FICHIERS, dans `fichierJs/moteur/audio.js`) ; `assets/son/musiques/` : les musiques
+  du menu, du mode normal (une playlist), de l'entraînement et des caisses. Tous sont enregistrés depuis
+  les sons synthétisés du jeu (`outils/sons/`, voir `outils/README.md`) : un son dont le fichier manque
+  est synthétisé.
+- `outils/` (sur l'ordinateur seulement, ignoré par git) : scripts de génération des sprites et simulateurs d'équilibrage
   (`node outils/simulation.js`, `node outils/simulation_boxe.js`). Voir `outils/README.md`.
   Les sprites dessinés en code ont leur générateur dans `outils/sprites/` : pour les
   réécrire en PNG, lancer `node outils/exporter_sprites.js` puis ouvrir

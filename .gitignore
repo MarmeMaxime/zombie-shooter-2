@@ -1,2 +1,3 @@
-# Sauvegarde de test (tout débloqué), à importer depuis les options du jeu : elle reste locale
-outils/sauvegarde_tout_debloque.json
+# Les outils et les tests (générateurs de sprites, enregistrement des bruitages, simulations,
+# sauvegarde de test) : ils restent sur l'ordinateur, pas dans le dépôt
+outils/

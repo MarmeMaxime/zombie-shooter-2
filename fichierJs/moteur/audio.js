@@ -3,6 +3,10 @@
    Un seul lecteur MP3 (la playlist hardcore) ; le menu, le mode normal et
    l'entraînement ont des musiques générées (Web Audio, plus bas) :
    les gros fichiers MP3 ne sont téléchargés que lorsqu'ils sont joués.
+   Les bruitages sont des MP3 rangés par dossier dans assets/son/bruitages/
+   (FICHIERS) ; tant que le fichier d'un bruitage manque, il est synthétisé
+   (BRUITAGES, Web Audio). Pareil pour les musiques générées : leur MP3 est
+   dans assets/son/musiques/ (MUSIQUES), sinon elles sont générées.
    ========================================================================= */
 const Son = (() => {
     const PISTES = {
@@ -21,7 +25,7 @@ const Son = (() => {
     const sonBouton = new Audio('./assets/son/button_sound.mp3');
     sonBouton.volume = 0.5;
 
-    const sonTir = new Audio('./assets/son/america.mp3');
+    const sonTir = new Audio('./assets/son/bruitages/armes/america.mp3');
     sonTir.volume = 0.4;
 
     // Réglages gardés dans la sauvegarde : son activé de base, volumes de 0 à 1.
@@ -36,6 +40,75 @@ const Son = (() => {
 
     // play() renvoie une promesse rejetée si le navigateur refuse la lecture
     const lire = (audio) => audio.play().catch(() => {});
+
+    /* Les musiques générées, enregistrées en MP3 (assets/son/musiques/<nom>.mp3) : jouées à la place
+       de la génération, au même volume, et elles reprennent là où elles s'étaient arrêtées.
+       Une musique dont le fichier manque est générée, comme avant. Les noms : ceux des compositions
+       (menu, entrainement, normal, siege, traque, rempart, percee) et des musiques des caisses (boutique, suspense). */
+    const MUSIQUES = ['menu', 'entrainement', 'normal', 'siege', 'traque', 'rempart', 'percee', 'boutique', 'suspense'];
+    // Le mode normal est une playlist : quand sa musique se termine, une autre est tirée au hasard (plus bas)
+    const PLAYLIST_NORMALE = ['normal', 'siege', 'traque', 'rempart', 'percee'];
+    const musiquesMp3 = {};   // nom → son lecteur, une fois le fichier trouvé
+    for (const nom of MUSIQUES) {
+        const a = new Audio();
+        a.preload = 'metadata';
+        a.loop = nom !== 'suspense' && !PLAYLIST_NORMALE.includes(nom);
+        a.addEventListener('loadedmetadata', () => { a.volume = reglages.musique; musiquesMp3[nom] = a; }, { once: true });
+        if (PLAYLIST_NORMALE.includes(nom)) a.addEventListener('ended', () => { if (compoEnCours && compoEnCours.nom === nom) musique_suivante(); });
+        a.src = `./assets/son/musiques/${nom}.mp3`;
+    }
+    const mp3_de = compo => musiquesMp3[compo.nom] || null;
+    const AMBIANCES_MP3 = ['menu', 'entrainement', 'normal', 'siege', 'traque', 'rempart', 'percee'];
+    const pause_ambiances_mp3 = () => { for (const nom of AMBIANCES_MP3) if (musiquesMp3[nom]) musiquesMp3[nom].pause(); };
+    // Une musique d'ambiance : son MP3 s'il est là (la génération s'arrête), sinon générée
+    function jouer_compo(compo) {
+        const a = mp3_de(compo);
+        if (!a) { pause_ambiances_mp3(); return demarrer_piste(compo); }
+        arreter_piste();
+        lire(a);
+    }
+    // Playlist du mode normal : la musique est finie (son MP3, ou deux tours de la version générée),
+    // une autre lui succède, jamais la même deux fois de suite
+    function musique_suivante() {
+        if (ambiance !== 'normal') return;
+        arreter_piste();
+        pause_ambiances_mp3();
+        compoEnCours = choisir_compo('normal');
+        compoEnCours.reprise = compoEnCours.tours = 0;
+        if (mp3_de(compoEnCours)) mp3_de(compoEnCours).currentTime = 0;
+        if (actif && !suspendue) jouer_compo(compoEnCours);
+    }
+
+    // Les musiques des caisses (lootbox.js) en MP3 : false si le fichier manque (elle est alors générée)
+    let musiqueCaisse = null;
+    function jouer_musique_caisse(nom) {
+        const a = musiquesMp3[nom];
+        if (!a) return false;
+        arreter_musique_caisse(0.15);
+        if (!actif) return true;
+        clearInterval(a.fondu);
+        a.volume = reglages.musique;
+        a.currentTime = 0;
+        lire(a);
+        musiqueCaisse = a;
+        return true;
+    }
+    // Elle s'éteint en douceur (fondu en s), puis s'arrête
+    function arreter_musique_caisse(fondu = 0.3) {
+        const a = musiqueCaisse;
+        if (!a) return;
+        musiqueCaisse = null;
+        const depart = a.volume, t0 = performance.now();
+        clearInterval(a.fondu);
+        a.fondu = setInterval(() => {
+            const k = Math.min(1, (performance.now() - t0) / (fondu * 1000 || 1));
+            a.volume = depart * (1 - k);
+            if (k < 1) return;
+            clearInterval(a.fondu);
+            a.pause();
+            a.volume = reglages.musique;
+        }, 30);
+    }
 
     function chargerPiste(src, volume, enBoucle) {
         musique.src = src;
@@ -54,16 +127,18 @@ const Son = (() => {
     });
 
     function jouerAmbiance(nom) {
-        // Déjà en train de jouer cette musique générée : on la laisse continuer
-        if (nom === ambiance && piste && compoEnCours === piste.compo) return;
+        // Déjà en train de jouer cette musique (son MP3, ou générée) : on la laisse continuer
+        if (nom === ambiance && compoEnCours && (mp3_de(compoEnCours) ? !mp3_de(compoEnCours).paused : piste && compoEnCours === piste.compo)) return;
         ambiance = nom;
         arreter_piste();
-        // Le menu, le mode normal et l'entraînement ont leur musique générée (plus bas)
+        pause_ambiances_mp3();
+        // Le menu, le mode normal et l'entraînement ont leur musique générée (plus bas), ou son MP3
         compoEnCours = choisir_compo(nom);
         if (compoEnCours) {
             musique.pause();
-            compoEnCours.reprise = 0;               // nouvelle ambiance : depuis le début
-            if (actif) demarrer_piste(compoEnCours);
+            compoEnCours.reprise = compoEnCours.tours = 0;   // nouvelle ambiance : depuis le début
+            if (mp3_de(compoEnCours)) mp3_de(compoEnCours).currentTime = 0;
+            if (actif) jouer_compo(compoEnCours);
             return;
         }
         indexHardcore = Math.floor(Math.random() * PISTES.hardcore.length);
@@ -76,17 +151,19 @@ const Son = (() => {
         compoEnCours = null;
         musique.pause();
         arreter_piste();
+        pause_ambiances_mp3();
     }
 
-    // Musique de l'ambiance en cours : le lecteur MP3, ou une musique générée
-    function jouer() { if (compoEnCours) demarrer_piste(compoEnCours); else lire(musique); }
-    function couper() { musique.pause(); arreter_piste(); }
+    // Musique de l'ambiance en cours : la playlist hardcore, ou une musique générée (ou son MP3)
+    function jouer() { if (compoEnCours) jouer_compo(compoEnCours); else lire(musique); }
+    function couper() { musique.pause(); arreter_piste(); pause_ambiances_mp3(); }
 
     function setActif(valeur) {
         actif = valeur;
         reglages.actif = valeur;
         Sauvegarde.sauver();
         maj_boucles();
+        if (!actif) arreter_musique_caisse(0.1);   // (celle de l'écran des caisses aussi)
         if (!ambiance) return;
         if (actif && !suspendue) jouer();
         else couper();
@@ -108,12 +185,102 @@ const Son = (() => {
         lire(copie);
     }
 
+    /* ---------- Bruitages en MP3 (assets/son/bruitages/<dossier>/<nom>.mp3) ----------
+       Le nom de l'effet (Son.effet('pompe')) → son fichier. Chaque fichier est chargé au
+       démarrage ; s'il manque (ou pas encore chargé), on joue le son synthétisé (BRUITAGES). */
+    const FICHIERS = {
+        // armes/ (le fusil : armes/america.mp3, sonTir plus haut)
+        pompe: 'armes/rebecca', grenade: 'armes/grenada', foudre: 'armes/zeus', foudreImpact: 'armes/zeus-partage',
+        explosion: 'armes/boom', pschitt: 'armes/petard-mouillee',
+        // pouvoirs/
+        pouvoirPret: 'pouvoirs/pouvoir-pret', rafale: 'pouvoirs/rafale', onde: 'pouvoirs/onde', sifflement: 'pouvoirs/sifflement', orage: 'pouvoirs/orage',
+        // joueur/ : une vie perdue, un succès (ou un niveau des Vagues)
+        degat: 'joueur/skill-issue', succes: 'joueur/timothe',
+        // zombies/
+        mort: 'zombies/gg', grognement: 'zombies/grognement', grognementTank: 'zombies/grognement-tank', cri: 'zombies/cri-joggeur',
+        eclatement: 'zombies/sploutch', soin: 'zombies/soin', esquive: 'zombies/tu-miss', ricochet: 'zombies/foutu-ricochet',
+        bouclierBrise: 'zombies/bouclier-mort', pelletee: 'zombies/creuse', impactTerre: 'zombies/impact-creuse', tombe: 'zombies/toi',
+        aboiement: 'zombies/kobi', couinement: 'zombies/kobi-miaule', chant: 'zombies/chant-faux',
+        // boss/
+        bossArrive: 'boss/boss-arrive', bossMort: 'boss/boss-mort', crachat: 'boss/crachat', clang: 'boss/clang',
+        roulement: 'boss/ferraille-roule', creuse: 'boss/creuse', armure: 'boss/plot-armor',
+        // boxe/
+        coupPoing: 'boxe/daron', coupFort: 'boxe/daron-prime', coupBloque: 'boxe/anti-daron', cloche: 'boxe/ding-ding',
+        foule: 'boxe/foule', rugissement: 'boxe/rugissement',
+        // campagne/
+        fanfare: 'campagne/la-win', sirene: 'campagne/alerte-psychopate', tonnerre: 'campagne/pika-pika', pierre: 'campagne/tape-pierre',
+        eboulement: 'campagne/mort-pierre', bipCharge: 'campagne/bip-boom', panneCourant: 'campagne/panne-courant',
+        // boucles/ : jouées en boucle tant qu'on ne les arrête pas
+        moteur: 'boucles/horreur', pluie: 'boucles/pluie', alarme: 'boucles/car-jacking',
+        // voix/ : le petit son de chaque syllabe des dialogues (radio : le grésillement au début d'un message)
+        voixSergent: 'voix/sergent', voixBrutus: 'voix/brutus', voixLabo: 'voix/labo', voixMira: 'voix/mira',
+        voixCommandant: 'voix/commandant', voixRadio: 'voix/radio', radio: 'voix/radio-gresillement',
+        voixOdette: 'voix/odette', voixLassie: 'voix/lassie',
+        // caisses/ : la roulette, l'ouverture, et la révélation de chaque rareté
+        tick: 'caisses/tick', ouverture: 'caisses/ouverture', commun: 'caisses/commun', rare: 'caisses/rare', epique: 'caisses/epique',
+        legendaire: 'caisses/legendaire', mythique: 'caisses/mythique', unique: 'caisses/unique'
+    };
+    // Les MP3 enregistrés depuis les sons synthétisés (outils/sons/) ont déjà leur volume : joués tels quels
+    const VOLUME_FICHIER = 1, VOLUME_BOUCLE = 1;
+    // Ceux qui changent un peu à chaque fois (comme leur version synthétisée) : une hauteur un peu différente
+    const VARIES = new Set(['grognement', 'grognementTank', 'clang', 'armure', 'voixSergent', 'voixBrutus', 'voixLabo', 'voixMira', 'voixCommandant', 'voixRadio', 'voixOdette', 'voixLassie']);
+    const charges = {};   // les fichiers chargés (un fichier absent n'y est jamais)
+    for (const [nom, chemin] of Object.entries(FICHIERS)) {
+        const a = new Audio();
+        a.preload = 'auto';
+        a.volume = VOLUME_FICHIER;
+        a.addEventListener('canplaythrough', () => { charges[nom] = a; }, { once: true });
+        a.src = `./assets/son/bruitages/${chemin}.mp3`;
+    }
+
+    // Joue le MP3 d'un bruitage ; false s'il n'est pas là (on joue alors sa version synthétisée)
+    function fichier(nom, vitesse = 1) {
+        const a = charges[nom];
+        if (!a) return false;
+        jouerEffet(a, VARIES.has(nom) ? vitesse * (0.92 + Math.random() * 0.16) : vitesse);
+        return true;
+    }
+
+    // Une boucle en MP3 (moteur, pluie, alarme, Diva) : au volume des bruitages, muette quand le son est
+    // coupé ou la partie en pause (comme sortieBoucles) ; niveau : son volume à elle. null si le fichier manque.
+    const bouclesMp3 = new Set();
+    const regler_boucle = b => { b.audio.volume = Math.min(1, VOLUME_BOUCLE * b.niveau * reglages.effets * (actif && !bouclesEnPause ? 1 : 0)); };
+    function boucle_fichier(nom, niveau = 1, enBoucle = true) {
+        const a = charges[nom];
+        if (!a) return null;
+        const b = { audio: a.cloneNode(), niveau, fini: false };
+        b.audio.loop = enBoucle;
+        b.audio.preservesPitch = false;
+        bouclesMp3.add(b);
+        regler_boucle(b);
+        lire(b.audio);
+        return b;
+    }
+    // Elle s'éteint en douceur (duree en s), puis s'arrête
+    function arreter_boucle(b, duree) {
+        if (b.fini) return;
+        b.fini = true;
+        const depart = b.niveau, t0 = performance.now();
+        const pas = setInterval(() => {
+            const k = Math.min(1, (performance.now() - t0) / (duree * 1000 || 1));
+            b.niveau = depart * (1 - k);
+            regler_boucle(b);
+            if (k < 1) return;
+            clearInterval(pas);
+            b.audio.pause();
+            bouclesMp3.delete(b);
+        }, 30);
+    }
+
     /* ---------- Bruitages synthétisés (Web Audio, aucun fichier) ---------- */
     let ac = null, bruitBlanc = null, sortieEffets = null, sortieMusique = null, sortieBoucles = null;
     let bouclesEnPause = false;
     // Les sons en boucle (pluie, alarme, moteur, voix de la Diva) passent par sortieBoucles : muette quand le son
     // est désactivé ou que la partie est en pause (écran PAUSE, réglages), sinon au volume des bruitages
-    function maj_boucles() { if (sortieBoucles) sortieBoucles.gain.setTargetAtTime(actif && !bouclesEnPause ? 1 : 0, ac.currentTime, 0.05); }
+    function maj_boucles() {
+        if (sortieBoucles) sortieBoucles.gain.setTargetAtTime(actif && !bouclesEnPause ? 1 : 0, ac.currentTime, 0.05);
+        for (const b of bouclesMp3) regler_boucle(b);
+    }
     function pauseBoucles(valeur) { bouclesEnPause = valeur; maj_boucles(); }
     function contexte() {
         if (!ac) {
@@ -310,6 +477,17 @@ const Son = (() => {
             ton(f, 0, 0.12, { type: 'square', vol: 0.06, f2: f * 0.75 });
             bruit(0, 0.04, { vol: 0.03, filtre: 1500 });
         },
+        voixOdette: () => {   // la contremaîtresse : ferme, un peu rauque, la syllabe tombe sec
+            const f = 230 + Math.random() * 60;
+            ton(f, 0, 0.09, { type: 'square', vol: 0.06, f2: f * 0.88 });
+            bruit(0, 0.06, { vol: 0.035, filtre: 2000 });
+        },
+        voixLassie: () => {   // claire et vive, avec un petit grésillement électrique
+            const f = 340 + Math.random() * 90;
+            ton(f, 0, 0.08, { type: 'triangle', vol: 0.08, f2: f * 1.12 });
+            ton(f * 4, 0, 0.04, { type: 'square', vol: 0.012, f2: f * 5 });
+            bruit(0, 0.03, { vol: 0.025, filtre: 5000, type: 'highpass' });
+        },
         voixRadio: () => {
             const f = 240 + Math.random() * 90;
             ton(f, 0, 0.08, { type: 'sawtooth', vol: 0.07, f2: f * 0.9 });
@@ -351,6 +529,12 @@ const Son = (() => {
        de la piste), le filtre s'ouvre avec lui. Renvoie de quoi l'arrêter en douceur.
        Silencieux si le son est coupé. */
     function moteur(force = 1) {
+        const b = boucle_fichier('moteur', force);
+        if (b) {
+            // Les tours changent : il accélère un peu, puis retombe
+            const regime = setInterval(() => { b.audio.playbackRate = 0.88 + Math.random() * 0.34; }, 900 + Math.random() * 600);
+            return { arreter(duree = 0.5) { clearInterval(regime); arreter_boucle(b, duree); } };
+        }
         const c = contexte();
         if (!c) return { arreter() {} };
         const g = c.createGain(), fl = c.createBiquadFilter(), lfo = c.createOscillator(), prof = c.createGain();
@@ -387,6 +571,8 @@ const Son = (() => {
     /* Pluie (« Averse ») : du bruit blanc en boucle, filtré comme un crépitement.
        force(v) : de 0 (éclaircie, juste quelques gouttes) à 1 (l'averse). Silencieuse si le son est coupé. */
     function pluie() {
+        const b = boucle_fichier('pluie', 0);
+        if (b) return { force(v) { if (!b.fini) { b.niveau = 0.08 + 0.92 * v; regler_boucle(b); } }, arreter(duree = 0.8) { arreter_boucle(b, duree); } };
         const c = contexte();
         if (!c) return { force() {}, arreter() {} };
         const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
@@ -410,6 +596,8 @@ const Son = (() => {
     /* Alarme de voiture (« Bouchon ») : la sirène à deux tons qui monte et descend, en boucle,
        jusqu'à ce qu'on l'arrête. Silencieuse si le son est coupé. */
     function alarme() {
+        const b = boucle_fichier('alarme');
+        if (b) return { arreter(duree = 0.15) { arreter_boucle(b, duree); } };
         const c = contexte();
         if (!c) return { arreter() {} };
         const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), prof = c.createGain(), hach = c.createOscillator(), hachG = c.createGain();
@@ -439,8 +627,10 @@ const Son = (() => {
         if (quoi === 'musique') {
             musique.volume = volumeBase * reglages.musique;
             if (sortieMusique) sortieMusique.gain.value = reglages.musique;
-        } else if (sortieEffets) {
-            sortieEffets.gain.value = reglages.effets;
+            for (const a of Object.values(musiquesMp3)) a.volume = reglages.musique;
+        } else {
+            if (sortieEffets) sortieEffets.gain.value = reglages.effets;
+            for (const b of bouclesMp3) regler_boucle(b);
         }
         Sauvegarde.sauver();
     }
@@ -501,7 +691,8 @@ const Son = (() => {
         bus.connect(sortieMusique);
         bus.connect(reverb).connect(mouille).connect(sortieMusique);
         // Reprend là où elle s'était arrêtée (pause, écran des caisses), au début de la mesure
-        piste = { compo, bus, reverb, mouille, prochain: c.currentTime + 0.1, pas: compo.reprise || 0, minuterie: setInterval(programmer_piste, 50) };
+        // (tours : ceux déjà joués avant une pause, pour la playlist du mode normal)
+        piste = { compo, bus, reverb, mouille, prochain: c.currentTime + 0.1, pas: compo.reprise || 0, tours: compo.tours || 0, minuterie: setInterval(programmer_piste, 50) };
         programmer_piste();
     }
     function arreter_piste() {
@@ -509,6 +700,7 @@ const Son = (() => {
         clearInterval(piste.minuterie);
         const { bus, reverb, mouille, compo } = piste, c = contexte();
         compo.reprise = Math.floor(piste.pas / 16) * 16;
+        compo.tours = piste.tours;
         if (c) {
             bus.gain.setTargetAtTime(0, c.currentTime, 0.15);
             setTimeout(() => { bus.disconnect(); reverb.disconnect(); mouille.disconnect(); }, 2500);
@@ -517,19 +709,33 @@ const Son = (() => {
     }
     function programmer_piste() {
         const c = contexte(); if (!c || !piste) return;
+        // Musique finie (playlist du mode normal) : la suivante démarre quand sa dernière note a sonné
+        if (piste.finie) { if (c.currentTime >= piste.prochain) musique_suivante(); return; }
+        const { compo } = piste, total = compo.mesures * 16;
         // Minuterie en retard (onglet en arrière-plan, gros calcul) : on saute les notes
         // passées au lieu de les jouer toutes d'un coup
-        if (piste.prochain < c.currentTime) {
-            const retard = Math.ceil((c.currentTime - piste.prochain) / piste.compo.double);
-            piste.prochain += retard * piste.compo.double;
-            piste.pas = (piste.pas + retard) % (piste.compo.mesures * 16);
-        }
+        // Avance d'une double croche ; true quand la musique est finie : deux tours entiers d'une
+        // musique du mode normal (comme son MP3), la suivante prend alors le relais (plus haut)
+        const avancer = () => {
+            piste.prochain += duree_pas(compo, piste.pas);
+            piste.pas = (piste.pas + 1) % total;
+            if (piste.pas === 0 && ++piste.tours >= 2 && ambiance === 'normal' && PLAYLIST_NORMALE.includes(compo.nom)) piste.finie = true;
+            return piste.finie;
+        };
+        while (piste.prochain < c.currentTime) if (avancer()) return;
         while (piste.prochain < c.currentTime + 0.4) {
-            const { compo } = piste;
             compo.jouer(piste.pas, piste.prochain);
-            piste.prochain += compo.double;
-            piste.pas = (piste.pas + 1) % (compo.mesures * 16);
+            if (avancer()) return;
         }
+    }
+    // Durée d'une double croche : fixe, sauf pour une musique dont le tempo change (compo.duree)
+    const duree_pas = (compo, pas) => (compo.duree ? compo.duree(pas) : compo.double);
+    // Durée d'un tour complet d'une musique générée, en secondes (pour l'enregistrer)
+    function longueur_musique(nom) {
+        const compo = Object.values(COMPOSITIONS).flat().find(c => c.nom === nom);
+        let s = 0;
+        for (let pas = 0; pas < compo.mesures * 16; pas++) s += duree_pas(compo, pas);
+        return s;
     }
 
     /* Une voix : oscillateurs désaccordés, filtre passe-bas qui peut s'ouvrir
@@ -991,8 +1197,545 @@ const Son = (() => {
         }
     }
 
-    // Musiques générées par ambiance ; le mode normal en a deux, tirées tour à tour
-    const COMPOSITIONS = { menu: [MENU], normal: [NORMAL, SIEGE], entrainement: [ENTRAINEMENT] };
+    /* ---------- Troisième musique du mode normal : « La Traque » ----------
+       Même famille (sombre, dense, cinématique), autre caractère : ré mineur,
+       128 BPM, une basse « lamento » qui descend demi-ton par demi-ton (ré, do#,
+       do, si, si♭, la, sol#, la) sous une pulsation de croches en octaves, et
+       le glas d'une cloche d'église dans la ville abandonnée. Un thème de cors,
+       héroïque et triste ; une clairière où un chœur respire ; une chasse en
+       double batterie, un ton plus haut ; puis l'hymne en octaves, et le glas.
+       Un tour sur deux, le thème passe aux violons et un contre-chant s'ajoute.
+       80 mesures (≈ 2 min 30). */
+    const T_DOUBLE = 60 / 128 / 4;
+    const T_PARTIES = [
+        { nom: 'glas', mesures: 8 },
+        { nom: 'traque', mesures: 16 },
+        { nom: 'cors', mesures: 16 },
+        { nom: 'clairiere', mesures: 8 },
+        { nom: 'chasse', mesures: 16 },
+        { nom: 'hymne', mesures: 12 },
+        { nom: 'fin', mesures: 4 }
+    ];
+    const T_DEBUTS = [];
+    T_PARTIES.reduce((debut, p) => (T_DEBUTS.push(debut), debut + p.mesures), 0);
+    // Le lamento, une mesure chacun : basse et accord tenu (ré m, la/do#, ré m/do, sol/si, sol m/si♭, ré m/la, mi/sol#, la)
+    const T_LAMENTO = [
+        { basse: 38, nappe: [57, 62, 65] }, { basse: 37, nappe: [57, 61, 64] },
+        { basse: 36, nappe: [57, 62, 65] }, { basse: 35, nappe: [55, 59, 62] },
+        { basse: 34, nappe: [55, 58, 62] }, { basse: 33, nappe: [57, 62, 65] },
+        { basse: 32, nappe: [56, 59, 64] }, { basse: 33, nappe: [57, 61, 64] }
+    ];
+    // La clairière : si♭, fa, sol mineur, la (deux mesures chacun)
+    const T_CLAIRIERE = [
+        { basse: 34, nappe: [58, 62, 65] }, { basse: 29, nappe: [57, 60, 65] },
+        { basse: 31, nappe: [58, 62, 67] }, { basse: 33, nappe: [57, 61, 64] }
+    ];
+    // Thème des cors : une note par demi-mesure, sur 8 mesures ; la réponse, une octave plus haut (null = silence)
+    const T_THEME = [
+        [69, 74, 73, 76, 72, 69, 71, 74, 70, 67, 69, 65, 68, 71, 69, null],
+        [77, 74, 76, 73, 72, 76, 74, 71, 70, 74, 72, 69, 71, 68, 69, null]
+    ];
+    const TRAQUE = { nom: 'traque', double: T_DOUBLE, mesures: 80, volume: 0.16, reverb: 0.5, jouer: jouer_traque, tour: 0 };
+
+    // Cloche d'église : partiels inharmoniques (bourdon, fondamentale, tierce mineure, quinte…) qui s'éteignent lentement
+    function cloche(f, t, vol) {
+        const o = { sortie: piste.bus, absolu: true, type: 'sine' };
+        for (const [rapport, part, duree] of [[0.5, 0.5, 5], [1, 1, 4], [1.19, 0.45, 3], [1.5, 0.3, 2.5], [2, 0.35, 2], [2.52, 0.2, 1.4], [3.01, 0.12, 1]])
+            ton(f * rapport, t, duree, { vol: vol * part, ...o });
+        bruit(t, 0.05, { vol: vol * 0.4, filtre: 3000, type: 'bandpass', ...o });   // le coup du battant
+    }
+
+    function jouer_traque(i, t) {
+        const o = { sortie: piste.bus, absolu: true };
+        if (i === 0) TRAQUE.tour++;
+        const tourPair = TRAQUE.tour % 2 === 0;
+        const mesure = Math.floor(i / 16), pos = i % 16, mesureDuree = T_DOUBLE * 16;
+        let k = T_DEBUTS.length - 1;
+        while (T_DEBUTS[k] > mesure) k--;
+        const partie = T_PARTIES[k].nom, dans = mesure - T_DEBUTS[k], derniere = dans === T_PARTIES[k].mesures - 1;
+        const transpo = partie === 'chasse' ? 2 : 0;                     // la chasse : un ton plus haut
+        const accord = partie === 'clairiere' ? T_CLAIRIERE[Math.floor(dans / 2) % 4]
+            : partie === 'glas' || partie === 'fin' ? T_LAMENTO[0] : T_LAMENTO[dans % 8];
+        const basse = accord.basse + transpo, nappe = accord.nappe.map(n => n + transpo);
+
+        if (pos === 0 && dans === 0 && k > 0 && partie !== 'clairiere') bruit(t, 1.4, { vol: 0.05, filtre: 6000, filtreFin: 3000, type: 'highpass', ...o });
+
+        // Le glas : la cloche sur ré, toutes les deux mesures au début et à la fin, plus loin dans la clairière
+        if (pos === 0 && ((partie === 'glas' && dans % 2 === 0) || partie === 'fin' && dans < 3 || (partie === 'clairiere' && dans % 4 === 0)))
+            cloche(hz(62), t, partie === 'clairiere' ? 0.035 : 0.06);
+        if ((partie === 'cors' || partie === 'hymne') && pos === 0 && dans % 4 === 0) cloche(hz(62 + transpo), t, 0.04);
+
+        // Basse : longue note tenue au glas et à la clairière, sinon la pulsation de croches en octaves
+        if (partie === 'glas' || partie === 'clairiere' || partie === 'fin') {
+            if (pos === 0 && (partie !== 'glas' || dans >= 2)) {
+                voix(hz(basse), t, mesureDuree * 0.98, { vol: 0.07, filtre: 240, attaque: 0.3, sortie: 0.6, desaccord: [-6, 0, 6] });
+                if (partie === 'glas' && dans >= 4) voix(hz(basse + 12), t, mesureDuree * 0.98, { vol: 0.02, type: 'triangle', filtre: 500, attaque: 0.5, sortie: 0.6, desaccord: [0] });
+            }
+            // Pizzicati qui s'installent dans les deux dernières mesures du glas
+            if (partie === 'glas' && dans >= 6 && pos % 2 === 0)
+                voix(hz(basse + (pos % 4 ? 12 : 0)), t, T_DOUBLE, { vol: 0.045, filtre: 500, attaque: 0.006, sortie: 0.12, desaccord: [-7, 7] });
+        } else if (pos % 2 === 0) {
+            const haut = pos % 4 === 2, accent = pos % 8 === 0;
+            voix(hz(basse + (haut ? 12 : 0)), t, T_DOUBLE * 1.6, { vol: accent ? 0.075 : 0.055, filtre: accent ? 700 : 480, attaque: 0.006, sortie: 0.06, desaccord: [-7, 7] });
+            if (pos === 0) voix(hz(basse - 12), t, mesureDuree * 0.9, { vol: 0.03, filtre: 160, attaque: 0.05, sortie: 0.3, desaccord: [-4, 4] });   // le sol du lamento, tout au fond
+        }
+
+        // Nappe ; à la clairière, un chœur (« ah ») à la place des cordes
+        if (pos === 0) {
+            if (partie === 'clairiere') {
+                for (const n of nappe) voix(hz(n), t, mesureDuree * 0.98, { vol: 0.016, type: 'triangle', filtre: 1400, attaque: 0.8, sortie: 0.9, desaccord: [-12, -4, 4, 12], vibrato: 10 });
+                voix(hz(nappe[2] + 12), t, mesureDuree * 0.98, { vol: 0.008, type: 'triangle', filtre: 2400, attaque: 1, sortie: 1, desaccord: [-10, 10], vibrato: 12 });
+            } else {
+                const vol = partie === 'glas' || partie === 'fin' ? 0.012 : 0.01;
+                for (const n of nappe) voix(hz(n), t, mesureDuree * 0.98, { vol, filtre: 900, attaque: 0.3, sortie: 0.5, vibrato: 6 });
+            }
+        }
+
+        // Batterie : marche lourde (traque, cors, hymne), double au galop (chasse)
+        const plein = partie === 'traque' || partie === 'cors' || partie === 'chasse' || partie === 'hymne';
+        if (plein) {
+            const chasse = partie === 'chasse';
+            const kicks = chasse ? [0, 4, 8, 12, 14] : partie === 'hymne' ? [0, 7, 8, 10] : [0, 8, 10];
+            if (kicks.includes(pos)) { ton(68, t, 0.34, { vol: 0.31, f2: 38, ...o }); bruit(t, 0.03, { vol: 0.04, filtre: 900, ...o }); }
+            if (pos === 4 || pos === 12) {
+                bruit(t, 0.2, { vol: 0.13, filtre: 1850, filtreFin: 880, type: 'bandpass', ...o });
+                ton(180, t, 0.12, { type: 'triangle', vol: 0.08, f2: 135, ...o });
+            }
+            if (chasse || pos % 2 === 0) bruit(t, 0.035, { vol: pos % 4 === 2 ? 0.022 : 0.013, filtre: 7800, type: 'highpass', ...o });
+            // Taikos sur le deuxième temps de la marche, et une descente de toms en fin de phrase
+            if (!chasse && (pos === 6 || pos === 7)) taiko(t, pos === 6 ? 0.45 : 0.35);
+            if (dans % 4 === 3 && pos >= 12) taiko(t, 0.55 + (pos - 12) * 0.1, pos === 15);
+        } else if (partie === 'glas' && dans >= 2 && (pos === 0 || pos === 3)) { ton(pos ? 50 : 56, t, 0.5, { vol: pos ? 0.16 : 0.24, f2: 30, ...o }); }   // battement de cœur
+        else if (partie === 'clairiere' && pos === 0 && dans % 2 === 1) taiko(t, 0.5, true);
+        else if (partie === 'fin' && pos === 0 && dans === 3) { ton(42, t, 2.2, { vol: 0.32, f2: 26, ...o }); bruit(t, 1.6, { vol: 0.04, filtre: 200, filtreFin: 60, ...o }); }
+
+        // Cordes en doubles croches : l'accord en arpège (chasse et hymne, et la traque à partir de la 9e mesure)
+        if (partie === 'chasse' || partie === 'hymne' || (partie === 'traque' && dans >= 8)) {
+            const n = [nappe[0], nappe[1], nappe[2], nappe[1]][pos % 4] + 12;
+            voix(hz(n), t, T_DOUBLE * 0.7, { vol: pos % 4 === 0 ? 0.02 : 0.014, filtre: 2100, attaque: 0.005, sortie: 0.05, desaccord: [-7, 7] });
+        }
+        // Thème : cors (ou violons un tour sur deux) ; à la chasse, la réponse aux violoncelles ; à l'hymne, en octaves
+        const avecTheme = partie === 'cors' || partie === 'chasse' || partie === 'hymne';
+        if (avecTheme && pos % 8 === 0) {
+            const phrase = partie === 'chasse' ? 1 : Math.floor(dans / 8) % 2;
+            const n = T_THEME[phrase][(dans % 8) * 2 + pos / 8];
+            if (n !== null) {
+                const note = n + transpo;
+                if (partie === 'chasse') voix(hz(note - 12), t, T_DOUBLE * 7.6, { vol: 0.034, filtre: 1100, attaque: 0.1, sortie: 0.25, desaccord: [-8, 0, 8], vibrato: 10 });
+                else {
+                    if (partie === 'hymne' || tourPair) {
+                        voix(hz(note), t, T_DOUBLE * 7.4, { vol: 0.03, filtre: 1400, attaque: 0.06, sortie: 0.15, desaccord: [-7, 0, 7] });
+                        voix(hz(note - 12), t, T_DOUBLE * 7.4, { vol: 0.02, filtre: 850, attaque: 0.06, sortie: 0.15, desaccord: [-5, 5] });
+                    }
+                    if (partie === 'hymne' || !tourPair) voix(hz(note + 12), t, T_DOUBLE * 7.4, { vol: partie === 'hymne' ? 0.016 : 0.022, filtre: 3000, attaque: 0.08, sortie: 0.2, desaccord: [-9, 0, 9], vibrato: 14 });
+                }
+            }
+        }
+        // Contre-chant en croches, un tour sur deux pendant les cors : il descend avec la basse
+        if (partie === 'cors' && !tourPair && dans >= 8 && pos % 2 === 0 && pos >= 8)
+            voix(hz([nappe[2], nappe[1], nappe[0], nappe[1]][(pos - 8) / 2] + 12), t, T_DOUBLE * 1.6, { vol: 0.012, filtre: 2500, attaque: 0.01, sortie: 0.08, desaccord: [-6, 6] });
+        // Clairière : piano au loin, une note par temps sur deux
+        if (partie === 'clairiere' && pos % 8 === 0 && dans % 2 === 0) piano(hz(nappe[(pos / 8 + dans / 2) % 3] + 12), t, 0.035);
+
+        // « Braams » : début de la traque, de la chasse et toutes les 4 mesures de l'hymne
+        if (pos === 0 && (((partie === 'traque' || partie === 'chasse') && dans % 8 === 0) || (partie === 'hymne' && dans % 4 === 0))) {
+            for (const n of [38, 45, 50]) voix(hz(n + transpo), t, mesureDuree * 0.9, { vol: 0.04, filtre: 180, filtreFin: 1500, attaque: 0.06, sortie: 0.6, desaccord: [-14, -5, 5, 14] });
+            ton(44, t, 1.3, { vol: 0.3, f2: 26, ...o });
+            bruit(t, 1, { vol: 0.04, filtre: 3000, filtreFin: 200, ...o });
+        }
+        // Montée de caisse claire avant chaque nouvelle partie (pas avant la clairière : elle arrive d'un coup)
+        if (derniere && pos >= 8 && partie !== 'fin' && partie !== 'cors') {
+            const r = (pos - 8) / 8;
+            for (const d of [0, T_DOUBLE / 2]) bruit(t + d, 0.06, { vol: 0.03 + 0.07 * r, filtre: 2200, filtreFin: 1200, type: 'bandpass', ...o });
+        }
+    }
+
+    /* ---------- Quatrième musique du mode normal : « Dernier Rempart » ----------
+       La plus épique : sol mineur, 136 BPM, la grande progression des musiques
+       de bataille (sol m, mi♭, si♭, fa) et un refrain qu'on retient : le même
+       motif rythmé (ré-ré-si♭, do, ré… puis il s'envole), chanté par les cuivres,
+       le chœur et les cordes. On l'entend d'abord au loin (un cor seul), puis le
+       couplet, une montée qui s'arrête net… et le refrain. Un pont où le piano le
+       fredonne, une seconde montée, et le dernier refrain un ton plus haut, avec
+       tout le monde. Un tour sur deux, les violons doublent le refrain à l'octave.
+       84 mesures (≈ 2 min 28). */
+    const R_DOUBLE = 60 / 136 / 4;
+    const R_PARTIES = [
+        { nom: 'appel', mesures: 8, grille: ['Gm', 'Gm', 'Gm', 'Gm', 'Eb', 'Eb', 'D', 'D'] },
+        { nom: 'couplet', mesures: 16, grille: ['Gm', 'Gm', 'Eb', 'Eb', 'Gm', 'Gm', 'Cm', 'D'] },
+        { nom: 'montee', mesures: 8, grille: ['Cm', 'Cm', 'Eb', 'Eb', 'F', 'F', 'D', 'D'] },
+        { nom: 'refrain', mesures: 16, grille: ['Gm', 'Eb', 'Bb', 'F'] },
+        { nom: 'pont', mesures: 8, grille: ['Eb', 'Eb', 'Bb', 'Bb', 'F', 'F', 'D', 'D'] },
+        { nom: 'montee2', mesures: 8, grille: ['Cm', 'Cm', 'Eb', 'Eb', 'F', 'F', 'D', 'D'] },
+        { nom: 'refrain2', mesures: 16, grille: ['Gm', 'Eb', 'Bb', 'F'], transpo: 2 },
+        { nom: 'fin', mesures: 4, grille: ['Gm'] }
+    ];
+    const R_DEBUTS = [];
+    R_PARTIES.reduce((debut, p) => (R_DEBUTS.push(debut), debut + p.mesures), 0);
+    const R_ACCORDS = {
+        Gm: { basse: 31, nappe: [55, 58, 62] }, Eb: { basse: 27, nappe: [55, 58, 63] },
+        Bb: { basse: 34, nappe: [53, 58, 62] }, F: { basse: 29, nappe: [53, 57, 60] },
+        Cm: { basse: 36, nappe: [55, 60, 63] }, D: { basse: 38, nappe: [54, 57, 62] }
+    };
+    /* Le refrain, sur deux mesures : [départ en doubles croches, note, durée en doubles croches].
+       Les deux premiers temps ne changent jamais (ré, ré, si♭, do, ré : le crochet) ; la seconde
+       mesure s'envole (A), répond (B) ou retombe sur le sol pour boucler (FIN). */
+    const R_CROCHET = [[0, 74, 3], [3, 74, 3], [6, 70, 2], [8, 72, 4], [12, 74, 4]];
+    const R_REFRAIN = {
+        A: [...R_CROCHET, [16, 79, 6], [22, 77, 2], [24, 75, 4], [28, 74, 4]],
+        B: [...R_CROCHET, [16, 77, 6], [22, 75, 2], [24, 74, 4], [28, 72, 4]],
+        FIN: [...R_CROCHET, [16, 72, 4], [20, 70, 4], [24, 69, 4], [28, 67, 4]]
+    };
+    const R_ORDRE = ['A', 'B', 'A', 'FIN'];   // sur 8 mesures
+    const REMPART = { nom: 'rempart', double: R_DOUBLE, mesures: 84, volume: 0.15, reverb: 0.5, jouer: jouer_rempart, tour: 0 };
+
+    // La note du refrain qui commence à ce pas (mesure dans la partie, double croche), ou null
+    function note_refrain(dans, pos) {
+        const phrase = R_REFRAIN[R_ORDRE[Math.floor((dans % 8) / 2)]], pas = (dans % 2) * 16 + pos;
+        return phrase.find(e => e[0] === pas) || null;
+    }
+
+    function jouer_rempart(i, t) {
+        const o = { sortie: piste.bus, absolu: true };
+        if (i === 0) REMPART.tour++;
+        const tourPair = REMPART.tour % 2 === 0;
+        const mesure = Math.floor(i / 16), pos = i % 16, mesureDuree = R_DOUBLE * 16;
+        let k = R_DEBUTS.length - 1;
+        while (R_DEBUTS[k] > mesure) k--;
+        const P = R_PARTIES[k], partie = P.nom, dans = mesure - R_DEBUTS[k], derniere = dans === P.mesures - 1;
+        const transpo = P.transpo || 0;
+        const accord = R_ACCORDS[P.grille[dans % P.grille.length]];
+        const basse = accord.basse + transpo, nappe = accord.nappe.map(n => n + transpo);
+        const refrain = partie === 'refrain' || partie === 'refrain2', montee = partie === 'montee' || partie === 'montee2';
+
+        // La montée s'arrête net sur la seconde moitié de sa dernière mesure : rien, puis le refrain
+        if (montee && derniere && pos >= 8) return;
+
+        if (pos === 0 && dans === 0 && k > 0 && partie !== 'pont') bruit(t, 1.6, { vol: refrain ? 0.07 : 0.05, filtre: 6000, filtreFin: 3000, type: 'highpass', ...o });
+        if (refrain && pos === 0 && dans % 4 === 0 && dans > 0) bruit(t, 1.2, { vol: 0.045, filtre: 6500, filtreFin: 3000, type: 'highpass', ...o });
+
+        // Basse
+        if (partie === 'appel' || partie === 'pont' || partie === 'fin') {
+            if (pos === 0) {
+                voix(hz(basse), t, mesureDuree * 0.98, { vol: 0.07, filtre: 240, attaque: 0.3, sortie: 0.6, desaccord: [-6, 0, 6] });
+                voix(hz(basse + 12), t, mesureDuree * 0.98, { vol: 0.02, type: 'triangle', filtre: 500, attaque: 0.5, sortie: 0.6, desaccord: [0] });
+            }
+        } else if (partie === 'couplet') {
+            // En 3-3-2, avec l'octave sur les fins de groupe
+            if ([0, 3, 6, 8, 11, 14].includes(pos)) {
+                const haut = pos === 6 || pos === 14;
+                voix(hz(basse + (haut ? 12 : 0)), t, R_DOUBLE * 2.4, { vol: pos % 8 === 0 ? 0.075 : 0.058, filtre: pos % 8 === 0 ? 700 : 500, attaque: 0.006, sortie: 0.07, desaccord: [-7, 7] });
+            }
+        } else if (pos % 2 === 0) {
+            // Croches qui sautent d'octave (montées, refrains), et un sub tenu au refrain
+            voix(hz(basse + (pos % 4 === 2 ? 12 : 0)), t, R_DOUBLE * 1.6, { vol: pos % 8 === 0 ? 0.075 : 0.055, filtre: pos % 8 === 0 ? 750 : 500, attaque: 0.006, sortie: 0.06, desaccord: [-7, 7] });
+            if (refrain && pos === 0) voix(hz(basse - 12 < 24 ? basse : basse - 12), t, mesureDuree * 0.9, { vol: 0.035, filtre: 150, attaque: 0.04, sortie: 0.3, desaccord: [-4, 4] });
+        }
+
+        // Nappe de cordes ; chœur au pont et aux refrains
+        if (pos === 0) {
+            const vol = refrain ? 0.009 : partie === 'appel' || partie === 'pont' ? 0.013 : 0.01;
+            for (const n of nappe) voix(hz(n), t, mesureDuree * 0.98, { vol, filtre: refrain ? 1300 : 900, attaque: 0.25, sortie: 0.5, vibrato: 6 });
+            if (refrain || partie === 'pont' || partie === 'fin')
+                for (const n of nappe) voix(hz(n + 12), t, mesureDuree * 0.98, { vol: partie === 'pont' ? 0.01 : 0.008, type: 'triangle', filtre: 2000, attaque: 0.4, sortie: 0.6, desaccord: [-12, -4, 4, 12], vibrato: 10 });
+        }
+
+        // Batterie
+        if (partie === 'couplet' || refrain) {
+            const kicks = partie === 'refrain2' ? [0, 2, 3, 6, 8, 10, 11, 14] : refrain ? [0, 3, 8, 11, 14] : [0, 8, 10];
+            if (kicks.includes(pos)) { ton(68, t, 0.34, { vol: 0.31, f2: 38, ...o }); bruit(t, 0.03, { vol: 0.04, filtre: 900, ...o }); }
+            if (pos === 4 || pos === 12) {
+                bruit(t, 0.22, { vol: 0.14, filtre: 1850, filtreFin: 880, type: 'bandpass', ...o });
+                ton(180, t, 0.12, { type: 'triangle', vol: 0.085, f2: 135, ...o });
+            }
+            if (refrain || pos % 2 === 0) bruit(t, 0.035, { vol: pos % 4 === 2 ? 0.022 : 0.013, filtre: 7800, type: 'highpass', ...o });
+            if (refrain && pos === 0) taiko(t, 1, true);                                         // un grand coup à chaque mesure
+            if (partie === 'couplet' && (pos === 14 || pos === 15)) taiko(t, pos === 14 ? 0.45 : 0.35);
+            if (dans % 4 === 3 && pos >= 12) taiko(t, 0.6 + (pos - 12) * 0.1, pos === 15);
+        } else if (montee) {
+            // Grosse caisse à chaque temps, puis la caisse claire qui se resserre jusqu'à l'arrêt
+            if (pos % 4 === 0) { ton(68, t, 0.34, { vol: 0.28 + dans * 0.01, f2: 38, ...o }); taiko(t, 0.4 + dans * 0.05, pos === 0); }
+            const pas = dans < 4 ? 4 : dans < 6 ? 2 : 1;
+            if (pos % pas === 0 && (dans >= 2 || pos % 8 === 4))
+                bruit(t, 0.06, { vol: 0.04 + 0.012 * dans, filtre: 2200, filtreFin: 1200, type: 'bandpass', ...o });
+        } else if (partie === 'appel' && pos === 0 && dans % 2 === 0) taiko(t, 0.7, true);
+        else if (partie === 'pont' && (pos === 0 || pos === 3)) ton(pos ? 50 : 56, t, 0.5, { vol: pos ? 0.16 : 0.24, f2: 30, ...o });   // battement de cœur
+        else if (partie === 'fin' && pos === 0 && dans === 3) { ton(42, t, 2.2, { vol: 0.32, f2: 26, ...o }); bruit(t, 1.6, { vol: 0.04, filtre: 200, filtreFin: 60, ...o }); }
+
+        // Cordes en doubles croches : l'accord en arpège (fin du couplet, montées, refrains)
+        if ((partie === 'couplet' && dans >= 8) || montee || refrain) {
+            const n = [nappe[0], nappe[1], nappe[2], nappe[1]][pos % 4] + 12 + (refrain ? 12 : 0);
+            voix(hz(n), t, R_DOUBLE * 0.7, { vol: pos % 4 === 0 ? 0.018 : 0.012, filtre: 2200, attaque: 0.005, sortie: 0.05, desaccord: [-7, 7] });
+        }
+        // Couplet : contre-chant de cuivres graves (la fondamentale puis la tierce, deux mesures sur quatre)
+        if (partie === 'couplet' && pos === 0 && dans % 4 >= 2)
+            voix(hz(nappe[dans % 2 ? 1 : 0] - 12), t, mesureDuree * 0.95, { vol: 0.026, filtre: 700, filtreFin: 1200, attaque: 0.08, sortie: 0.3, desaccord: [-8, 0, 8] });
+
+        // Le refrain
+        const e = note_refrain(dans, pos);
+        if (e) {
+            const [, n0, longueur] = e, n = n0 + transpo, duree = R_DOUBLE * longueur * 0.95;
+            if (refrain) {
+                voix(hz(n), t, duree, { vol: 0.032, filtre: 1400, filtreFin: 2200, attaque: 0.03, sortie: 0.12, desaccord: [-7, 0, 7] });              // cuivres
+                voix(hz(n - 12), t, duree, { vol: 0.022, filtre: 800, attaque: 0.03, sortie: 0.12, desaccord: [-5, 5] });
+                voix(hz(n), t, duree, { vol: 0.018, type: 'triangle', filtre: 2200, attaque: 0.05, sortie: 0.2, desaccord: [-12, -4, 4, 12], vibrato: 10 });   // chœur
+                if (partie === 'refrain2' || tourPair) voix(hz(n + 12), t, duree, { vol: 0.014, filtre: 3200, attaque: 0.03, sortie: 0.15, desaccord: [-9, 0, 9], vibrato: 14 });   // violons à l'octave
+            } else if (partie === 'appel' && dans >= 4) {
+                // Au loin : un cor seul, doux
+                voix(hz(n - 12), t, duree, { vol: 0.026, filtre: 700, attaque: 0.06, sortie: 0.25, desaccord: [-5, 5], vibrato: 6 });
+            } else if (partie === 'pont' && dans < 4) piano(hz(n), t, 0.04);                      // le piano le fredonne
+        }
+
+        // « Braams » : début du couplet, toutes les 4 mesures des refrains, et le dernier accord
+        if (pos === 0 && ((partie === 'couplet' && dans % 8 === 0) || (refrain && dans % 4 === 0) || (partie === 'fin' && dans === 0))) {
+            for (const n of [43, 50, 55]) voix(hz(n + transpo), t, mesureDuree * 0.9, { vol: 0.042, filtre: 180, filtreFin: 1600, attaque: 0.06, sortie: 0.6, desaccord: [-14, -5, 5, 14] });
+            ton(44, t, 1.3, { vol: 0.3, f2: 26, ...o });
+            bruit(t, 1, { vol: 0.04, filtre: 3000, filtreFin: 200, ...o });
+        }
+        // Avant l'arrêt des montées : un souffle qui monte et du chœur qui grossit sur les deux dernières mesures
+        if (montee && dans === 6 && pos === 0) {
+            const duree = mesureDuree * 1.5;
+            bruit(t, duree, { vol: 0.05, filtre: 300, filtreFin: 6000, type: 'bandpass', ...o });
+            voix(hz(basse + 24), t, duree, { vol: 0.02, filtre: 200, filtreFin: 2600, attaque: duree * 0.85, sortie: 0.05, desaccord: [-20, -8, 8, 20] });
+        }
+        // Montée de caisse claire avant le couplet et le pont
+        if (derniere && pos >= 8 && (partie === 'appel' || partie === 'refrain')) {
+            const r = (pos - 8) / 8;
+            for (const d of [0, R_DOUBLE / 2]) bruit(t + d, 0.06, { vol: 0.03 + 0.07 * r, filtre: 2200, filtreFin: 1200, type: 'bandpass', ...o });
+        }
+    }
+
+    /* ---------- Cinquième musique du mode normal : « La Percée » ----------
+       Aussi épique que « Dernier Rempart », mais lancée à pleine vitesse : do
+       mineur, 172 BPM, un riff de violoncelles au galop, double grosse caisse,
+       cuivres qui frappent en 3-3-2. Son refrain (do m, la♭, fa m, sol : le sol
+       majeur qui tire vers le haut) a un crochet qui tourne sur lui-même.
+       Deux fois par tour, au cœur du refrain, l'envolée : quatre mesures où la
+       batterie passe en demi-tempo et où la mélodie tient ses notes, une mesure
+       chacune, en montant (mi♭, fa, la♭… si, tout en haut), relancées par une
+       gamme des violons. Sur la dernière, le temps s'étire (point d'orgue) ; puis
+       tout repart à pleine vitesse et le chœur se pose sur le do aigu.
+       Au pont, les violoncelles chantent le refrain deux fois plus lentement.
+       76 mesures (≈ 1 min 48). Un tour sur deux, les violons doublent le refrain. */
+    const P_BPM = 172, P_DOUBLE = 60 / P_BPM / 4;
+    const P_PARTIES = [
+        { nom: 'eclair', mesures: 4, grille: ['Cm'] },
+        { nom: 'charge', mesures: 16, grille: ['Cm', 'Cm', 'Ab', 'Ab', 'Bb', 'Bb', 'G', 'G'] },
+        { nom: 'refrain', mesures: 12, grille: ['Cm', 'Ab', 'Fm', 'G'], envolee: 8 },        // l'envolée : ses 4 dernières mesures
+        { nom: 'pont', mesures: 8, grille: ['Ab', 'Ab', 'Fm', 'Fm', 'Cm', 'Cm', 'G', 'G'] },
+        { nom: 'charge2', mesures: 8, grille: ['Cm', 'Cm', 'Ab', 'Ab', 'Bb', 'Bb', 'G', 'G'] },
+        { nom: 'refrain2', mesures: 20, grille: ['Cm', 'Ab', 'Fm', 'G'], envolee: 8 },       // refrain, envolée, refrain
+        { nom: 'fin', mesures: 4, grille: ['Cm'] }
+    ];
+    const P_DEBUTS = [];
+    P_PARTIES.reduce((debut, p) => (P_DEBUTS.push(debut), debut + p.mesures), 0);
+    const P_ACCORDS = {
+        Cm: { basse: 36, nappe: [55, 60, 63] }, Ab: { basse: 32, nappe: [56, 60, 63] },
+        Bb: { basse: 34, nappe: [53, 58, 62] }, G: { basse: 31, nappe: [55, 59, 62] },
+        Fm: { basse: 29, nappe: [53, 56, 60] }
+    };
+    // Le refrain, sur deux mesures : [départ en doubles croches, note, durée en doubles croches]
+    const P_REFRAIN = {
+        A: [[0, 79, 4], [4, 79, 2], [6, 80, 2], [8, 79, 4], [12, 75, 4], [16, 72, 6], [22, 75, 2], [24, 77, 4], [28, 75, 4]],   // sur do m, la♭
+        B: [[0, 77, 4], [4, 77, 2], [6, 79, 2], [8, 80, 4], [12, 77, 4], [16, 79, 6], [22, 74, 2], [24, 71, 4], [28, 74, 4]]    // sur fa m, sol
+    };
+    // Le riff des violoncelles, en doubles croches, au-dessus de la fondamentale (null = silence)
+    const P_RIFF = [0, null, 0, 0, 12, null, 0, 0, 3, null, 0, 0, 7, null, 5, 3];
+    // L'envolée : ses accords et ses notes tenues, une mesure chacun : mi♭, fa, la♭, si
+    const P_ENV_GRILLE = ['Ab', 'Bb', 'Fm', 'G'];
+    const P_ENV_NOTES = [75, 77, 80, 83];
+    const P_GAMME = [60, 62, 63, 65, 67, 68, 71, 72, 74, 75, 77, 79, 80, 83, 84];   // do mineur harmonique (le si qui monte vers le do)
+    const P_POSE = 84;   // le do aigu sur lequel tout se pose après l'envolée
+    const PERCEE = { nom: 'percee', double: P_DOUBLE, mesures: 76, volume: 0.13, reverb: 0.5, jouer: jouer_percee, duree: duree_percee, tour: 0 };
+
+    // La partie d'une mesure, et la mesure de l'envolée où on en est (0 à 3 ; -1 : pas d'envolée)
+    function partie_percee(mesure) {
+        let k = P_DEBUTS.length - 1;
+        while (P_DEBUTS[k] > mesure) k--;
+        const P = P_PARTIES[k], dans = mesure - P_DEBUTS[k];
+        const env = P.envolee !== undefined && dans >= P.envolee && dans < P.envolee + 4 ? dans - P.envolee : -1;
+        return { P, k, dans, env };
+    }
+    // Pleine vitesse, sauf la toute dernière mesure de l'envolée : le point d'orgue, où le temps s'étire
+    function duree_percee(i) {
+        if (partie_percee(Math.floor(i / 16)).env !== 3) return P_DOUBLE;
+        return 60 / (P_BPM - 100 * ((i % 16) / 15)) / 4;
+    }
+    // Durée réelle de n doubles croches à partir du pas i
+    function duree_percee_sur(i, n) {
+        let s = 0;
+        for (let j = 0; j < n; j++) s += duree_percee((i + j) % (PERCEE.mesures * 16));
+        return s;
+    }
+    // Une note tenue de l'envolée : cuivres, chœur et violons, qui enflent
+    function tenue_percee(n, t, d, haut) {
+        voix(hz(n), t, d, { vol: 0.034, filtre: 1200, filtreFin: 2600, attaque: d * 0.3, sortie: 0.2, desaccord: [-7, 0, 7] });
+        voix(hz(n - 12), t, d, { vol: 0.024, filtre: 800, filtreFin: 1400, attaque: d * 0.3, sortie: 0.2, desaccord: [-5, 5] });
+        voix(hz(n), t, d, { vol: 0.022, type: 'triangle', filtre: 2400, attaque: d * 0.2, sortie: 0.4, desaccord: [-12, -4, 4, 12], vibrato: 12 });
+        voix(hz(n + 12), t, d, { vol: haut ? 0.016 : 0.011, filtre: 3400, attaque: d * 0.4, sortie: 0.3, desaccord: [-9, 0, 9], vibrato: 16 });
+    }
+
+    function jouer_percee(i, t) {
+        const o = { sortie: piste.bus, absolu: true };
+        if (i === 0) PERCEE.tour++;
+        const tourPair = PERCEE.tour % 2 === 0;
+        const mesure = Math.floor(i / 16), pos = i % 16;
+        const { P, k, dans, env } = partie_percee(mesure);
+        const partie = P.nom, derniere = dans === P.mesures - 1, mesureDuree = duree_percee_sur(i - pos, 16);
+        const refrain = partie === 'refrain' || partie === 'refrain2', charge = partie === 'charge' || partie === 'charge2';
+        const second = partie === 'charge2' || partie === 'refrain2';
+        // Juste après l'envolée : on se pose (le refrain qui repart, ou le pont)
+        const pose = (partie === 'refrain2' && dans === P.envolee + 4) || (partie === 'pont' && dans === 0);
+        const accord = P_ACCORDS[env >= 0 ? P_ENV_GRILLE[env] : P.grille[dans % P.grille.length]];
+        const basse = accord.basse, nappe = accord.nappe;
+
+        if (pos === 0 && ((dans === 0 && k > 0) || pose)) bruit(t, 1.8, { vol: refrain || pose ? 0.075 : 0.05, filtre: 6000, filtreFin: 3000, type: 'highpass', ...o });
+
+        /* ----- L'envolée : demi-tempo, notes tenues qui montent, point d'orgue à la fin ----- */
+        if (env >= 0) {
+            const note = P_ENV_NOTES[env];
+            // La note tenue : la mesure (moins la gamme qui relance), la dernière jusqu'au bout du point d'orgue
+            if (pos === 0) {
+                const pas = env === 3 ? 16 : 12;
+                tenue_percee(note, t, duree_percee_sur(i, pas) * 0.98, partie === 'refrain2');
+                bruit(t, 2.2, { vol: 0.06, filtre: 7000, filtreFin: 3500, type: 'highpass', ...o });   // cymbale à chaque note
+            }
+            // La gamme des violons qui relance vers la note suivante (fin de la mesure)
+            if (env < 3 && pos >= 12) {
+                const cible = P_GAMME.indexOf(P_ENV_NOTES[env + 1]);
+                const n = P_GAMME[cible - 4 + (pos - 12)];
+                voix(hz(n), t, P_DOUBLE * 0.9, { vol: 0.02, filtre: 3000, attaque: 0.004, sortie: 0.05, desaccord: [-7, 7] });
+                voix(hz(n - 12), t, P_DOUBLE * 0.9, { vol: 0.014, filtre: 1800, attaque: 0.004, sortie: 0.05, desaccord: [-6, 6] });
+            }
+            // Basse tenue, et son octave qui bat les noires
+            if (pos === 0) voix(hz(basse), t, mesureDuree * 0.98, { vol: 0.07, filtre: 300, attaque: 0.05, sortie: 0.4, desaccord: [-6, 0, 6] });
+            if (pos % 4 === 0) voix(hz(basse + 12), t, P_DOUBLE * 3, { vol: 0.035, filtre: 600, attaque: 0.01, sortie: 0.1, desaccord: [-7, 7] });
+            // Nappe et chœur ; trémolo des cordes qui monte en intensité
+            if (pos === 0) {
+                for (const n of nappe) voix(hz(n), t, mesureDuree * 0.98, { vol: 0.011, filtre: 1300, attaque: 0.2, sortie: 0.4, vibrato: 6 });
+                for (const n of nappe) voix(hz(n + 12), t, mesureDuree * 0.98, { vol: 0.009, type: 'triangle', filtre: 2000, attaque: 0.3, sortie: 0.5, desaccord: [-12, -4, 4, 12], vibrato: 10 });
+            }
+            voix(hz(nappe[(pos >> 2) % 3] + 24), t, duree_pas(PERCEE, i) * 0.8, { vol: 0.006 + env * 0.0025, filtre: 3000, attaque: 0.004, sortie: 0.03, desaccord: [-6, 6] });
+            // Batterie en demi-tempo : grosse caisse sur le 1, caisse claire sur le 3, taiko géant
+            if (env < 3) {
+                if (pos === 0 || pos === 10) { ton(66, t, 0.45, { vol: pos ? 0.22 : 0.33, f2: 34, ...o }); bruit(t, 0.03, { vol: 0.04, filtre: 900, ...o }); }
+                if (pos === 0) taiko(t, 0.9, true);
+                if (pos === 8) { bruit(t, 0.35, { vol: 0.15, filtre: 1800, filtreFin: 700, type: 'bandpass', ...o }); ton(175, t, 0.15, { type: 'triangle', vol: 0.08, f2: 130, ...o }); }
+                if (pos % 4 === 0) bruit(t, 0.05, { vol: 0.015, filtre: 7500, type: 'highpass', ...o });
+                if (pos >= 12) taiko(t, 0.45 + (pos - 12) * 0.08, pos === 15);
+                // Les deux mesures avant le point d'orgue : la caisse claire se resserre
+                if (env >= 1 && pos % 2 === 0) bruit(t, 0.06, { vol: 0.03 + ((env - 1) * 16 + pos) * 0.002, filtre: 2200, filtreFin: 1200, type: 'bandpass', ...o });
+            } else {
+                // Le point d'orgue : un roulement de timbales qui enfle, et une cymbale qui monte
+                if (pos === 0) { ton(44, t, 1.5, { vol: 0.3, f2: 28, ...o }); bruit(t, mesureDuree, { vol: 0.045, filtre: 9000, filtreFin: 4000, type: 'highpass', ...o }); }
+                taiko(t, 0.35 + pos * 0.04, pos % 2 === 0);
+            }
+            return;
+        }
+
+        // On se pose : le do aigu tenu deux mesures par le chœur et les violons
+        if (pose && pos === 0) {
+            voix(hz(P_POSE), t, mesureDuree * 2, { vol: 0.018, type: 'triangle', filtre: 2600, attaque: 0.02, sortie: 1.2, desaccord: [-12, -4, 4, 12], vibrato: 12 });
+            voix(hz(P_POSE), t, mesureDuree * 2, { vol: 0.013, filtre: 3400, attaque: 0.02, sortie: 1.2, desaccord: [-9, 9], vibrato: 14 });
+        }
+
+        // Basse
+        if (partie === 'pont' || partie === 'fin' || (partie === 'eclair' && dans < 2)) {
+            if (pos === 0) voix(hz(basse), t, mesureDuree * 0.98, { vol: 0.07, filtre: 260, attaque: 0.1, sortie: 0.5, desaccord: [-6, 0, 6] });
+        } else if (pos % 2 === 0) {
+            voix(hz(basse + (pos % 4 === 2 ? 12 : 0)), t, P_DOUBLE * 1.7, { vol: pos % 8 === 0 ? 0.072 : 0.052, filtre: pos % 8 === 0 ? 760 : 520, attaque: 0.005, sortie: 0.05, desaccord: [-7, 7] });
+            if (refrain && pos === 0) voix(hz(basse - 12 < 24 ? basse : basse - 12), t, mesureDuree * 0.9, { vol: 0.035, filtre: 150, attaque: 0.03, sortie: 0.25, desaccord: [-4, 4] });
+        }
+        // Le riff des violoncelles : l'éclair (seul, puis avec tout le monde), la charge, plus discret au refrain
+        if (partie === 'eclair' || charge || refrain) {
+            const d = P_RIFF[pos];
+            if (d !== null) voix(hz(basse + 12 + d), t, P_DOUBLE * 0.85, { vol: refrain ? 0.022 : 0.034, filtre: partie === 'eclair' && dans < 2 ? 500 + dans * 400 + pos * 40 : 1200, attaque: 0.004, sortie: 0.05, desaccord: [-8, 8] });
+        }
+
+        // Nappe de cordes ; le chœur aux refrains, au pont et à la fin
+        if (pos === 0) {
+            for (const n of nappe) voix(hz(n), t, mesureDuree * 0.98, { vol: refrain ? 0.009 : 0.011, filtre: refrain ? 1300 : 950, attaque: 0.15, sortie: 0.4, vibrato: 6 });
+            if (refrain || partie === 'pont' || partie === 'fin')
+                for (const n of nappe) voix(hz(n + 12), t, mesureDuree * 0.98, { vol: partie === 'pont' ? 0.011 : 0.008, type: 'triangle', filtre: 2000, attaque: 0.3, sortie: 0.5, desaccord: [-12, -4, 4, 12], vibrato: 10 });
+        }
+
+        // Batterie
+        if (charge || refrain) {
+            const kicks = second ? [0, 2, 3, 6, 8, 10, 11, 14] : refrain ? [0, 3, 6, 8, 10, 14] : [0, 3, 8, 10];
+            if (kicks.includes(pos)) { ton(68, t, 0.3, { vol: 0.3, f2: 38, ...o }); bruit(t, 0.03, { vol: 0.04, filtre: 900, ...o }); }
+            if (pos === 4 || pos === 12) {
+                bruit(t, 0.2, { vol: 0.14, filtre: 1900, filtreFin: 900, type: 'bandpass', ...o });
+                ton(185, t, 0.11, { type: 'triangle', vol: 0.085, f2: 140, ...o });
+            }
+            bruit(t, 0.03, { vol: pos % 4 === 2 ? 0.02 : 0.011, filtre: 8000, type: 'highpass', ...o });   // charleston en doubles croches
+            if (refrain && pos === 0) taiko(t, 1, true);
+            if (dans % 4 === 3 && pos >= 12) taiko(t, 0.6 + (pos - 12) * 0.1, pos === 15);
+        } else if (partie === 'eclair') {
+            if (dans >= 2 && pos % 4 === 0) taiko(t, 0.5 + dans * 0.1, pos === 0);
+            if (derniere && pos >= 8) bruit(t, 0.06, { vol: 0.04 + (pos - 8) * 0.01, filtre: 2200, filtreFin: 1200, type: 'bandpass', ...o });
+        } else if (partie === 'pont') {
+            // Demi-tempo : on respire, mais le cœur bat vite
+            if (pos === 0) ton(68, t, 0.4, { vol: 0.28, f2: 38, ...o });
+            if (pos === 8) { bruit(t, 0.25, { vol: 0.12, filtre: 1800, filtreFin: 800, type: 'bandpass', ...o }); ton(180, t, 0.12, { type: 'triangle', vol: 0.07, f2: 135, ...o }); }
+            if (pos % 4 === 0) bruit(t, 0.04, { vol: 0.014, filtre: 7500, type: 'highpass', ...o });
+        } else if (partie === 'fin') {
+            // Trois coups (3-3-2), puis l'accord tenu et le grondement
+            if (dans === 0 && [0, 3, 6].includes(pos)) { taiko(t, 1, true); ton(60, t, 0.5, { vol: 0.3, f2: 32, ...o }); }
+            if (dans === 3 && pos === 0) { ton(42, t, 2.2, { vol: 0.32, f2: 26, ...o }); bruit(t, 1.6, { vol: 0.04, filtre: 200, filtreFin: 60, ...o }); }
+        }
+
+        // Cordes aiguës au galop (deux doubles croches + une croche) : au refrain
+        if (refrain && pos % 4 !== 1) {
+            const n = [nappe[0], nappe[2], nappe[1], nappe[2]][pos % 4] + 24;
+            voix(hz(n), t, P_DOUBLE * (pos % 4 === 2 ? 1.6 : 0.8), { vol: pos % 4 === 0 ? 0.016 : 0.011, filtre: 2600, attaque: 0.004, sortie: 0.05, desaccord: [-7, 7] });
+        }
+        // Cuivres qui frappent en 3-3-2 sur la seconde mesure de chaque accord de la charge
+        if (charge && dans % 2 === 1 && [0, 3, 6].includes(pos))
+            for (const n of nappe) voix(hz(n - 12), t, P_DOUBLE * 2, { vol: 0.02, filtre: 1100, filtreFin: 600, attaque: 0.004, sortie: 0.08, desaccord: [-8, 8] });
+        // Seconde charge : les cors tiennent des notes qui montent (ré, fa, sol, si), comme un avant-goût de l'envolée
+        if (partie === 'charge2' && dans >= 4 && pos === 0)
+            voix(hz([74, 77, 79, 83][dans - 4] - 12), t, mesureDuree * 0.95, { vol: 0.03, filtre: 900, filtreFin: 1500, attaque: 0.1, sortie: 0.3, desaccord: [-7, 0, 7] });
+
+        // Pont : les violoncelles chantent le refrain deux fois plus lentement (A puis B), le piano en écho
+        if (partie === 'pont' && pos % 2 === 0) {
+            const phrase = P_REFRAIN[dans < 4 ? 'A' : 'B'], s = ((dans % 4) * 16 + pos) / 2;
+            const e = phrase.find(x => x[0] === s);
+            if (e) {
+                voix(hz(e[1] - 12), t, P_DOUBLE * e[2] * 2 * 0.95, { vol: 0.036, filtre: 1100, attaque: 0.08, sortie: 0.3, desaccord: [-8, 0, 8], vibrato: 12 });
+                if (e[2] >= 4) piano(hz(e[1]), t + P_DOUBLE * 4, 0.025);
+            }
+        }
+
+        // Le refrain
+        if (refrain) {
+            const dansRefrain = dans - (dans >= (P.envolee ?? 99) ? 4 : 0);
+            const phrase = P_REFRAIN[(Math.floor(dansRefrain / 2) % 2) ? 'B' : 'A'];
+            const e = phrase.find(x => x[0] === (dansRefrain % 2) * 16 + pos);
+            if (e) {
+                const [, n, longueur] = e, duree = P_DOUBLE * longueur * 0.95;
+                const final = partie === 'refrain2' && dans >= P.envolee + 4;   // le dernier refrain : tout le monde
+                voix(hz(n), t, duree, { vol: 0.032, filtre: 1400, filtreFin: 2200, attaque: 0.02, sortie: 0.1, desaccord: [-7, 0, 7] });                  // cuivres
+                voix(hz(n - 12), t, duree, { vol: 0.022, filtre: 800, attaque: 0.02, sortie: 0.1, desaccord: [-5, 5] });
+                voix(hz(n), t, duree, { vol: 0.017, type: 'triangle', filtre: 2200, attaque: 0.04, sortie: 0.15, desaccord: [-12, -4, 4, 12], vibrato: 10 });   // chœur
+                if (final || tourPair) voix(hz(n + 12), t, duree, { vol: 0.013, filtre: 3200, attaque: 0.02, sortie: 0.12, desaccord: [-9, 0, 9], vibrato: 14 });   // violons à l'octave
+            }
+        }
+
+        // « Braams » : début de l'éclair, de la charge, toutes les 4 mesures des refrains, quand on se pose, et la fin
+        if (pos === 0 && ((dans === 0 && (partie === 'eclair' || charge || partie === 'fin')) || (refrain && dans % 4 === 0) || pose)) {
+            for (const n of [36, 43, 48]) voix(hz(n + basse % 12), t, mesureDuree * 0.9, { vol: 0.042, filtre: 180, filtreFin: 1600, attaque: 0.05, sortie: 0.6, desaccord: [-14, -5, 5, 14] });
+            ton(44, t, 1.3, { vol: 0.3, f2: 26, ...o });
+            bruit(t, 1, { vol: 0.04, filtre: 3000, filtreFin: 200, ...o });
+        }
+        // Montée de caisse claire avant chaque nouvelle partie (l'envolée mène elle-même au pont)
+        if (derniere && pos >= 8 && (charge || partie === 'pont' || partie === 'refrain2')) {
+            const r = (pos - 8) / 8;
+            for (const d of [0, P_DOUBLE / 2]) bruit(t + d, 0.06, { vol: 0.03 + 0.07 * r, filtre: 2200, filtreFin: 1200, type: 'bandpass', ...o });
+        }
+    }
+
+    // Musiques générées par ambiance ; le mode normal en a cinq, en playlist : tirées au hasard, jamais deux fois de suite la même
+    const COMPOSITIONS = { menu: [MENU], normal: [NORMAL, SIEGE, TRAQUE, REMPART, PERCEE], entrainement: [ENTRAINEMENT] };
     let dernierNormal = null;
     function choisir_compo(nom) {
         const liste = COMPOSITIONS[nom];
@@ -1026,8 +1769,16 @@ const Son = (() => {
        si on l'abat en plein air, la voix se coupe net. */
     const VOYELLES = { a: [800, 1250], i: [320, 2400], o: [500, 900], e: [450, 2000] };
     function chanter(duree) {
+        if (!actif) return { arreter() {} };
+        const b = boucle_fichier('chant', 1, false);
+        if (b) {
+            // (reprise après une pause : seulement la fin de l'air, ce qu'il en reste)
+            if (charges.chant.duration > duree) b.audio.currentTime = charges.chant.duration - duree;
+            const fin = setTimeout(() => arreter_boucle(b, 0.05), duree * 1000);
+            return { arreter() { clearTimeout(fin); arreter_boucle(b, 0.04); } };   // abattue en plein air : la voix se coupe net
+        }
         const c = contexte();
-        if (!c || !actif) return { arreter() {} };
+        if (!c) return { arreter() {} };
         const t0 = c.currentTime;
         const voix = c.createOscillator(); voix.type = 'sawtooth';
         const vib = c.createOscillator(); vib.frequency.value = 6.2;             // vibrato
@@ -1087,13 +1838,19 @@ const Son = (() => {
         vibrations: () => reglages.vibrations,
         volume: quoi => reglages[quoi],
         sortieMusique: () => (contexte(), sortieMusique),
-        effet: nom => { if (BRUITAGES[nom]) BRUITAGES[nom](); },
+        effet: nom => { if (!fichier(nom) && BRUITAGES[nom]) BRUITAGES[nom](); },   // le MP3, sinon le son synthétisé
+        fichier,   // seulement le MP3 (false s'il manque : à l'appelant de jouer autre chose)
+        FICHIERS,  // le nom du fichier de chaque bruitage (outils/sons/exporter.html)
         chanter,
         arreterMusique,
         setActif,
         suspendreMusique,
         reprendreMusique,
-        pisteActive: () => (piste ? piste.compo.nom : null),   // musique générée en cours (tests)
+        // La musique d'ambiance en cours (tests) : générée, ou son MP3
+        pisteActive: () => (piste ? piste.compo.nom : compoEnCours && mp3_de(compoEnCours) && !mp3_de(compoEnCours).paused ? compoEnCours.nom : null),
+        longueurMusique: longueur_musique,         // durée d'un tour d'une musique générée (outils/sons)
+        musiqueCaisse: jouer_musique_caisse,       // lootbox.js : la musique des caisses en MP3 (false si elle manque)
+        arreterMusiqueCaisse: arreter_musique_caisse,
         estActif: () => actif,
         contexte,   // contexte Web Audio partagé (aussi utilisé par les sons de lootbox)
         ton,

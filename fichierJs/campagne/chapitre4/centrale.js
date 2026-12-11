@@ -119,7 +119,7 @@ REGLES_MISSION.centrale = (() => {
             const e = jauge() * 1000 + route();
             if (e !== affiche) { affiche = e; M.hud(); }
             if (r === 'arrivee') { M.terminer(true); return true; }
-            if (r === 'panne') { Son.ton(240, 0, 1.2, { type: 'sawtooth', vol: 0.06, f2: 40 }); M.terminer(false, 'panne'); return true; }   // (le courant qui tombe)
+            if (r === 'panne') { if (!Son.fichier('panneCourant')) Son.ton(240, 0, 1.2, { type: 'sawtooth', vol: 0.06, f2: 40 }); M.terminer(false, 'panne'); return true; }   // (le courant qui tombe)
             dire_route();
             // La centrale est en vue : plus personne n'arrive de derrière elle
             return Centrale.x_centrale() < MONDE.largeur + 40;

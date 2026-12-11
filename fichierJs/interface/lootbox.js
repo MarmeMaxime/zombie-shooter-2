@@ -205,7 +205,8 @@ const Loot = (() => {
 })();
 
 /* =========================================================================
-   SONS DE LOOTBOX (synthétisés avec Web Audio : aucun fichier à charger)
+   SONS DE LOOTBOX : les MP3 de assets/son/bruitages/caisses/ et assets/son/musiques/ (audio.js),
+   sinon synthétisés (Web Audio)
    ========================================================================= */
 const SonLoot = (() => {
     // Même contexte audio et même générateur de notes que le reste du jeu (audio.js)
@@ -247,6 +248,7 @@ const SonLoot = (() => {
     let bus = null, minuterie = null;
 
     function couper(fondu = 0.3) {
+        Son.arreterMusiqueCaisse(fondu);
         clearInterval(minuterie);
         minuterie = null;
         if (bus && ac) {
@@ -270,6 +272,8 @@ const SonLoot = (() => {
     // Ambiance « boutique » : petite boucle C - Am - F - G, basse + arpège + clochette
     const ACCORDS = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
     function musique_boutique() {
+        couper(0.15);
+        if (Son.musiqueCaisse('boutique')) return;   // son MP3 (audio.js), sinon générée
         const sortie = nouveau_bus(1);
         if (!sortie) return;
         const croche = 0.27;
@@ -291,6 +295,8 @@ const SonLoot = (() => {
 
     // Suspense de l'ouverture : roulement qui accélère + basse qui monte, calé sur la roulette
     function musique_suspense(duree) {
+        couper(0.15);
+        if (Son.musiqueCaisse('suspense')) return;   // son MP3, enregistré pour 4,2 s (l'ouverture d'une caisse)
         const sortie = nouveau_bus(1);
         if (!sortie) return;
         const t0 = ac.currentTime;
@@ -307,9 +313,17 @@ const SonLoot = (() => {
         suspense: musique_suspense,
         couper,
         // Clic de la roulette, un peu plus aigu quand ça ralentit (suspense)
-        tick: (progression) => note(1400 + progression * 900 + Math.random() * 80, 0, 0.03, { vol: 0.05 }),
-        ouverture: () => { note(90, 0, 0.25, { type: 'sawtooth', vol: 0.1, f2: 45 }); note(400, 0.05, 0.15, { type: 'square', vol: 0.04, f2: 1200 }); },
-        revelation: rarete => (REVELATIONS[rarete] || REVELATIONS.commun)()
+        // (chacun : son MP3 s'il est là, sinon sa version synthétisée)
+        tick: (progression) => { if (!Son.fichier('tick', 1 + progression * 0.6)) note(1400 + progression * 900 + Math.random() * 80, 0, 0.03, { vol: 0.05 }); },
+        ouverture: () => {
+            if (Son.fichier('ouverture')) return;
+            note(90, 0, 0.25, { type: 'sawtooth', vol: 0.1, f2: 45 });
+            note(400, 0.05, 0.15, { type: 'square', vol: 0.04, f2: 1200 });
+        },
+        revelation: rarete => {
+            const r = REVELATIONS[rarete] ? rarete : 'commun';
+            if (!Son.fichier(r)) REVELATIONS[r]();
+        }
     };
 })();
 

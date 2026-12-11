@@ -92,11 +92,18 @@ const Nuit = (() => {
         b.classList.add('anime');
     }
 
+    // Un brouillon invisible : le voile de la nuit est préparé dès le début de la partie
+    // (son canvas, ses dégradés), pas au moment où la nuit tombe (sinon, un à-coup possible)
+    const brouillon = document.createElement('canvas').getContext('2d');
+
     function demarrer() {
         niveau = cible = 0;
         restant = 0;
         neons = null;
         prochaine = actif() && etat.variante === 'classique' ? entre(CONFIG.nuit.premiere) : 0;
+        if (actif()) nuit(brouillon, MONDE.largeur, MONDE.hauteur, [
+            { cone: true, x: 100, y: 200, longueur: 300, angle: 0.34, force: 1 }, { x: 100, y: 200, r: 70, force: 0.85 }
+        ], 0.5);
     }
 
     function tomber(annonce = true) {

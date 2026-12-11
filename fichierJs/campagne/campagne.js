@@ -497,7 +497,7 @@ const Campagne = (() => {
 
     const SONS_ACTION = {
         coup: () => Son.effet('impactTerre'),
-        sirene: () => sirene(),
+        sirene: () => { if (!Son.fichier('sirene')) sirene(); },
         tonnerre: () => Son.effet('tonnerre'),
         etincelle: () => Son.effet('foudreImpact'),
         pluie: () => { if (!scene.son) { scene.son = Son.pluie(); scene.son.force(1); } }
