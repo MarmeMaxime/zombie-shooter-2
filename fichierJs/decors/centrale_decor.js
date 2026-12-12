@@ -21,24 +21,14 @@ const CENTRALE = {
     tours: [{ x: 430, y: 104, r: 62 }, { x: 448, y: 300, r: 58 }]
 };
 
-// Un hasard à graine : toujours les mêmes tirages
-const hasard_centrale = graine => { let s = graine >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
-
 const decor_ligne = (() => {
-    const caches = new Map();
-
     function construire(W, H) {
-        const c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const g = c.getContext('2d');
-        const r = hasard_centrale(2611);
+        const { c, g, r, choix, ombre } = toile_decor(W, H, 2611);
         const rect = (x, y, l, h, couleur) => {
             g.fillStyle = couleur;
             // Ce qui dépasse à droite revient à gauche (et inversement) : l'image se répète sans raccord
             for (const d of [-W, 0, W]) g.fillRect(Math.round(x + d), Math.round(y), Math.max(1, Math.round(l)), Math.max(1, Math.round(h)));
         };
-        const choix = liste => liste[Math.floor(r() * liste.length)];
-        const ombre = (fn, a = 0.3) => { g.globalAlpha = a; fn(); g.globalAlpha = 1; };
         const { haut: RH, bas: RB, milieu: RM } = ROUTE_LIGNE;
 
         /* ---------- Le sable, de part et d'autre de la route ---------- */
@@ -113,14 +103,7 @@ const decor_ligne = (() => {
         return c;
     }
 
-    return (largeur = MONDE.largeur, hauteur = MONDE.hauteur) => {
-        const W = Math.round(largeur), cle = W + 'x' + hauteur;
-        if (!caches.has(cle)) {
-            if (caches.size > 3) caches.clear();
-            caches.set(cle, construire(W, hauteur));
-        }
-        return caches.get(cle);
-    };
+    return decor_en_cache(construire);
 })();
 
 const decor_centrale = (() => {
@@ -128,13 +111,8 @@ const decor_centrale = (() => {
 
     function construire(H) {
         const W = CENTRALE.largeur, G = CENTRALE.grillage, [P0, P1] = CENTRALE.portail;
-        const c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const g = c.getContext('2d');
-        const r = hasard_centrale(7711);
-        const rect = (x, y, l, h, couleur) => { g.fillStyle = couleur; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(l)), Math.max(1, Math.round(h))); };
+        const { c, g, r, rect, ombre } = toile_decor(W, H, 7711);
         const rond = (x, y, rx, ry, couleur) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = couleur; g.fill(); };
-        const ombre = (fn, a = 0.3) => { g.globalAlpha = a; fn(); g.globalAlpha = 1; };
         const { haut: RH, bas: RB } = ROUTE_LIGNE;
 
         /* ---------- Le sol : du béton derrière le grillage (la route arrive par la gauche) ---------- */

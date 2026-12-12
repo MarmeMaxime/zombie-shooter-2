@@ -68,7 +68,7 @@ const CONFIG = {
         speciaux: {
             tank: [2, 0.5, 6], joggeur: [3, 0.4, 5], emeute: [4, 0.35, 4], pondeuse: [5, 0.35, 4],
             infirmier: [6, 0.25, 3], magicalgirl: [3, 0.4, 5], boxeur: [7, 0.3, 4],
-            pourri: [2, 0.4, 5], promeneur: [4, 0.3, 3], chanteuse: [6, 0.25, 2]
+            pourri: [2, 0.4, 5], promeneur: [4, 0.3, 3], chanteuse: [6, 0.25, 2], mineur: [5, 0.3, 3], emeutier: [4, 0.35, 4]
         },
         intervalle: { depart: 1.6, min: 0.55, parVague: 0.07 },   // secondes entre deux monstres
         boutique: {
@@ -78,14 +78,10 @@ const CONFIG = {
         }
     },
 
-    /* Déblocage des personnages, dans cet ordre : chacun se débloque en
-       terminant « missions » missions avec le précédent (missions.js).
-       Un perso absent de la liste est disponible d'emblée. */
-    deblocage: {
-        ordre: ['soldat', 'brute', 'grenadier', 'lassie'],
-        missions: 3,               // défis à réussir avec le perso précédent
-        chapitre: { brute: 2, grenadier: 3, lassie: 4 }   // ou : son chapitre de la campagne est ouvert (le précédent est terminé)
-    },
+    /* Déblocage des personnages : le premier est disponible d'emblée (c'est lui qui commence la
+       campagne) ; les autres ne se débloquent que par la campagne, quand on arrive à la première
+       mission qui se joue avec eux (missions.js : Deblocage). */
+    deblocage: { ordre: ['soldat', 'brute', 'grenadier', 'lassie'] },
 
     personnages: {
         soldat: {
@@ -93,7 +89,7 @@ const CONFIG = {
             sprites: 'soldat',
             arme: 'fusil',
             pouvoir: 'rafale',
-            vitesse: 1.25,      // plus rapide que les autres : compense son arme à une seule cible
+            vitesse: 1.3,       // plus rapide que les autres : compense son arme à une seule cible
             description: 'Le plus rapide. Balle à longue portée, une seule cible : il faut bien viser.'
         },
         brute: {
@@ -123,7 +119,7 @@ const CONFIG = {
     },
 
     armes: {
-        fusil: { nom: 'Fusil', delai: 0.5, vitesse: 1200, degats: 1 },
+        fusil: { nom: 'Fusil', delai: 0.47, vitesse: 1200, degats: 1 },
         // Équilibrées par simulation : les 3 armes tiennent indéfiniment dans les 2 modes
         pompe: { nom: 'Fusil à pompe', delai: 0.7, vitesse: 900, degats: 1, plombs: 5, ecartDegres: 10, portee: 460 },
         grenade: { nom: 'Lance-grenades', delai: 0.7, vitesse: 750, degats: 2, rayon: 95, portee: 650 },
@@ -301,6 +297,43 @@ const CONFIG = {
         dureeImage: 0.12           // 8 images (assets/monstres/rampant/)
     },
 
+    // L'Émeutier (normal et hardcore) : en tombant, il lâche des cartouches qui crachent une fumée
+    // épaisse : elle cache les zombies derrière, sans les protéger (emeutier.js)
+    emeutier: {
+        taille: 64,
+        points: 25,
+        pv: 2,
+        vitesseMin: { normal: 100, hardcore: 140 },
+        vitesseAleatoire: 30,
+        dureeImage: 0.24,          // 6 images par pas (assets/monstres/emeutier/, tirées du Zombie)
+        intervalle: { normal: 20, hardcore: 22 },
+        premiereApparition: { normal: 80, hardcore: 100 },
+        fumigenes: { normal: 2, hardcore: 3 },   // cartouches lâchées en tombant
+        duree: 8,                  // secondes pendant lesquelles chaque cartouche fume
+        cadence: 0.06,             // une bouffée toutes les 0,06 s
+        rayon: 40,                 // taille d'une bouffée gonflée (rayon, px du monde)
+        vieBouffee: 3.6,           // secondes avant qu'une bouffée se dissipe
+        opacite: 0.95
+    },
+
+    // Le Mineur (normal et hardcore) : il creuse sous le sol, hors d'atteinte, et ressort à une distance
+    // au hasard dans la moitié de l'écran d'où arrivent les zombies (sortie : fractions de la largeur,
+    // depuis le bord côté camp), puis avance lentement (mineur.js)
+    mineur: {
+        taille: 64,
+        points: 30,
+        pv: 2,
+        vitesseMin: { normal: 30, hardcore: 36 },   // une fois sorti : tranquille
+        vitesseAleatoire: 6,
+        vitesseSousTerre: { normal: 120, hardcore: 140 },
+        sortie: [0.5, 0.92],
+        dureeSortie: 1.1,          // secondes pour sortir de terre, 6 images (il est déjà touchable)
+        son: 1.6,                  // un coup de pelle sous terre toutes les 1,6 s
+        dureeImage: 0.3,           // 6 images par pas (assets/monstres/mineur/, tirées du Zombie)
+        intervalle: { normal: 24, hardcore: 26 },
+        premiereApparition: { normal: 100, hardcore: 130 }
+    },
+
     // Le Promeneur (normal et hardcore) et son chien en laisse, qui zigzague devant lui.
     // Maître tué d'abord : le chien est lâché, plus rapide, et zigzague sur tout l'écran (promeneur.js).
     promeneur: {
@@ -407,6 +440,39 @@ const CONFIG = {
         dureeCreuse: { normal: 5.5, hardcore: 4.5 },
         colere: 75,                // au bout de 75 s, il avance sur le joueur
         vitesseColere: 26
+    },
+
+    // Boss « Le Candidat » (candidat.js). Dans sa mission (chapitre 4, « Second tour »), ses PV sont ceux de la mission
+    candidat: {
+        invoque: true,
+        nom: 'LE CANDIDAT',
+        taille: 128,
+        points: 700,
+        pvBase: 26,
+        pvParBoss: 4,
+        pvMax: 42,
+        vitesseMin: 34,
+        vitesseAleatoire: 0,
+        dureeImage: 0.16,          // 8 images par pas (assets/monstres/candidat/)
+        xArret: 0.55,              // à portée du fusil à pompe, comme le Fossoyeur
+        xArretGala: 0.62,          // dans sa mission : plus au fond, derrière les boîtiers
+        suivi: { normal: 34, hardcore: 44 },   // vitesse à laquelle il suit la ligne du joueur
+        repos: { normal: 5.2, hardcore: 4.2 }, // entre deux grands numéros (promesse, bain de foule, panne)
+        bouchon: { delai: { normal: 2.6, hardcore: 2 }, annonce: { normal: 0.95, hardcore: 0.8 }, vitesse: { normal: 330, hardcore: 380 } },
+        // couper : les dégâts à lui faire pendant qu'il parle ; acclame : la durée des applaudissements, elan : la vitesse qu'ils donnent
+        promesse: { duree: 3, couper: { normal: 2, hardcore: 3 }, sansVoix: 2.6, acclame: 4, elan: 1.5, invites: { normal: 1, hardcore: 2 } },
+        foule: { fumigenes: 3, entree: 0.9, absence: 1.5, emeutiers: { normal: 1, hardcore: 2 } },
+        panne: { geste: 1.1 },
+        // Hors de sa mission, la salle serait vide (pas d'apparitions pendant un boss) : il amène son public.
+        // delai : entre deux arrivées ; groupe : combien à la fois ; max : au-delà, ils attendent dehors ;
+        // promesse, foule : ceux qui viennent en plus quand il finit sa promesse, ou ressort de sa fumée
+        public: {
+            delai: { normal: 3.4, hardcore: 3.4 }, groupe: { normal: 2, hardcore: 2 }, max: { normal: 9, hardcore: 10 },
+            promesse: { normal: 3, hardcore: 3 }, foule: { normal: 1, hardcore: 1 },
+            especes: ['normal', 'normal', 'normal', 'normal', 'pourri', 'joggeur', 'tank', 'emeutier']
+        },
+        colere: 90,                // au bout de 90 s, il descend vers le joueur
+        vitesseColere: 22
     },
 
     // Boss « Le Mastodonte » : arrive toutes les 3 minutes, plus résistant à chaque fois.

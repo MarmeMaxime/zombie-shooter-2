@@ -8,8 +8,8 @@ MISSIONS_CAMPAGNE.push({
     // De nuit : moins de zombies à la fois, mais autant à abattre, et on ne les voit pas venir
     objectif: { normal: 60, hardcore: 80 },
     apparition: {
-        normal: { depart: 1.6, min: 1.0, acceleration: 0.008, groupe: 0.1, max: 4 },
-        hardcore: { depart: 1.5, min: 0.9, acceleration: 0.008, groupe: 0.12, max: 5 }
+        normal: { depart: 1.52, min: 0.95, acceleration: 0.008, groupe: 0.1, max: 4 },
+        hardcore: { depart: 1.45, min: 0.87, acceleration: 0.008, groupe: 0.12, max: 5 }
     },
     debrief: {
         normal: 'Plus un bruit. Bien joué, Soldat. Maintenant, si tu permets, j\'ai un oreiller qui m\'attend.',

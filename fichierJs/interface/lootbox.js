@@ -177,8 +177,37 @@ const Loot = (() => {
         const skin = LOOT.skins[L().equipes[perso]];
         if (skin && skin.aura) return `drop-shadow(0 0 ${(3 + 2 * Math.sin(t * 4)).toFixed(1)}px ${skin.aura})`;
         if (!skin || skin.perso) return '';
-        if (skin.anime) return `hue-rotate(${Math.round((t * 120) % 360)}deg) saturate(1.8)`;
+        if (skin.anime) return `hue-rotate(${Math.round((t * 120) % 360 / 6) * 6}deg) saturate(1.8)`;   // (par pas de 6° : 60 images en cache)
         return skin.filtre || '';
+    }
+
+    /* Le sprite d'un perso avec sa tenue, en (x, y), taille l × h (par défaut sa taille réelle).
+       Le filtre n'est jamais appliqué en dessinant (trop cher) : le sprite filtré est préparé une
+       fois (images.js : image_filtree), puis recopié.
+       Une aura (un halo qui pulse) est préparée avec une marge autour du sprite ; son flou garde la
+       même taille à l'écran qu'avant (le flou d'un filtre ne grandit pas avec l'agrandissement du
+       dessin : on le divise par l'échelle pour le préparer en pixels du sprite). */
+    const MARGE_AURA = 10;
+    function dessiner(ctx, perso, img, x, y, l = null, h = null, t = 0) {
+        const w = img.naturalWidth || img.width || 64, hh = img.naturalHeight || img.height || 64;
+        l = l ?? w; h = h ?? hh;
+        const skin = LOOT.skins[L().equipes[perso]];
+        if (skin && skin.aura) {
+            const m = ctx.getTransform(), echelle = Math.hypot(m.a, m.b) * (l / w) || 1;
+            const flou = Math.max(0.25, Math.round((3 + 2 * Math.sin(t * 4)) / echelle * 4) / 4);   // (au quart de pixel : peu de toiles)
+            const toile = image_filtree(img, `drop-shadow(0 0 ${flou}px ${skin.aura})`, MARGE_AURA);
+            const m2 = toile === img ? 0 : MARGE_AURA, kx = l / w, ky = h / hh;
+            ctx.drawImage(toile, x - m2 * kx, y - m2 * ky, toile.width * kx, toile.height * ky);
+            return;
+        }
+        ctx.drawImage(image_filtree(img, filtre(perso, t)), x, y, l, h);
+    }
+    // Seulement le halo de l'aura, derrière un sprite dessiné en morceaux (le joueur en partie) ; false sans aura
+    function dessiner_aura(ctx, perso, img, x, y, l, h, t = 0) {
+        const skin = LOOT.skins[L().equipes[perso]];
+        if (!skin || !skin.aura) return false;
+        dessiner(ctx, perso, img, x, y, l, h, t);
+        return true;
     }
 
     // Sprites d'une tenue dédiée (chargés à la première demande), sinon ceux du perso
@@ -192,7 +221,7 @@ const Loot = (() => {
     const sprites = perso => sprites_skin(perso, connu(L().equipes[perso]) ? L().equipes[perso] : null);
 
     return {
-        ouvrir, gagner, equiper, filtre, tirer_objet, rarete, sprites, sprites_skin, poids_effectifs,
+        ouvrir, gagner, equiper, filtre, dessiner, dessiner_aura, tirer_objet, rarete, sprites, sprites_skin, poids_effectifs,
         solde: () => L().cranes,
         equipe: perso => (connu(L().equipes[perso]) ? L().equipes[perso] : null),
         // La définition du skin équipé (pour ses effets : aura, paillettes, étoiles), ou null

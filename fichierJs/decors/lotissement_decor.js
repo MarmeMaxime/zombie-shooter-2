@@ -17,22 +17,9 @@ const LOTISSEMENT = {
 };
 
 const decor_lotissement = (() => {
-    const caches = new Map();
-
-    function hasard(graine) {
-        let s = graine >>> 0;
-        return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-    }
-
     function construire(W, H) {
-        const c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const g = c.getContext('2d');
-        const r = hasard(2207);
-        const rect = (x, y, l, h, couleur) => { g.fillStyle = couleur; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(l)), Math.max(1, Math.round(h))); };
-        const choix = liste => liste[Math.floor(r() * liste.length)];
+        const { c, g, r, rect, choix, rond } = toile_decor(W, H, 2207);
         const ombre = (fn, a = 0.28) => { g.globalAlpha = a; fn(); g.globalAlpha = 1; };
-        const rond = (x, y, rx, ry, couleur) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = couleur; g.fill(); };
         const [JH0, JH1] = LOTISSEMENT.jardinsHaut, [R0, R1] = LOTISSEMENT.rue, [JB0] = LOTISSEMENT.jardinsBas;
 
         /* ---------- Pelouses ---------- */
@@ -126,12 +113,5 @@ const decor_lotissement = (() => {
         return c;
     }
 
-    return (largeur = MONDE.largeur, hauteur = MONDE.hauteur) => {
-        const W = Math.round(largeur), cle = W + 'x' + hauteur;
-        if (!caches.has(cle)) {
-            if (caches.size > 3) caches.clear();
-            caches.set(cle, construire(W, hauteur));
-        }
-        return caches.get(cle);
-    };
+    return decor_en_cache(construire);
 })();

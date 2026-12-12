@@ -14,8 +14,8 @@ MISSIONS_CAMPAGNE.push({
         degats: 5, degatsTank: 12                    // par seconde et par zombie agrippé
     },
     apparition: {
-        normal: { depart: 1.5, min: 1.0, acceleration: 0.006, groupe: 0.1, tank: 0.18, versCamion: 0.3 },
-        hardcore: { depart: 1.45, min: 0.92, acceleration: 0.006, groupe: 0.11, tank: 0.21, versCamion: 0.37 }
+        normal: { depart: 1.43, min: 0.95, acceleration: 0.006, groupe: 0.1, tank: 0.18, versCamion: 0.3 },
+        hardcore: { depart: 1.38, min: 0.87, acceleration: 0.006, groupe: 0.11, tank: 0.21, versCamion: 0.37 }
     },
     debrief: {
         normal: 'Le camion est là. Les échantillons aussi. Et mon café. Tu viens de gagner mon respect. Un peu. Ne t\'habitue pas.',

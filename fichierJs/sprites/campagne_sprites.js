@@ -26,7 +26,7 @@ const PORTE_LABO = {
 const SPRITES_RADIO = paire('radio', 'portrait-eteinte', 'portrait-allumee');
 const SPRITES_CHERCHEUR = paire('chercheur', 'repos', 'parle');
 // Mira assise : une série par tenue dédiée (générée depuis son sprite debout, outils/sprites/mira_assise_sprite.js)
-const MIRA_BOMBE = { x: 31, y: 33, echelle: 0.7 };
+const MIRA_BOMBE = { x: 27, y: 34, echelle: 0.7 };   // (comme MIRA_ASSISE.BOMBE, outils/sprites/mira_assise_sprite.js)
 const sprites_mira_assise = (() => {
     const cache = {};
     return () => {

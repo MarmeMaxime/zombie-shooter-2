@@ -53,11 +53,9 @@
         c.fillStyle = 'rgba(26, 24, 20, 0.3)';
         c.fillRect(mx + 18, y + 60, 30, 4);
         c.save();
-        const filtre = Loot.filtre('grenadier', t);
-        if (filtre) c.filter = filtre;
         c.translate(versOuest ? mx + 64 : mx, 0);
         if (versOuest) c.scale(-1, 1);
-        c.drawImage(img, 0, y - (parleM ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0), 64, 64);
+        Loot.dessiner(c, 'grenadier', img, 0, y - (parleM ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0), 64, 64, t);
         c.restore();
         // La radio à la main : son voyant clignote quand le Sergent parle
         if (arrivee >= 1) {
@@ -133,20 +131,13 @@
         const parleM = parle('mira');
         const saut = parleM ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0;
         const assise = sprites_mira_assise();
-        c.save();
-        const filtre = Loot.filtre('grenadier', t);
-        if (filtre) c.filter = filtre;
-        c.drawImage(assise.corps, mx, my - saut);
-        c.restore();
+        Loot.dessiner(c, 'grenadier', assise.corps, mx, my - saut, null, null, t);
         c.save();
         c.translate(mx + MIRA_BOMBE.x, my + MIRA_BOMBE.y - saut);
         c.scale(MIRA_BOMBE.echelle, MIRA_BOMBE.echelle);
         dessiner_bombe(c, 0, 0, t, false);
         c.restore();
-        c.save();
-        if (filtre) c.filter = filtre;
-        c.drawImage(assise.bras[!parleM && Math.floor(t * 6) % 2 ? 1 : 0], mx, my - saut);   // le chiffon tourne
-        c.restore();
+        Loot.dessiner(c, 'grenadier', assise.bras[!parleM && Math.floor(t * 6) % 2 ? 1 : 0], mx, my - saut, null, null, t);   // le chiffon tourne
         // Un petit cœur qui s'envole de Ginette quand Mira lui parle
         if (ligne && ligne.qui === 'mira' && scene.ligne === 2) {
             const x = mx + MIRA_BOMBE.x + 4, y = my + 18 - ((t * 16) % 16);

@@ -63,14 +63,13 @@ function rafraichir_cartes_persos() {
         img.src = Loot.sprites(carte.dataset.perso).arret.src;
         img.classList.toggle('arcenciel', Boolean(skin && skin.anime));
         img.style.filter = skin && skin.filtre ? skin.filtre : '';
-        // Perso verrouillé : carte grisée et ce qu'il reste à faire pour le débloquer
+        // Perso verrouillé : carte grisée, et la mission de la campagne qui le débloque
         const id = carte.dataset.perso, verrouille = !Deblocage.est_debloque(id);
         carte.classList.toggle('verrouille', verrouille);
         carte.disabled = verrouille;
         const c = Deblocage.condition(id);
         carte.querySelector('.verrou').textContent = !verrouille || !c ? ''
-            : c.chapitre ? T('🔒 Terminer le chapitre {c} de la campagne, ou réussir {n} défis avec {perso} ({f}/{n})', { c: c.chapitre - 1, n: c.requis, perso: CONFIG.personnages[c.precedent].nom, f: c.faites })
-            : T('🔒 Réussir {n} défis avec {perso} ({f}/{n})', { n: c.requis, perso: CONFIG.personnages[c.precedent].nom, f: c.faites });
+            : T('🔒 Campagne : réussir « {titre} » (chapitre {c}, mission {n})', { titre: T(c.titre), c: c.chapitre, n: c.numero });
     }
 }
 rafraichir_cartes_persos();

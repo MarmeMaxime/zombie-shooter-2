@@ -38,7 +38,10 @@ const LIEUX_SCENE = {};
      chaque espèce (« tank », « joggeur », « infirmier », « pondeuse », « emeute », « pourri »),
      « panique » : ils courent plus vite.
    - nuit (+ neons) : dans le noir, à la lampe ; miroir : à l'ouest, l'écran inversé ;
-     decor : 'ville', 'metro', 'arene', 'pont', 'lotissement', 'bouchon' ou 'casse' (sinon le désert).
+     decor : 'ville', 'metro', 'arene', 'pont', 'lotissement', 'bouchon', 'casse', 'mine', 'prefecture', 'entrepot' ou 'gala' (sinon le désert).
+   - monteCharge : tenir jusqu'à ce que le monte-charge soit rechargé, collé à la réserve (monte_charge.js).
+   - disjoncteurs : réarmer les armoires du poste électrique, étape par étape, la nuit (disjoncteurs.js).
+   - tapis : récupérer les caisses marquées qui arrivent par les tapis roulants de l'entrepôt (tapis.js).
    - orage : l'averse et les éclaircies se relaient (orage.js), les explosions rapetissent sous la pluie.
    - murets : les murets de pierre du lotissement (murets.js), qui arrêtent les explosions.
    - voitures : les voitures abandonnées de la nationale (voitures.js), dont l'alarme attire les monstres.
@@ -46,10 +49,13 @@ const LIEUX_SCENE = {};
      debrief / echec : à la fin (debriefQui : qui parle, sinon le Sergent),
      echecBouton, texteFin : le texte de l'écran de fin (hors du camp ; texteFin.panne : un échec
      d'une autre sorte, que la règle annonce avec M.terminer(false, 'panne')).
+   - sortie : les répliques de la scène de fin, dans le décor de l'intro (ou decorOutro) ;
+     retour : celles du retour au camp, joué ensuite (sa scène : SCENES_CAMPAGNE[id + 'retour']).
    - brutus, tirAmi : l'arrivée de Brutus et la fin secrète (« La Débandade »). */
 /* Intros des missions : le décor de la scène et les répliques.
    qui : un orateur de tutoriel.js (ORATEURS) ; action : un effet dans la scène (coup, sirene, tonnerre,
-   pluie, lassie, etincelle : la scène note quand il a eu lieu dans scene[action]).
+   pluie, lassie, etincelle, boum, fissure, chute, branche, regard, reveil, lumieres, ramasse, ondes, mur, registre, appel : la scène note quand il a eu lieu dans scene[action]).
+   Au camp : sergent, soldat, brutus, mira, lassie (depuis : elle arrive à pied), chercheur, jeep, nuit, lanterne…
    lieu : une scène loin du camp (LIEUX_SCENE), decorOutro : le décor de la sortie. */
 /* Épilogues : joués après le débriefing de la dernière mission d'un chapitre,
    la première fois qu'on le termine. Ils annoncent la suite sans rien en dire. */

@@ -64,6 +64,17 @@ const SUCCES = [
     { id: 'inarretable', nom: 'Inarrêtable', desc: 'Survivre 15 minutes', titre: 'Inarrêtable', recompense: 300, objectif: 900, unite: 's', valeur: () => meilleur(SV().stats.meilleurTemps) },
     { id: 'rentier', nom: 'Rentier', desc: 'Avoir 5 000 crânes en poche', titre: 'Rentier', recompense: 0, objectif: 5000, valeur: () => SV().loot.cranes },
     { id: 'pouvoir_100', nom: 'Au-delà de 9000', desc: 'Utiliser 100 pouvoirs spéciaux', titre: 'Surhumain', recompense: 300, objectif: 100, valeur: () => SV().stats.pouvoirs || 0 },
+    // 1.5 : les derniers monstres et les derniers boss
+    { id: 'second_service', nom: 'Second service', desc: 'Tuer 30 Rampants', titre: 'Chasseur au ras du sol', recompense: 120, objectif: 30, valeur: () => SV().stats.tues.rampant || 0 },
+    { id: 'laisse', nom: 'Tenus en laisse', desc: 'Tuer 25 Chiens', titre: 'Dresseur raté', recompense: 120, objectif: 25, valeur: () => SV().stats.tues.chien || 0 },
+    { id: 'fausse_note', nom: 'Fausse note', desc: 'Tuer 15 Divas (hardcore)', titre: 'Critique musical', recompense: 200, objectif: 15, valeur: () => SV().stats.tues.chanteuse || 0 },
+    { id: 'fond_mine', nom: 'Le fond de la mine', desc: 'Tuer 30 Mineurs', titre: 'Contremaître', recompense: 150, objectif: 30, valeur: () => SV().stats.tues.mineur || 0 },
+    { id: 'gaz', nom: 'Gaz à tous les étages', desc: 'Tuer 30 Émeutiers', titre: 'Poumons d\'acier', recompense: 150, objectif: 30, valeur: () => SV().stats.tues.emeutier || 0 },
+    { id: 'controle_technique', nom: 'Contrôle technique', desc: 'Vaincre le Ferrailleur', titre: 'Garagiste', recompense: 250, objectif: 1, valeur: () => SV().stats.tues.ferrailleur || 0 },
+    { id: 'resultat', nom: 'Résultat définitif', desc: 'Vaincre le Candidat', titre: 'Abstentionniste', recompense: 300, objectif: 1, valeur: () => SV().stats.tues.candidat || 0 },
+    { id: 'micro', nom: 'Ingénieur du son', desc: 'Couper 10 promesses du Candidat', titre: 'Ingénieur du son', recompense: 200, objectif: 10, valeur: () => SV().stats.promessesCoupees || 0 },
+    { id: 'grand_chelem', nom: 'Grand chelem', desc: 'Vaincre les quatre boss', titre: 'Grand chelem', recompense: 500, objectif: 4,
+        valeur: () => ['boss', 'fossoyeur', 'ferrailleur', 'candidat'].filter(t => SV().stats.tues[t] > 0).length },
     // Campagne (leurs objectifs, le nombre de missions du chapitre, sont fixés dans campagne.js)
     { id: 'campagne_c1', nom: 'La Recrue', desc: 'Terminer le chapitre 1 de la campagne', titre: 'Recrue confirmée', recompense: 300, objectif: 5,
         valeur: () => campagne_reussies(1, ['normal', 'hardcore']) },
@@ -82,6 +93,22 @@ const SUCCES = [
         valeur: () => (SV().campagne.exploits || {}).esquivesParfaites || 0 },
     { id: 'terminus_sans_soin', nom: 'Hôpital fermé', desc: 'Réussir « Terminus » sans qu\'un Infirmier ne soigne personne', titre: 'Chef de service', recompense: 250, objectif: 1,
         valeur: () => ((SV().campagne.exploits || {}).terminusSansSoin ? 1 : 0) },
+    // Chapitre 3 : l'histoire de Mira
+    { id: 'campagne_c3', nom: 'L\'Artificière', desc: 'Terminer le chapitre 3 de la campagne', titre: 'Démineur', recompense: 500, objectif: 5,
+        valeur: () => campagne_reussies(3, ['normal', 'hardcore']) },
+    { id: 'campagne_c3_hc', nom: 'Très calme', desc: 'Terminer le chapitre 3 de la campagne en hardcore', titre: 'Pas un caillou de plus', recompense: 800, objectif: 5,
+        valeur: () => campagne_reussies(3, ['hardcore']) },
+    { id: 'entre_les_gouttes', nom: 'Entre les gouttes', desc: 'Réussir « Averse » sans perdre une vie', titre: 'Imperméable', recompense: 250, objectif: 1,
+        valeur: () => (SV().campagne.parfaites && SV().campagne.parfaites.c3m2 ? 1 : 0) },
+    // Chapitre 4 : l'histoire de Lassie
+    { id: 'campagne_c4', nom: 'La Survoltée', desc: 'Terminer le chapitre 4 de la campagne', titre: 'Électricien', recompense: 600, objectif: 5,
+        valeur: () => campagne_reussies(4, ['normal', 'hardcore']) },
+    { id: 'campagne_c4_hc', nom: 'Rendez la lumière', desc: 'Terminer le chapitre 4 de la campagne en hardcore', titre: 'Porteur de lumière', recompense: 900, objectif: 5,
+        valeur: () => campagne_reussies(4, ['hardcore']) },
+    { id: 'service_ordre', nom: 'Service d\'ordre', desc: 'Réussir « Dispersez-vous » sans perdre une vie', titre: 'Dernier avertissement', recompense: 300, objectif: 1,
+        valeur: () => (SV().campagne.parfaites && SV().campagne.parfaites.c4m3 ? 1 : 0) },
+    { id: 'fragile', nom: 'Fragile', desc: 'Réussir « Retour à l\'envoyeur » sans casser une caisse', titre: 'Livreur soigneux', recompense: 250, objectif: 1,
+        valeur: () => ((SV().campagne.exploits || {}).caissesIntactes ? 1 : 0) },
     // Succès secret : caché dans la liste tant qu'on ne l'a pas trouvé
     { id: 'tir_ami', nom: 'Tir ami', desc: 'Trouver la fin secrète de « La Débandade »', titre: 'Gâchette facile', recompense: 150, objectif: 1, secret: true,
         valeur: () => (SV().campagne.secrets && SV().campagne.secrets.tirAmi ? 1 : 0) },
@@ -100,11 +127,11 @@ Langue.traduire_objets(SUCCES, ['nom', 'desc', 'titre']);
    liste s'affiche à la fin. */
 const ORDRE_SUCCES = [
     'premier_sang', 'super_pouvoir', 'premier_footing', 'dispersion', 'centurion', 'geologue', 'survivant',
-    'ouvre_boite', 'campagne_c1', 'campagne_c2', 'carton_rouge', 'tueur_geant', 'fossoyeur', 'polyvalent', 'securite_sociale', 'desinsectisation',
-    'casseur', 'naissances', 'pas_de_soin', 'fashion', 'torero', 'recruteur', 'machine', 'chasseur_mg',
+    'ouvre_boite', 'campagne_c1', 'campagne_c2', 'campagne_c3', 'campagne_c4', 'carton_rouge', 'tueur_geant', 'fossoyeur', 'controle_technique', 'resultat', 'polyvalent', 'securite_sociale', 'desinsectisation',
+    'casseur', 'naissances', 'pas_de_soin', 'laisse', 'second_service', 'gaz', 'fond_mine', 'fashion', 'torero', 'recruteur', 'machine', 'chasseur_mg',
     'maintien_ordre', 'ultime', 'profanateur', 'pigeon', 'increvable', 'coeur_brise', 'marathon', 'fleau',
-    'sparring', 'ko', 'exterminateur', 'elu', 'rentier', 'inarretable', 'naturaliste', 'bestiaire', 'perpetuite',
-    'pouvoir_100', 'nuit_blanche', 'esquives_parfaites', 'terminus_sans_soin', 'vague_10', 'baleine', 'vague_25', 'gege_intouchable', 'campagne_c1_hc', 'campagne_c2_hc', 'veteran_soldat', 'veteran_brute', 'veteran_mira', 'veteran_lassie', 'legende', 'tir_ami'
+    'sparring', 'ko', 'fausse_note', 'micro', 'grand_chelem', 'exterminateur', 'elu', 'rentier', 'inarretable', 'naturaliste', 'bestiaire', 'perpetuite',
+    'pouvoir_100', 'nuit_blanche', 'entre_les_gouttes', 'fragile', 'service_ordre', 'esquives_parfaites', 'terminus_sans_soin', 'vague_10', 'baleine', 'vague_25', 'gege_intouchable', 'campagne_c1_hc', 'campagne_c2_hc', 'campagne_c3_hc', 'campagne_c4_hc', 'veteran_soldat', 'veteran_brute', 'veteran_mira', 'veteran_lassie', 'legende', 'tir_ami'
 ];
 SUCCES.sort((a, b) => {
     const rang = s => { const i = ORDRE_SUCCES.indexOf(s.id); return i < 0 ? ORDRE_SUCCES.length : i; };
@@ -251,5 +278,5 @@ const Succes = (() => {
     maj_titre();
     verifier();   // succès déjà mérités avec une ancienne sauvegarde (caisses, skins…)
 
-    return { zombie_tue, seconde, fin_partie, apres_caisse, titre_actuel, notifier, verifier, compter };
+    return { zombie_tue, seconde, fin_partie, apres_caisse, notifier, verifier, compter };
 })();

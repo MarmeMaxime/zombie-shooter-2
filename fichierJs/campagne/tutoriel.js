@@ -34,7 +34,12 @@ const Instructeur = (() => {
         sergentRadio: { nom: 'Sergent (radio)', image: ouvert => SPRITES_RADIO[ouvert ? 1 : 0] },
         // Chapitre 4 : la centrale, sa contremaîtresse, et Lassie
         odette: { nom: 'Odette', image: ouvert => SPRITES_ODETTE.portrait[ouvert ? 1 : 0] },
-        lassie: { nom: 'Lassie', image: () => Loot.sprites('lassie').arret, cadre: [3, 0, 22, 22] }
+        lassie: { nom: 'Lassie', image: () => Loot.sprites('lassie').arret, cadre: [11, 1, 22, 22] },   // (sa tête est plus à droite dans son sprite)
+        odetteRadio: { nom: 'Odette (radio)', image: ouvert => SPRITES_RADIO[ouvert ? 1 : 0] },
+        megaphone: { nom: 'Mégaphone', image: ouvert => SPRITES_MEGAPHONE[ouvert ? 1 : 0] },        // la fourgonnette de police (« Dispersez-vous »)
+        sono: { nom: 'La sono', image: ouvert => SPRITES_CANDIDAT.sono[ouvert ? 1 : 0] },   // le discours enregistré du Candidat (« Second tour »)
+        brutusRadio: { nom: 'Brutus (radio)', image: ouvert => SPRITES_RADIO[ouvert ? 1 : 0] },   // coincé dehors (« Retour à l'envoyeur »)
+        miraRadio: { nom: 'Mira (radio)', image: ouvert => SPRITES_RADIO[ouvert ? 1 : 0] }   // au bord du trou (« Au fond du trou »)
     };
     let orateur = 'sergent';
 
@@ -73,8 +78,8 @@ const Instructeur = (() => {
         parleJusque = performance.now() + Math.min(2600, 400 + message.length * 30);
         clearInterval(animation);
         let ouvert = false;
-        const VOIX = { sergent: 'voixSergent', sergentPyjama: 'voixSergent', labo: 'voixLabo', radio: 'voixRadio', brutus: 'voixBrutus', chercheur: 'voixLabo', gorilleInconnu: 'voixBrutus', gorille: 'voixBrutus', mira: 'voixMira', commandant: 'voixCommandant', sergentRadio: 'voixRadio', odette: 'voixOdette', lassie: 'voixLassie' };   // le Soldat ne dit rien
-        if (qui === 'radio' || qui === 'sergentRadio') Son.effet('radio');
+        const VOIX = { sergent: 'voixSergent', sergentPyjama: 'voixSergent', labo: 'voixLabo', radio: 'voixRadio', brutus: 'voixBrutus', chercheur: 'voixLabo', gorilleInconnu: 'voixBrutus', gorille: 'voixBrutus', mira: 'voixMira', commandant: 'voixCommandant', sergentRadio: 'voixRadio', odette: 'voixOdette', lassie: 'voixLassie', miraRadio: 'voixMira', brutusRadio: 'voixBrutus', odetteRadio: 'voixOdette', megaphone: 'voixRadio', sono: 'voixCommandant' };   // le Soldat ne dit rien
+        if (qui === 'radio' || qui === 'sergentRadio' || qui === 'miraRadio' || qui === 'brutusRadio' || qui === 'odetteRadio') Son.effet('radio');
         animation = setInterval(() => {
             ouvert = performance.now() < parleJusque && !ouvert;
             if (ouvert && VOIX[orateur]) Son.effet(VOIX[orateur]);
@@ -112,7 +117,7 @@ const Instructeur = (() => {
 
     visage($i('instructeur-visage'), false);
     visage($i('proposition-visage'), false);
-    return { parler, valider, cacher, ouvert, visage, parleEncore: () => performance.now() < parleJusque, nom: qui => (ORATEURS[qui] ? ORATEURS[qui].nom : qui) };
+    return { parler, valider, cacher, ouvert, parleEncore: () => performance.now() < parleJusque, nom: qui => (ORATEURS[qui] ? ORATEURS[qui].nom : qui) };
 })();
 
 // Nom d'une commande pour les consignes : la touche choisie, ou le bouton tactile

@@ -141,12 +141,11 @@ function position_hanche(c, p) {
 // Haut du corps et jambes dessinés séparément autour de la hanche
 function dessiner_corps_articule(ctx, c, p) {
     const m = MORTS[c.style];
-    const t = c.taille, img = p.image;
-    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+    const t = c.taille;
+    const nw = p.image.naturalWidth || p.image.width, nh = p.image.naturalHeight || p.image.height;
     const { hx, hy } = position_hanche(c, p);
-
-    if (p.filtre) ctx.filter = p.filtre;
-    else if (p.flash) ctx.filter = 'brightness(3)';        // flash blanc à l'impact
+    // Flash blanc à l'impact, ou le filtre de la mort (préparés une fois : images.js)
+    const img = image_filtree(p.image, p.filtre || (p.flash ? 'brightness(3)' : ''));
 
     ctx.save();                                            // jambes
     ctx.translate(hx, hy);
@@ -173,11 +172,10 @@ function draw_cadavres(ctx) {
             ctx.save();
             ctx.translate(c.x + c.taille / 2, c.y + c.taille - 8 * entre(c.age, 0.1, 0.6));
             ctx.scale(Math.cos(entre(c.age, 0.1, 0.9) * Math.PI * 4), 1);
-            if (c.age < 0.08) ctx.filter = 'brightness(3)';
             ctx.beginPath();
             ctx.rect(-c.taille, -c.taille + coupe, c.taille * 2, c.taille);
             ctx.clip();
-            ctx.drawImage(c.images[c.etape], -c.taille / 2, -c.taille, c.taille, c.taille);
+            ctx.drawImage(image_filtree(c.images[c.etape], c.age < 0.08 ? 'brightness(3)' : ''), -c.taille / 2, -c.taille, c.taille, c.taille);
             ctx.restore();
         } else {
             const p = pose_articulee(c);

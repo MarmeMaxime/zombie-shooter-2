@@ -169,5 +169,5 @@ const Options = (() => {
     }
 
     maj_son();
-    return { ouvrir, fermer, remplir_touches };
+    return { ouvrir, remplir_touches };
 })();

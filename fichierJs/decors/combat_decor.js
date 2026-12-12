@@ -11,20 +11,8 @@
    l'écran titre.
    ========================================================================= */
 const decor_combat = (() => {
-    const caches = new Map();
-
-    function hasard(graine) {
-        let s = graine >>> 0;
-        return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-    }
-
     function construire(W, H) {
-        const c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const g = c.getContext('2d');
-        const r = hasard(1985);
-        const rect = (x, y, l, h, couleur) => { g.fillStyle = couleur; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(l)), Math.max(1, Math.round(h))); };
-        const choix = liste => liste[Math.floor(r() * liste.length)];
+        const { c, g, r, rect, choix, ombre } = toile_decor(W, H, 1985);
 
         // Sable : fond, grandes plaques plus rouges ou plus claires, grain
         rect(0, 0, W, H, '#c4956a');
@@ -46,7 +34,6 @@ const decor_combat = (() => {
                 rect(cx - w, cy + dy, 2 * w + 1, 1, couleur);
             }
         };
-        const ombre = fn => { g.globalAlpha = 0.3; fn(); g.globalAlpha = 1; };
         const SOMBRE = '#5a3420';
 
         // Rides de vent dans le sable (petites vagues claires soulignées de sombre)
@@ -331,13 +318,5 @@ const decor_combat = (() => {
         return c;
     }
 
-    // Le décor pour une largeur donnée (par défaut celle du monde), mis en cache
-    return (largeur = MONDE.largeur, hauteur = MONDE.hauteur) => {
-        const W = Math.round(largeur), cle = W + 'x' + hauteur;
-        if (!caches.has(cle)) {
-            if (caches.size > 4) caches.clear();
-            caches.set(cle, construire(W, hauteur));
-        }
-        return caches.get(cle);
-    };
+    return decor_en_cache(construire);
 })();

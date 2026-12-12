@@ -16,7 +16,7 @@
      le boss). Tout le reste est une règle de mission (REGLES_MISSION, histoire.js),
      rangée dans son chapitre et appelée quand la mission a le champ du même nom :
      camion, chantier (chapitre 1), brutus, boxe (chapitre 2), charges, orage,
-     murets, voitures (chapitre 3), centrale (chapitre 4). Une mission peut avoir
+     murets, voitures (chapitre 3), centrale, monteCharge, disjoncteurs, tapis, gala (chapitre 4). Une mission peut avoir
      son décor, se jouer de nuit ou en miroir. Elle se joue en normal comme en
      hardcore et se débloque avec la précédente. La dernière d'un chapitre a un épilogue.
    Une mission peut se jouer au choix avec plusieurs persos (m.persos : on choisit au lancement) ;
@@ -25,6 +25,25 @@
                 meilleurs: { id: { normal: { temps, vies } } },   (meilleur temps et le plus de vies restantes)
                 parfaites, chapitres: { n: true }, secrets: { tirAmi } }
    ========================================================================= */
+
+// Un arc électrique (une scène : Lassie qui se branche) : une ligne brisée qui tremble, avec son halo
+function arc_scene(c, x1, y1, x2, y2, instant, force = 1) {
+    const n = 14, graine = Math.floor(instant / 45);
+    const points = [];
+    for (let k = 0; k <= n; k++) {
+        const f = k / n, bruit = k === 0 || k === n ? 0 : (Math.sin((graine + k) * 12.9898) * 43758.5453 % 1) * 10;
+        points.push([x1 + (x2 - x1) * f, y1 + (y2 - y1) * f + bruit - 4 * Math.sin(f * Math.PI) * 3]);
+    }
+    c.save();
+    c.globalAlpha = force;
+    for (const [l, couleur] of [[5, 'rgba(120, 220, 255, 0.35)'], [2, '#bff4ff'], [1, '#ffffff']]) {
+        c.strokeStyle = couleur; c.lineWidth = l;
+        c.beginPath();
+        points.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
+        c.stroke();
+    }
+    c.restore();
+}
 
 const Campagne = (() => {
     // Chaque réplique de la campagne reste à l'écran au moins 1 s avant de pouvoir être passée :
@@ -71,8 +90,10 @@ const Campagne = (() => {
        - objectif_atteint() : true si elle s'en charge (sinon la mission est gagnée) ;
        - hud() : ce que montre la barre de l'objectif, à la place du compte ; suffixe() : ce qu'on y ajoute ;
        - dessiner_sol(ctx) (sous les zombies), dessiner_dessus(ctx) (par-dessus tout) ;
+       - apparition() : qui arrive, et à quel rythme (sinon m.apparition) ; neons() : les lumières d'une mission de nuit ;
+       - nuit() : l'obscurité du moment, de 0 à 1, quand la mission ne se joue pas de nuit (une panne) ;
        - pouvoir() : le spécial pendant la mission (pouvoirs.js) ; fond() : le décor ;
-       - finale(), balle(r) : une arrivée à la fin de la vague (« La Débandade ») ;
+       - finale() : une arrivée à la fin de la vague (« La Débandade ») ; balle(r) : true si elle arrête ce tir ;
        - resume(mi), texte_echec(mi) : l'objectif dans la liste des missions, le texte d'un échec.
        M est le contexte que le moteur leur prête (ci-dessous). */
     const regles_de = mi => Object.keys(REGLES_MISSION).filter(cle => mi[cle]).map(cle => REGLES_MISSION[cle]);
@@ -193,7 +214,7 @@ const Campagne = (() => {
         if (stop || fini) return;
         // Elle a traversé l'écran sans tomber : elle est dans le camp
         if (phaseBoss && !boss) return terminer(false);
-        const a = m.apparition[etat.mode];
+        const a = premiere('apparition') || m.apparition[etat.mode];
         chrono -= phaseBoss ? dt / m.boss.ralenti[etat.mode] : dt;
         if (chrono > 0) return;
         if (a.max && zombies.length >= a.max) return;   // il attend qu'une place se libère
@@ -208,7 +229,7 @@ const Campagne = (() => {
         const r = Math.random();
         // Les types spéciaux (part de chaque apparition), sinon un zombie normal
         let cumul = 0, type = 'normal';
-        for (const t of ['tank', 'joggeur', 'infirmier', 'emeute', 'pondeuse', 'pourri', 'promeneur', 'chanteuse']) { cumul += a[t] || 0; if (r < cumul) { type = t; break; } }
+        for (const t of ['tank', 'joggeur', 'infirmier', 'emeute', 'pondeuse', 'pourri', 'promeneur', 'mineur', 'emeutier', 'chanteuse']) { cumul += a[t] || 0; if (r < cumul) { type = t; break; } }
         const z = creer_zombie(type, MONDE.largeur, MONDE.hauteur);
         if (a.panique) z.vitesse *= a.panique;   // ils fuient quelque chose : ils courent plus vite
         appeler('apparu', z, a);
@@ -270,8 +291,10 @@ const Campagne = (() => {
         // (dans l'ordre : la scène de sortie de la mission, puis l'épilogue du chapitre, puis l'écran de fin)
         const sceneEpilogue = epilogue && SCENES_CAMPAGNE['epilogue' + m.chapitre];
         const apresSortie = !epilogue ? fin : sceneEpilogue ? enScene('epilogue' + m.chapitre, fin, epilogue) : () => dire_epilogue(epilogue, 0, fin);
+        // (une mission loin du camp peut aussi finir par le retour au camp : m.retour, sa scène SCENES_CAMPAGNE[id + 'retour'])
         const sortie = par_perso(m.sortie);
-        const suite = victoire && sortie && SCENES_CAMPAGNE[m.id] ? enScene(m.id, apresSortie, sortie) : apresSortie;
+        const retour = victoire && m.retour && SCENES_CAMPAGNE[m.id + 'retour'] ? enScene(m.id + 'retour', apresSortie, par_perso(m.retour)) : apresSortie;
+        const suite = victoire && sortie && SCENES_CAMPAGNE[m.id] ? enScene(m.id, retour, sortie) : retour;
         if (texte && instructeur_la())
             Instructeur.parler(T(texte), T(victoire ? 'Mission accomplie !' : (m.echecBouton || 'Compris, sergent…')), suite, par_perso(m.debriefQui) || 'sergent', LECTURE);
         else fin();
@@ -328,7 +351,9 @@ const Campagne = (() => {
 
     // Mission de nuit : à la lampe (nuit.js), avec les néons du quai dans le métro
     function dessiner_nuit(ctx) {
-        if (m && m.nuit) dessiner_lampe(ctx, m.neons, 1);
+        if (!m) return;
+        const noir = m.nuit ? 1 : premiere('nuit') || 0;   // (une règle peut couper la lumière : la panne de « Second tour »)
+        if (noir) dessiner_lampe(ctx, premiere('neons') || m.neons, noir);
     }
 
     // Meilleur temps (le plus court) et le plus de vies restantes, par mission et par difficulté.
@@ -368,7 +393,7 @@ const Campagne = (() => {
             recordsNotes = null;
             Sauvegarde.sauver();
             if (typeof Succes !== 'undefined') Succes.verifier();   // succès de campagne
-            if (typeof Deblocage !== 'undefined') Deblocage.verifier();   // un chapitre ouvert débloque son perso
+            if (typeof Deblocage !== 'undefined') Deblocage.verifier();   // un perso qui rejoint le camp se débloque
         }
         $c('bilan-records').textContent = records.length ? T('🏅 Record de la mission : {liste} !', { liste: records.join(T(' et ')) }) : '';
         const carte = document.querySelector('#game-over-overlay .mission-card');
@@ -500,6 +525,19 @@ const Campagne = (() => {
         sirene: () => { if (!Son.fichier('sirene')) sirene(); },
         tonnerre: () => Son.effet('tonnerre'),
         etincelle: () => Son.effet('foudreImpact'),
+        branche: () => Son.effet('foudre'),            // Lassie rallume le labo (le retour au camp de « Le Courant »)
+        boum: () => Son.effet('explosion'),           // la charge de Mira (« Au fond du trou »)
+        fissure: () => Son.effet('grognementTank'),   // le sol qui gronde
+        chute: () => Son.effet('impactTerre'),
+        lumieres: () => Son.effet('foudre'),          // la place de la préfecture se rallume (« Dispersez-vous »)
+        reveil: () => Son.effet('grognementTank'),
+        ondes: () => Son.effet('megaphone'),
+        mur: () => Son.effet('eboulement'),           // Brutus entre dans l'entrepôt (« Retour à l'envoyeur »)
+        appel: () => Son.effet('radio'),              // Lassie appelle le camp
+        etiquette: () => Son.effet('impactTerre'),        // Brutus retourne une caisse
+        sonnette: () => Son.effet('megaphone'),       // la sono du Candidat (« Second tour »)
+        livraison: () => Son.effet('impactTerre'),    // Brutus pose les caisses
+        tasse: () => Son.effet('pouvoirPret'),        // la tasse de Lassie (l'épilogue du chapitre 4)
         pluie: () => { if (!scene.son) { scene.son = Son.pluie(); scene.son.force(1); } }
     };
 
@@ -546,7 +584,7 @@ const Campagne = (() => {
     function dessiner_scene(instant, jeton) {
         if (!scene || scene.jeton !== jeton) return;   // la scène a changé : cette boucle-ci s'arrête
         requestAnimationFrame(t => dessiner_scene(t, jeton));   // en premier : une image ratée n'arrête pas la scène
-        const toile = $c('scene-toile'), c = toile.getContext('2d');
+        const toile = $c('scene-toile'), c = toile.getContext('2d', { alpha: false });   // (opaque : moins de travail pour l'affichage)
         const dpr = window.devicePixelRatio || 1;
         if (toile.width !== Math.round(toile.clientWidth * dpr)) { toile.width = Math.round(toile.clientWidth * dpr); toile.height = Math.round(toile.clientHeight * dpr); }
         if (!toile.width || !toile.height) return;   // fenêtre réduite ou cachée
@@ -586,17 +624,13 @@ const Campagne = (() => {
         // Il trottine en sortant de sa tente ; sinon il respire et fume (camp_decor.js)
         if (sortie < 1) c.drawImage(images[parle ? 1 : 0], sgx, sg.y + Math.round(Math.abs(Math.sin(t * 12))));
         else dessiner_sergent(c, sgx, sg.y, t, images, parle);
-        // Le voyant du labo s'allume quand le labo parle
-        if (ligne && ligne.qui === 'labo' && Math.floor(instant / 200) % 2) c.drawImage(PORTE_LABO.campAllume, CAMP.labo.x, CAMP.labo.y);
+        // Le voyant du labo s'allume quand le labo parle (et reste allumé une fois que Lassie a rallumé le courant)
+        if ((ligne && ligne.qui === 'labo' && Math.floor(instant / 200) % 2) || (scene.branche && instant - scene.branche > 300)) c.drawImage(PORTE_LABO.campAllume, CAMP.labo.x, CAMP.labo.y);
         // Le Soldat (avec sa tenue équipée)
         if (t > (cfg.soldat.apparait || 0)) {
-            c.save();
-            const filtre = Loot.filtre('soldat', t);
-            if (filtre) c.filter = filtre;
             // Il change d'appui de temps en temps (un pixel), à un autre rythme que le Sergent
             const appui = Math.sin(t * 0.9) > 0.6 ? 1 : 0;
-            c.drawImage(Loot.sprites('soldat').arret, cfg.soldat.x + appui, cfg.soldat.y + Math.round((Math.sin(t * 1.7 + 1) + 1) / 2), 64, 64);
-            c.restore();
+            Loot.dessiner(c, 'soldat', Loot.sprites('soldat').arret, cfg.soldat.x + appui, cfg.soldat.y + Math.round((Math.sin(t * 1.7 + 1) + 1) / 2), 64, 64, t);
         }
         // Brutus au coin du feu, tourné vers les autres (il parle avec les mains : il se balance)
         if (cfg.brutus) {
@@ -605,9 +639,7 @@ const Campagne = (() => {
             // (versDroite : il regarde à droite, vers Mira qui arrive, à la fin du chapitre 3)
             c.translate(cfg.brutus.x + (cfg.brutus.versDroite ? 0 : 64), cfg.brutus.y + (parleB ? Math.round(Math.abs(Math.sin(t * 8))) : Math.round((Math.sin(t * 1.3) + 1) / 2)));
             if (!cfg.brutus.versDroite) c.scale(-1, 1);
-            const filtreB = Loot.filtre('brute', t);
-            if (filtreB) c.filter = filtreB;
-            c.drawImage(Loot.sprites('brute').arret, 0, 0, 64, 64);
+            Loot.dessiner(c, 'brute', Loot.sprites('brute').arret, 0, 0, 64, 64, t);
             c.restore();
         }
         // Mira (fin du chapitre 3) : elle arrive à pied par la droite, tournée vers les autres
@@ -617,12 +649,33 @@ const Campagne = (() => {
             const parleM = ligne && ligne.qui === 'mira' && Instructeur.parleEncore();
             const sp = Loot.sprites('grenadier'), img = arrivee < 1 && M.depuis !== M.x ? sp.marche[Math.floor(t * 7) % sp.marche.length] : sp.arret;   // (déjà là : elle ne marche pas)
             c.save();
-            const filtre = Loot.filtre('grenadier', t);
-            if (filtre) c.filter = filtre;
-            c.translate(mx + 64, M.y - (parleM ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0));
-            c.scale(-1, 1);
-            c.drawImage(img, 0, 0, 64, 64);
+            c.translate(M.versDroite ? mx : mx + 64, M.y - (parleM ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0));
+            if (!M.versDroite) c.scale(-1, 1);
+            Loot.dessiner(c, 'grenadier', img, 0, 0, 64, 64, t);
             c.restore();
+        }
+        // Lassie (chapitre 4) : elle arrive à pied par la droite, tournée vers les autres ;
+        // quand elle se branche (action « branche »), un arc électrique file de sa main à la porte du labo
+        if (cfg.lassie) {
+            const Lc = cfg.lassie, arrivee = Math.min(1, t / 2.6);
+            const lx = Math.round(Lc.depuis + (Lc.x - Lc.depuis) * arrivee);
+            const parleL = ligne && ligne.qui === 'lassie' && Instructeur.parleEncore();
+            const marche = arrivee < 1 && Lc.depuis !== Lc.x;
+            const sp = Loot.sprites('lassie'), img = marche && sp.marche ? sp.marche[Math.floor(t * 7) % sp.marche.length] : sp.arret;
+            const versDroite = Lc.versDroite && !marche;   // (arrivée, elle se tourne vers les autres)
+            c.save();
+            c.translate(versDroite ? lx : lx + 64, Lc.y - (parleL ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0));
+            if (!versDroite) c.scale(-1, 1);
+            Loot.dessiner(c, 'lassie', img, 0, 0, 64, 64, t);
+            c.restore();
+            // Sa tasse (l'épilogue du chapitre 4) : son nom dessus, un petit camion, et la vapeur
+            if (scene.tasse) {
+                const x = lx + 8, y = Lc.y + 32 - Math.round(Math.max(0, 1 - (instant - scene.tasse) / 300) * 8);
+                for (const [dx, dy, l, h, couleur] of [[-1, -1, 12, 12, '#2a1c14'], [-4, 1, 4, 7, '#2a1c14'], [-3, 2, 2, 5, '#f4efe2'], [0, 0, 10, 10, '#f4efe2'], [0, 0, 10, 1, '#5a3418'], [1, 3, 7, 1, '#2a50c8'], [2, 6, 4, 2, '#c8382c'], [6, 7, 2, 1, '#c8382c'], [2, 8, 1, 1, '#1a1a1a'], [6, 8, 1, 1, '#1a1a1a']]) { c.fillStyle = couleur; c.fillRect(x + dx, y + dy, l, h); }
+                c.fillStyle = 'rgba(255, 255, 255, 0.45)'; for (let k = 0; k < 4; k++) c.fillRect(Math.round(x + 4 + Math.sin(t * 3 + k) * 2), y - 3 - k * 3, 2, 2);
+            }
+            const branche = scene.branche ? (instant - scene.branche) / 1000 : -1;
+            if (branche >= 0 && branche < 1.6) arc_scene(c, versDroite ? lx + 46 : lx + 18, Lc.y + 30, CAMP.labo.x + 40, CAMP.labo.y + 34, instant, branche < 1.2 ? 1 : 1 - (branche - 1.2) / 0.4);
         }
         // La personne du labo, sortie pour l'occasion (le reflet du feu dans ses lunettes)
         if (cfg.chercheur) {
@@ -712,7 +765,9 @@ const Campagne = (() => {
                     outro.title = T('Revoir l\'outro');
                     // (un épilogue qui a sa scène se joue ensuite, dans son décor)
                     const ep = derniere_du_chapitre(mi) && EPILOGUES[mi.chapitre] && SCENES_CAMPAGNE['epilogue' + mi.chapitre] ? 'epilogue' + mi.chapitre : null;
-                    const apresOutro = ep ? () => intro(ep, revenir_ecran, EPILOGUES[mi.chapitre]) : revenir_ecran;
+                    const apresRetour = ep ? () => intro(ep, revenir_ecran, EPILOGUES[mi.chapitre]) : revenir_ecran;
+                    // (et le retour au camp d'une mission qui en a un : m.retour)
+                    const apresOutro = mi.retour && SCENES_CAMPAGNE[mi.id + 'retour'] ? () => intro(mi.id + 'retour', apresRetour, par_perso(mi.retour, perso_outro(mi))) : apresRetour;
                     outro.addEventListener('click', () => { Son.bouton(); intro(mi.id, apresOutro, lignes_outro(mi), perso_outro(mi)); });
                     boutons.append(outro);
                 }
@@ -731,8 +786,9 @@ const Campagne = (() => {
         requestAnimationFrame(() => { if (derniere) liste.scrollTop = Math.max(0, derniere.offsetTop - liste.offsetTop - liste.clientHeight + derniere.offsetHeight + 8); });
     }
 
-    // Un chapitre déjà ouvert débloque son perso (le déblocage a été vérifié avant que la campagne soit chargée)
+    // La campagne débloque les persos : on vérifie maintenant qu'elle est chargée, et les cartes verrouillées disent quelle mission réussir
     if (typeof Deblocage !== 'undefined') Deblocage.verifier(false);
+    if (typeof rafraichir_cartes_persos === 'function') rafraichir_cartes_persos();
 
     // Objectif des succès de campagne : le nombre de missions du chapitre
     if (typeof SUCCES !== 'undefined') {
@@ -761,10 +817,10 @@ const Campagne = (() => {
     }
 
     // Le décor d'une mission (m.decor ; sinon le désert), quand ce n'est pas une règle qui le fournit (fond)
-    const DECORS = { ville: decor_ville, metro: decor_metro, arene: decor_arene, pont: decor_pont, lotissement: decor_lotissement, bouchon: decor_bouchon, casse: decor_casse };
+    const DECORS = { ville: decor_ville, metro: decor_metro, arene: decor_arene, pont: decor_pont, lotissement: decor_lotissement, bouchon: decor_bouchon, casse: decor_casse, mine: decor_mine, prefecture: decor_prefecture, entrepot: decor_entrepot, gala: decor_gala };
 
     return { demarrer, arreter, fermer_scene, finale: () => Boolean(m && !fini && premiere('finale')), termine: () => Boolean(m && fini), maj, tue, fin, lancer, ouvrir, etape, dessiner_nuit, dessiner_sol, dessiner_dessus,
-        balle: r => Boolean(m && premiere('balle', r)),   // tir_joueur.js : une balle qui touche quelqu'un de la mission (Brutus qui arrive)
+        balle: r => Boolean(m && premiere('balle', r)),   // tir_joueur.js : une balle que la mission arrête (Brutus qui arrive, une caisse)
         miroir: () => Boolean(m && m.miroir),
         decor: () => (!m ? null : premiere('fond') || (DECORS[m.decor] ? DECORS[m.decor]() : null)),
         pouvoir: () => (m ? premiere('pouvoir') : null),

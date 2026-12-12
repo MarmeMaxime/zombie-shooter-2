@@ -1,6 +1,6 @@
 /* =========================================================================
    MISSIONS PAR PERSONNAGE
-   10 missions par perso, chacune avec un objectif chiffré et une récompense
+   20 missions par perso, chacune avec un objectif chiffré et une récompense
    en crânes. Elles se valident toutes seules pendant les parties jouées avec
    ce personnage. Terminer toutes celles d'un perso débloque un succès.
    Statistiques par perso : Sauvegarde.donnees.stats.persos[perso].
@@ -53,6 +53,7 @@ const M = {
     score: (n, nom, recompense) => ({ nom: T(nom), desc: T('Gagner {n} points en une partie', { n }), objectif: n, recompense, valeur: p => p.meilleurScore }),
     boss: (n, nom, recompense) => ({ nom: T(nom), desc: T('Vaincre {n} boss', { n }), objectif: n, recompense, valeur: p => p.boss }),
     coup: (n, nom, recompense) => ({ nom: T(nom), desc: T('Tuer {n} zombies d\'un seul coup', { n }), objectif: n, recompense, valeur: p => p.coupMax }),
+    vague: (n, nom, recompense) => ({ nom: T(nom), desc: T('Terminer la vague {n}', { n }), objectif: n, recompense, valeur: p => Math.max(0, ...Object.values(p.records || {}).map(r => r.vague || 0)) }),
     pouvoir: (pouvoir, n, nom, recompense) => ({ nom: T(nom), desc: T('Utiliser {n} fois {pouvoir}', { n, pouvoir: CONFIG.pouvoirs[pouvoir].nom }), objectif: n, recompense, valeur: p => p.pouvoirs })
 };
 
@@ -73,7 +74,13 @@ const MISSIONS = {
         M.type('infirmier', 10, 'Pas de quartier', 'Tuer 10 Infirmiers', 120),
         M.type('larve', 40, 'Chasse aux asticots', 'Tuer 40 larves', 120),
         M.type('fossoyeur', 1, 'Mise en terre', 'Vaincre le Fossoyeur', 250),
-        M.survie(600, 'Sentinelle', 300)
+        M.survie(600, 'Sentinelle', 300),
+        // 1.5 : Mineur, Émeutier, les nouveaux boss, les Vagues
+        M.type('mineur', 15, 'Coup de grisou', 'Tuer 15 Mineurs', 120),
+        M.type('emeutier', 20, 'Rideau de fumée', 'Tuer 20 Émeutiers', 120),
+        M.type('ferrailleur', 1, 'Tir à la casse', 'Vaincre le Ferrailleur', 250),
+        M.type('candidat', 1, 'Vote sanction', 'Vaincre le Candidat', 300),
+        M.vague(15, 'Sacs de sable', 250)
     ],
     brute: [
         M.tues(50, 'Bagarreur', 40),
@@ -90,7 +97,12 @@ const MISSIONS = {
         M.type('pondeuse', 15, 'Crève-ventre', 'Tuer 15 Pondeuses', 120),
         M.type('emeute', 15, 'Briseur de lignes', 'Tuer 15 Anti-émeutes', 150),
         M.type('larve', 40, 'Écrase-larves', 'Tuer 40 larves', 120),
-        M.type('fossoyeur', 1, 'Fossoyé', 'Vaincre le Fossoyeur', 250)
+        M.type('fossoyeur', 1, 'Fossoyé', 'Vaincre le Fossoyeur', 250),
+        M.type('chien', 20, 'Fourrière', 'Tuer 20 Chiens', 120),
+        M.type('mineur', 20, 'Fermeture de la mine', 'Tuer 20 Mineurs', 150),
+        M.type('ferrailleur', 1, 'Mise en pièces', 'Vaincre le Ferrailleur', 250),
+        M.type('candidat', 1, 'Coup de poing sur la table', 'Vaincre le Candidat', 300),
+        M.vague(15, 'Mur porteur', 250)
     ],
     grenadier: [
         M.tues(50, 'Apprentie', 40),
@@ -107,7 +119,12 @@ const MISSIONS = {
         M.type('larve', 60, 'Nid d\'asticots', 'Tuer 60 larves', 120),
         M.type('tombe', 15, 'Pelleteuse', 'Détruire 15 tombes', 150),
         M.coup(4, 'Bouquet final', 250),
-        M.type('fossoyeur', 1, 'Mise à feu', 'Vaincre le Fossoyeur', 250)
+        M.type('fossoyeur', 1, 'Mise à feu', 'Vaincre le Fossoyeur', 250),
+        M.type('rampant', 30, 'Au ras du sol', 'Tuer 30 Rampants', 120),
+        M.type('emeutier', 25, 'Pas de fumée sans feu', 'Tuer 25 Émeutiers', 150),
+        M.type('ferrailleur', 1, 'Pièces détachées', 'Vaincre le Ferrailleur', 250),
+        M.type('candidat', 1, 'Explosion des sondages', 'Vaincre le Candidat', 300),
+        M.vague(15, 'Onde de souffle', 250)
     ],
     lassie: [
         M.tues(50, 'Étincelle', 40),
@@ -124,7 +141,12 @@ const MISSIONS = {
         M.coup(5, 'Orage parfait', 250),
         M.type('infirmier', 10, 'Électrochoc', 'Tuer 10 Infirmiers', 120),
         M.type('boxeur', 10, 'Ne bouge plus', 'Tuer 10 Boxeurs (hardcore)', 200),
-        M.type('fossoyeur', 1, 'Foudroyé', 'Vaincre le Fossoyeur', 250)
+        M.type('fossoyeur', 1, 'Foudroyé', 'Vaincre le Fossoyeur', 250),
+        M.type('chanteuse', 10, 'Micro coupé', 'Tuer 10 Divas (hardcore)', 200),
+        M.type('mineur', 20, 'Lampe grillée', 'Tuer 20 Mineurs', 150),
+        M.type('ferrailleur', 1, 'Bon conducteur', 'Vaincre le Ferrailleur', 250),
+        M.type('candidat', 1, 'Coupure générale', 'Vaincre le Candidat', 300),
+        M.vague(15, 'Courant marin', 250)
     ]
 };
 // Identifiant unique de chaque mission : <perso>_<numéro>
@@ -135,10 +157,10 @@ for (const [perso, liste] of Object.entries(MISSIONS)) liste.forEach((m, i) => {
    l'ordre où on les croise, puis difficulté). Les numéros sont ceux des
    identifiants (<perso>_<numéro>) : ils ne changent pas, la sauvegarde reste valable. */
 const ORDRE_MISSIONS = {
-    soldat:    [1, 4, 6, 2, 11, 13, 7, 12, 8, 14, 9, 15, 5, 3, 10],
-    brute:     [1, 4, 8, 2, 11, 6, 14, 12, 13, 7, 5, 15, 9, 3, 10],
-    grenadier: [1, 4, 7, 2, 5, 11, 12, 8, 15, 13, 9, 14, 6, 3, 10],
-    lassie:    [1, 4, 7, 2, 5, 11, 8, 13, 15, 12, 9, 6, 14, 3, 10]
+    soldat:    [1, 4, 6, 2, 11, 13, 7, 12, 17, 16, 8, 14, 9, 18, 19, 15, 5, 20, 3, 10],
+    brute:     [1, 4, 8, 2, 11, 6, 14, 12, 16, 13, 17, 7, 5, 15, 9, 18, 19, 20, 3, 10],
+    grenadier: [1, 4, 7, 2, 5, 11, 12, 16, 17, 8, 15, 13, 9, 18, 19, 14, 6, 20, 3, 10],
+    lassie:    [1, 4, 7, 2, 5, 11, 8, 13, 17, 15, 12, 9, 18, 19, 6, 16, 14, 20, 3, 10]
 };
 for (const [perso, ordre] of Object.entries(ORDRE_MISSIONS)) {
     const rang = m => { const i = ordre.indexOf(Number(m.id.split('_').pop())); return i < 0 ? ordre.length : i; };
@@ -181,7 +203,6 @@ const Missions = (() => {
             Sauvegarde.sauver();
             LootUI.maj_soldes();
             Succes.verifier();     // les succès « Vétéran » dépendent des missions
-            Deblocage.verifier();  // 3 missions avec un perso débloquent le suivant
         }
     }
 
@@ -286,31 +307,22 @@ const Missions = (() => {
 
 /* =========================================================================
    DÉBLOCAGE DES PERSONNAGES
-   Ordre et nombre de missions : CONFIG.deblocage. Les persos débloqués sont
-   gardés dans la sauvegarde (persosDebloques). Une sauvegarde d'avant ce
-   système garde les persos déjà joués ou qui ont des missions terminées.
+   Le Soldat est là dès le départ ; les autres ne se débloquent que par la campagne : quand on
+   arrive à la première mission qui se joue avec eux seuls (Brutus : après « La Débandade »,
+   Mira : après « La Longue Marche », Lassie : après « Le Courant »). Les persos débloqués sont
+   gardés dans la sauvegarde (persosDebloques) : ceux d'avant cette règle ne sont pas repris.
    ========================================================================= */
 const Deblocage = (() => {
     const ordre = CONFIG.deblocage.ordre;
     const liste = () => Sauvegarde.donnees.persosDebloques;
     const est_debloque = id => !ordre.includes(id) || liste().includes(id);
 
-    // Le chapitre n de la campagne est ouvert : la mission d'avant sa première mission est réussie
-    function chapitre_ouvert(n) {
-        if (typeof MISSIONS_CAMPAGNE === 'undefined') return false;
-        const i = MISSIONS_CAMPAGNE.findIndex(m => m.chapitre === n);
-        if (i <= 0) return i === 0;
-        const r = Sauvegarde.donnees.campagne.missions[MISSIONS_CAMPAGNE[i - 1].id];
-        return Boolean(r && (r.normal || r.hardcore));
-    }
-
-    // Ce qu'il manque pour débloquer ce perso : { precedent, faites, requis, chapitre, ouvert } (ou null)
+    // La mission à réussir pour débloquer ce perso : celle d'avant sa première mission à lui
+    // (null pour le premier perso, ou tant que la campagne n'est pas chargée)
     function condition(id) {
-        const i = ordre.indexOf(id);
-        if (i <= 0) return null;
-        const precedent = ordre[i - 1], chapitre = CONFIG.deblocage.chapitre[id] || null;
-        return { precedent, faites: Math.min(Missions.terminees(precedent), CONFIG.deblocage.missions), requis: CONFIG.deblocage.missions,
-            chapitre, ouvert: Boolean(chapitre && chapitre_ouvert(chapitre)) };
+        if (id === ordre[0] || typeof MISSIONS_CAMPAGNE === 'undefined') return null;
+        const i = MISSIONS_CAMPAGNE.findIndex(mi => mi.perso === id && !mi.persos);
+        return i > 0 ? MISSIONS_CAMPAGNE[i - 1] : null;
     }
 
     // Débloque tout ce qui peut l'être ; true si au moins un nouveau perso
@@ -318,31 +330,31 @@ const Deblocage = (() => {
         let nouveau = false;
         for (const id of ordre) {
             if (est_debloque(id)) continue;
-            const c = condition(id);
-            if (!c || !est_debloque(c.precedent) || (c.faites < c.requis && !c.ouvert)) break;   // dans l'ordre : on s'arrête au premier verrou
+            const mi = condition(id), r = mi && Sauvegarde.donnees.campagne.missions[mi.id];
+            if (!r || !(r.normal || r.hardcore)) continue;
             liste().push(id);
             nouveau = true;
             if (annoncer) Succes.notifier(T('🔓 Nouveau personnage débloqué : {nom} !', { nom: CONFIG.personnages[id].nom }));
         }
         if (nouveau) {
             Sauvegarde.sauver();
+            Succes.verifier();   // « Recruteur »
             if (typeof rafraichir_cartes_persos === 'function') rafraichir_cartes_persos();
         }
         return nouveau;
     }
 
-    // Sauvegarde d'avant le déblocage : on ne retire rien au joueur. Une seule fois : ensuite, jouer un perso
-    // en campagne (Brutus au chapitre 2, Mira au chapitre 3) ne le débloque pas pour le Classique et les Vagues
-    // (c'est l'ouverture de son chapitre qui le fait, voir condition)
+    // Le premier perso est toujours là. Une sauvegarde d'avant le déblocage garde les persos déjà joués
+    // ou qui ont des défis réussis (une seule fois : jouer un perso en campagne ne le débloque pas ensuite).
     const st = Sauvegarde.donnees.stats;
+    if (!liste().includes(ordre[0])) liste().push(ordre[0]);
     if (!Sauvegarde.donnees.deblocageMigre) {
         for (const id of ordre) {
-            if (!liste().includes(id) && (id === ordre[0] || st.persosJoues.includes(id) || Missions.terminees(id) > 0)) liste().push(id);
+            if (!liste().includes(id) && (st.persosJoues.includes(id) || Missions.terminees(id) > 0)) liste().push(id);
         }
         Sauvegarde.donnees.deblocageMigre = true;
         Sauvegarde.sauver();
     }
-    verifier(false);
 
     return { est_debloque, condition, verifier };
 })();

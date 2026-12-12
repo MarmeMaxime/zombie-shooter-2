@@ -141,7 +141,7 @@ const Voitures = (() => {
     // Après le déplacement des monstres, à chaque image (zombie.js)
     EXTENSIONS.push({ reset() {}, maj, dessiner() {} });
 
-    return { demarrer, arreter, actif, silence, touche, souffle, dessiner, restantes, diva, LONG };
+    return { demarrer, arreter, actif, silence, touche, souffle, dessiner, restantes, LONG };
 })();
 
 /* La règle de la mission (campagne.js, REGLES_MISSION : une mission avec un champ « voitures ») :

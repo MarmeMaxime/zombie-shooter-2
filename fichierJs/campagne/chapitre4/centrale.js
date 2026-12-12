@@ -35,8 +35,8 @@ const Centrale = (() => {
         if (joueur.avance) {
             const pas = Math.min(c.vitesse * dt, c.distance - c.parcouru);
             c.parcouru += pas;
-            // La route recule sous nos pieds, et tout ce qui est dessus avec elle
-            for (const z of zombies) if (!z.surCamion) z.x -= pas * MONDE.echelleX;
+            // La route recule sous nos pieds, et tout ce qui est dessus avec elle (les corps tombés aussi : zombie.js)
+            decaler_monde(pas * MONDE.echelleX);
         }
         c.jauge = Math.max(0, c.jauge - dt);
         if (c.parcouru >= c.distance) return 'arrivee';

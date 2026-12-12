@@ -513,6 +513,16 @@ const Son = (() => {
             ton(48, 0.1, 1.8, { type: 'sawtooth', vol: 0.06, f2: 32 });
         },
         pschitt: () => bruit(0, 0.35, { vol: 0.12, filtre: 5000, filtreFin: 2500, type: 'highpass' }),
+        // Le Candidat (candidat.js) : le muselet qu'il tord, et le bouchon qui part
+        muselet: () => [0, 0.09, 0.18].forEach(d => ton(1500 + d * 1800, d, 0.05, { type: 'triangle', vol: 0.07 })),
+        bouchon: () => { ton(240, 0, 0.09, { vol: 0.4, f2: 900 }); bruit(0.04, 0.5, { vol: 0.12, filtre: 5200, type: 'highpass' }); },
+        // Le mégaphone de la police : un larsen, puis une voix de tôle
+        megaphone: () => {
+            ton(1900, 0, 0.35, { type: 'sine', vol: 0.04, f2: 2300 });
+            for (const t of [0.4, 0.56, 0.7, 0.9, 1.25, 1.4, 1.55, 1.75, 1.9]) { ton(210 + Math.random() * 60, t, 0.12, { type: 'square', vol: 0.05, f2: 180 }); bruit(t, 0.1, { vol: 0.05, filtre: 1500, type: 'bandpass' }); }
+        },
+        // Les cartouches de l'Émeutier : un long sifflement de gaz qui s'échappe
+        fumigene: () => bruit(0.15, 1.6, { vol: 0.09, filtre: 3200, filtreFin: 1400, type: 'bandpass' }),
         // Le lotissement : un muret de pierre qui encaisse, puis qui s'écroule
         pierre: () => { bruit(0, 0.12, { vol: 0.3, filtre: 1800, filtreFin: 500 }); ton(140, 0, 0.08, { type: 'square', vol: 0.05, f2: 90 }); },
         eboulement: () => { bruit(0, 0.9, { vol: 0.45, filtre: 900, filtreFin: 120 }); for (let k = 0; k < 6; k++) bruit(0.1 + k * 0.09, 0.06, { vol: 0.18, filtre: 1600, type: 'bandpass' }); },
@@ -1846,8 +1856,6 @@ const Son = (() => {
         setActif,
         suspendreMusique,
         reprendreMusique,
-        // La musique d'ambiance en cours (tests) : générée, ou son MP3
-        pisteActive: () => (piste ? piste.compo.nom : compoEnCours && mp3_de(compoEnCours) && !mp3_de(compoEnCours).paused ? compoEnCours.nom : null),
         longueurMusique: longueur_musique,         // durée d'un tour d'une musique générée (outils/sons)
         musiqueCaisse: jouer_musique_caisse,       // lootbox.js : la musique des caisses en MP3 (false si elle manque)
         arreterMusiqueCaisse: arreter_musique_caisse,

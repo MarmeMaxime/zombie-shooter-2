@@ -56,7 +56,8 @@ function activer_pouvoir() {
 }
 
 const centre_zombie = z => ({ x: z.x + z.taille / 2, y: z.y + z.taille / 2 });
-const zombies_visibles = () => zombies.filter(z => z.x < MONDE.largeur - z.taille * 0.3 && z.x + z.taille > 0);
+// (pas ceux qui sont sous terre : seule l'onde de choc les atteint, elle passe par le sol)
+const zombies_visibles = () => zombies.filter(z => z.x < MONDE.largeur - z.taille * 0.3 && z.x + z.taille > 0 && !sous_terre(z));
 
 const POUVOIRS = {
     rafale(cfg) {

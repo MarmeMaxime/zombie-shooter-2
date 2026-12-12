@@ -12,8 +12,8 @@ MISSIONS_CAMPAGNE.push({
         seuil: 250                                   // un zombie plus à gauche que ça : tout le monde se met à l'abri
     },
     apparition: {
-        normal: { depart: 1.5, min: 1.0, acceleration: 0.006, groupe: 0.1, joggeur: 0.2, tank: 0.06 },
-        hardcore: { depart: 1.4, min: 0.9, acceleration: 0.006, groupe: 0.12, joggeur: 0.25, tank: 0.08 }
+        normal: { depart: 1.43, min: 0.95, acceleration: 0.006, groupe: 0.1, joggeur: 0.2, tank: 0.06 },
+        hardcore: { depart: 1.37, min: 0.88, acceleration: 0.006, groupe: 0.12, joggeur: 0.25, tank: 0.08 }
     },
     debrief: {
         normal: 'Le mur tient. Plus solide qu\'avant, même. Et j\'ai fait monter une tour de guet. Si tu vois un marathonien, tu tires d\'en haut.',

@@ -109,9 +109,7 @@ REGLES_MISSION.brutus = (() => {
         ctx.translate(Math.round(finale.x) + 64 + sx, Math.round(finale.y));
         ctx.scale(-1, 1);
         if (finale.mort) { ctx.translate(32, 64); ctx.rotate(-Math.PI / 2); ctx.translate(-32, -64); }   // il tombe en arrière
-        const filtreB = Loot.filtre('brute', etat.temps);
-        if (filtreB) ctx.filter = filtreB;
-        ctx.drawImage(img, 0, 0, 64, 64);
+        Loot.dessiner(ctx, 'brute', img, 0, 0, 64, 64, etat.temps);
         ctx.restore();
         if (finale.criT > 0 && finale.cri) {
             // Le cri au-dessus de sa tête, écrit à l'endroit même quand l'écran est en miroir

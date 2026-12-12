@@ -8,11 +8,12 @@ MISSIONS_CAMPAGNE.push({
     // L'échantillon enfui a muté en Mastodonte : d'abord sa horde, puis elle arrive (elle est attirée par le Soldat).
     boss: {
         avant: { normal: 50, hardcore: 55 },       // zombies à repousser avant qu'elle n'arrive
+        pv: { normal: 25, hardcore: 25 },          // (24 au premier boss du Classique)
         ralenti: { normal: 3.5, hardcore: 4 }     // pendant le combat, la horde arrive autant de fois moins souvent
     },
     apparition: {
-        normal: { depart: 1.4, min: 1.0, acceleration: 0.006, groupe: 0.1, joggeur: 0.12, tank: 0.08 },
-        hardcore: { depart: 1.25, min: 0.9, acceleration: 0.006, groupe: 0.13, joggeur: 0.18, tank: 0.11 }
+        normal: { depart: 1.33, min: 0.95, acceleration: 0.006, groupe: 0.1, joggeur: 0.12, tank: 0.08 },
+        hardcore: { depart: 1.19, min: 0.85, acceleration: 0.006, groupe: 0.13, joggeur: 0.18, tank: 0.11 }
     },
     debrief: {
         normal: 'Elle est tombée. Et toi, tu es toujours debout. Le labo veut récupérer un morceau d\'elle. Je leur ai dit de se servir.',

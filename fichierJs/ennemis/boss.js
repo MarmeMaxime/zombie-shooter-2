@@ -1,6 +1,7 @@
 /* =========================================================================
-   BOSS : apparition toutes les 3 minutes, à tour de rôle le Mastodonte, le
-   Fossoyeur (fossoyeur.js) et le Ferrailleur (ferrailleur.js), barre de vie en haut de l'écran.
+   BOSS : apparition toutes les 3 minutes, à tour de rôle le Mastodonte, le Fossoyeur
+   (fossoyeur.js), le Ferrailleur (ferrailleur.js) et le Candidat (candidat.js), barre de
+   vie en haut de l'écran.
    LE MASTODONTE : crachats d'acide, invocations.
    Réglages : CONFIG.boss ; sprite : assets/monstres/mastodonte/ ; il fait partie de la liste
    « zombies » (zombie.js) pour les tirs et les collisions.
@@ -9,7 +10,6 @@
 TYPES_ZOMBIE.boss = {
     config: CONFIG.boss,
     images: SPRITES_BOSS.marche,
-    imagesCharge: SPRITES_BOSS.charge,
     estBoss: true,
     mort: { style: 'colosse' },
     comportement: {
@@ -35,6 +35,9 @@ TYPES_ZOMBIE.boss = {
 };
 const est_boss = type => Boolean(TYPES_ZOMBIE[type] && TYPES_ZOMBIE[type].estBoss);
 
+// L'ordre d'arrivée en Classique et en Vagues (puis on recommence)
+const TOUR_DES_BOSS = ['boss', 'fossoyeur', 'ferrailleur', 'candidat'];
+
 let boss = null;
 let prochainBoss = CONFIG.boss.intervalle;
 let bossApparus = 0;
@@ -50,8 +53,8 @@ function reset_boss() {
 }
 
 function faire_apparaitre_boss(largeurCanvas, hauteurCanvas, typeImpose = null) {
-    // À tour de rôle : Mastodonte, Fossoyeur, Ferrailleur… (une mission de la campagne peut imposer le sien)
-    const type = typeImpose || ['boss', 'fossoyeur', 'ferrailleur'][bossApparus % 3];
+    // À tour de rôle (une mission de la campagne peut imposer le sien)
+    const type = typeImpose || TOUR_DES_BOSS[bossApparus % TOUR_DES_BOSS.length];
     const cfg = TYPES_ZOMBIE[type].config;
     const pv = Math.min(cfg.pvMax, cfg.pvBase + cfg.pvParBoss * bossApparus);   // chaque boss est plus résistant que le précédent
     bossApparus++;

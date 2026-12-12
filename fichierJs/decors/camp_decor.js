@@ -18,21 +18,10 @@ const CAMP = {
 const decor_camp = (() => {
     const caches = new Map();
 
-    function hasard(graine) {
-        let s = graine >>> 0;
-        return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-    }
-
     function construire(W, H, etape) {
-        const c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const g = c.getContext('2d');
+        const { c, g, r, rect, choix, ombre } = toile_decor(W, H, 7);
         g.imageSmoothingEnabled = false;
         g.drawImage(decor_combat(W, H), 0, 0);
-        const r = hasard(7);
-        const rect = (x, y, l, h, couleur) => { g.fillStyle = couleur; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(l)), Math.max(1, Math.round(h))); };
-        const choix = liste => liste[Math.floor(r() * liste.length)];
-        const ombre = fn => { g.globalAlpha = 0.3; fn(); g.globalAlpha = 1; };
         const B = CAMP.bord;
 
         // Terre battue du camp (elle recouvre la fin des rails), grain et traces de pas

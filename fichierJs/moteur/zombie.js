@@ -19,6 +19,9 @@
        blesse(z)                touché sans être tué
        mort(z)                  au moment de sa mort
        dessiner(ctx, z)         dessin propre (sinon l'image de marche)
+       sousTerre(z)             true : hors d'atteinte (tirs, explosions, foudre, pouvoirs),
+                                sauf l'onde de choc de Brutus, qui secoue le sol
+       pasDeCadavre             pas de corps qui tombe (ou une fonction z => true/false)
    Leurs effets à l'écran passent par EXTENSIONS : { reset(), maj(dt), dessiner(ctx) }.
    ========================================================================= */
 // Images de marche d'un monstre : assets/monstres/<dossier>/marche1..n.png
@@ -76,8 +79,11 @@ function hitbox(x, y, taille) {
     return { x: x + r, y: y + r, largeur: taille - 2 * r, hauteur: taille - 2 * r };
 }
 
-// Un monstre de forme particulière (le Rampant, au ras du sol) peut avoir sa propre hitbox
-const hitbox_zombie = z => (comportement(z).hitbox ? comportement(z).hitbox(z) : hitbox(z.x, z.y, z.taille));
+// Un monstre de forme particulière (le Rampant, au ras du sol) peut avoir sa propre hitbox ;
+// sous terre (le Mineur), il n'en a plus : rien ne peut le toucher, et il ne touche personne
+const sous_terre = z => Boolean(comportement(z).sousTerre && comportement(z).sousTerre(z));
+const HORS_ATTEINTE = { x: -1e6, y: -1e6, largeur: 0, hauteur: 0 };
+const hitbox_zombie = z => (sous_terre(z) ? HORS_ATTEINTE : comportement(z).hitbox ? comportement(z).hitbox(z) : hitbox(z.x, z.y, z.taille));
 
 // Zombie touché le plus proche du joueur (le plus à gauche)
 function trouver_cible(zone) {
@@ -208,7 +214,7 @@ function toucher_zombie(z, degats = 1, tir) {
     // ne comptent que pour une victime, à la mort du Rampant (jauge, missions, succès, bilan).
     const victime = !TYPES_ZOMBIE[z.type].config.devient;
     if (victime && etat.tues) etat.tues[z.type] = (etat.tues[z.type] || 0) + 1;   // bilan de fin de partie
-    if (!comp.pasDeCadavre) ajouter_cadavre(z);
+    if (!(typeof comp.pasDeCadavre === 'function' ? comp.pasDeCadavre(z) : comp.pasDeCadavre)) ajouter_cadavre(z);
     if (comp.mort) comp.mort(z);
     ajouter_score(Math.round(TYPES_ZOMBIE[z.type].config.points * Nuit.bonus()));   // la nuit rapporte plus
     if (!victime) { Son.effet('mort'); return; }
@@ -371,6 +377,20 @@ function dessiner_etourdi(ctx, z) {
     ctx.restore();
 }
 
+/* Le monde recule de dx (la route de la centrale, quand on avance) : les zombies, et tout ce
+   qui est posé par terre avec eux (corps tombés et leurs éclaboussures, jambes du Pourri,
+   flaques de la Pondeuse, boucliers et étincelles, cartouches et fumée de l'Émeutier). Un corps n'est qu'un dessin : il recule
+   avec la route, mais ne compte toujours pour rien (pas dans zombies : ni victime, ni passage, ni contact). */
+function decaler_monde(dx) {
+    const decaler = o => { o.x -= dx; };
+    for (const z of zombies) if (!z.surCamion) decaler(z);
+    for (const c of cadavres) { decaler(c); c.particules.forEach(decaler); c.poussiere.forEach(decaler); }
+    for (const liste of [typeof jambesPourries !== 'undefined' && jambesPourries, typeof eclaboussures !== 'undefined' && eclaboussures, typeof eclats !== 'undefined' && eclats,
+        typeof fumigenes !== 'undefined' && fumigenes, typeof fumees !== 'undefined' && fumees, effets]) {
+        if (liste) liste.forEach(decaler);
+    }
+}
+
 function draw_zombies(ctx) {
     draw_cadavres(ctx);
     draw_crachats(ctx);
@@ -384,7 +404,7 @@ function draw_zombies(ctx) {
         if (z === boss) continue;   // la barre de vie d'un boss est en haut de l'écran
 
         // Barre de vie des zombies blessés
-        if (z.pv < z.pvMax) {
+        if (z.pv < z.pvMax && !sous_terre(z)) {
             const largeur = z.taille - 16;
             ctx.fillStyle = '#400';
             ctx.fillRect(z.x + 8, z.y - 6, largeur, 4);

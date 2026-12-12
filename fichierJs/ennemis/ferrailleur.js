@@ -1,5 +1,5 @@
 /* =========================================================================
-   BOSS « LE FERRAILLEUR » (à tour de rôle avec le Mastodonte et le Fossoyeur, boss.js)
+   BOSS « LE FERRAILLEUR » (à tour de rôle avec les autres boss, boss.js)
    Un mutant colossal couvert d'une armure de ferraille.
    - Armé : chaque tir arrache une pièce d'armure (une salve de plombs ou une
      grenade = un tir), sans lui faire perdre de PV. Il suit la ligne du joueur

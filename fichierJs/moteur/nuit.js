@@ -33,9 +33,12 @@ function yeux(z) {
         case 'pourri': return [[28, 8]];      // tirés du Zombie : son œil à lui
         case 'rampant': return [[7, 30]];
         case 'promeneur': return [[28, 8]];
+        case 'emeutier': return [[28, 8]];    // (son œil dépasse du bandana)
         case 'chien': return [[10, 24]];
         case 'chanteuse': return [[29, 10]];  // tirée du Tank
+        case 'mineur': return z.mineur.etat === 'marche' ? [SPRITES_MINEUR.oeil[z.etape % SPRITES_MINEUR.oeil.length]] : [];
         case 'ferrailleur': return z.fer && z.fer.creuse > 0 ? [[31, 59]] : [[27, 39]];   // sprite de 128 px
+        case 'candidat': return sous_terre(z) ? [] : [[56, 24]];   // sprite de 128 px
         default: return [[t * 0.42, t * 0.08], [t * 0.42 + 4, t * 0.08]];
     }
 }
@@ -52,19 +55,24 @@ function dessiner_lampe(ctx, neons, intensite = 1) {
     // Les néons du quai qui grésillent encore (métro)
     if (neons) {
         const t = etat.temps;
-        neons.forEach(([fx, ny], i) => {
+        neons.forEach(([fx, ny, r = 58, force = 0.55], i) => {   // (les réverbères de la préfecture éclairent plus loin)
             const panne = Math.sin(t * (3 + i) + i * 7) + Math.sin(t * 11.3 + i * 2) > 1.5;   // il saute de temps en temps
-            if (!panne) lumieres.push({ x: fx * MONDE.largeur, y: ny, r: 58, force: 0.55 });
+            if (!panne) lumieres.push({ x: fx * MONDE.largeur, y: ny, r, force });
         });
     }
     // Un Infirmier qui soigne : la lueur de ses soins le trahit
     for (const z of zombies) if (z.type === 'infirmier' && z.soin && z.soin.anim > 0) lumieres.push({ x: z.x + z.taille / 2, y: z.y + z.taille / 2, r: 90, force: 0.7 });
+    // La lampe frontale du Mineur, une fois sorti de terre
+    for (const z of zombies) if (z.type === 'mineur' && z.mineur.etat === 'marche') {
+        const [lx, ly] = SPRITES_MINEUR.lampe[z.etape % SPRITES_MINEUR.lampe.length];
+        lumieres.push({ x: z.x + lx * z.taille / 64, y: z.y + ly * z.taille / 64, r: 34, force: 0.6 });
+    }
     // Nuit noire : hors de la lampe, on ne voit que les yeux
     nuit(ctx, MONDE.largeur, MONDE.hauteur, lumieres, 0.985 * intensite);
     ctx.save();
     ctx.globalAlpha = intensite;
     ctx.fillStyle = '#ffe070';
-    for (const z of zombies) for (const [ex, ey] of yeux(z)) ctx.fillRect(Math.round(z.x + ex), Math.round(z.y + ey), 2, 2);
+    for (const z of zombies) for (const [ex, ey] of yeux(z)) if (!dans_la_fumee(z.x + ex, z.y + ey)) ctx.fillRect(Math.round(z.x + ex), Math.round(z.y + ey), 2, 2);
     // La croix rouge de l'Infirmier (sur sa coiffe) se voit dans le noir : on sait qui viser en premier
     ctx.fillStyle = '#ff4040';
     for (const z of zombies) if (z.type === 'infirmier') {

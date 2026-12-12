@@ -8,8 +8,8 @@ MISSIONS_CAMPAGNE.push({
     // Que des zombies normaux, mais beaucoup, et de plus en plus vite
     objectif: { normal: 60, hardcore: 80 },
     apparition: {
-        normal: { depart: 1.3, min: 0.8, acceleration: 0.008, groupe: 0.12 },
-        hardcore: { depart: 1.2, min: 0.75, acceleration: 0.008, groupe: 0.15 }
+        normal: { depart: 1.24, min: 0.76, acceleration: 0.008, groupe: 0.12 },
+        hardcore: { depart: 1.14, min: 0.71, acceleration: 0.008, groupe: 0.15 }
     },
     debrief: {
         normal: 'Pas mal, Soldat. Premier jour, et personne n\'est mort. À part eux.',

@@ -7,19 +7,8 @@
    Recalculé seulement quand la largeur du monde change (forme de l'écran).
    ========================================================================= */
 const decor_entrainement = (() => {
-    let cache = null, largeurCache = 0;
-
-    // Hasard reproductible : le décor est identique à chaque fois
-    function hasard(graine) {
-        let s = graine >>> 0;
-        return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-    }
-
     function construire(W, H) {
-        const c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const g = c.getContext('2d');
-        const r = hasard(1942);
+        const { c, g, r } = toile_decor(W, H, 1942);
         const rect = (x, y, l, h, couleur) => { g.fillStyle = couleur; g.fillRect(Math.round(x), Math.round(y), Math.round(l), Math.round(h)); };
 
         // Terre battue, avec des taches et des touffes d'herbe
@@ -97,10 +86,5 @@ const decor_entrainement = (() => {
         return c;
     }
 
-    // Le décor à la largeur actuelle du monde (mis en cache)
-    return () => {
-        const W = Math.round(MONDE.largeur);
-        if (!cache || largeurCache !== W) { cache = construire(W, MONDE.hauteur); largeurCache = W; }
-        return cache;
-    };
+    return decor_en_cache(construire);
 })();

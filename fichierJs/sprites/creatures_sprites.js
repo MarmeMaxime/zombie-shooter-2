@@ -34,6 +34,15 @@ const SPRITES_PROMENEUR = {
     main: [[10, 31], [18, 36], [26, 29], [24, 31], [17, 36], [11, 33]],
     collier: [[15, 23], [15, 24], [15, 25], [15, 24], [15, 23], [15, 22], [15, 21], [15, 22]]
 };
+// lampe : sa lampe frontale, oeil : son œil, image par image (pixels du sprite ; zombies_derives.js), pour la nuit
+const SPRITES_MINEUR = {
+    marche: images('monstres/mineur/marche', 6),
+    sortie: images('monstres/mineur/sortie', 6),   // sa sortie de terre (la pioche plantée, il se hisse)
+    lampe: [[25, 3], [26, 4], [25, 4], [25, 4], [26, 4], [28, 4]],
+    oeil: [[28, 8], [29, 9], [28, 9], [28, 9], [29, 9], [31, 9]]
+};
+// L'Émeutier (tiré du Zombie : zombies_derives.js)
+const SPRITES_EMEUTIER = { marche: images('monstres/emeutier/marche', 6) };
 // bouche : où naissent les notes de musique, pour chaque image du chant (pixels du sprite)
 const SPRITES_CHANTEUSE = { marche: images('monstres/chanteuse/marche', 12), chant: images('monstres/chanteuse/chant', 4), bouche: [[31, 16], [36, 16], [32, 16], [36, 16]] };
 // Le Ferrailleur : corps nu (marche, creuse) ; ses 6 pièces d'armure posées sur chaque image de
@@ -45,5 +54,13 @@ const SPRITES_FERRAILLEUR = {
     plaques: images('monstres/ferrailleur/plaque', 6),
     portees: [1, 2, 3, 4, 5, 6].map(k => images('monstres/ferrailleur/armure' + k + '-', 8)),
     ancres: [[40, 74], [48, 58], [60, 28], [36, 34], [8, 60], [22, 14]]   // jupe, plaque, portière, enjoliveur, pare-chocs, seau
+};
+// Le Candidat (outils/sprites/candidat_sprite.js)
+const SPRITES_CANDIDAT = {
+    marche: images('monstres/candidat/marche', 8),
+    discours: images('monstres/candidat/discours', 4),
+    bouchon: images('monstres/candidat/bouchon', 2),
+    coupe: images('monstres/candidat/coupe', 2),
+    sono: images('campagne/sono', 2)   // l'enceinte de sa salle (le portrait de l'enregistrement)
 };
 const SPRITES_ATTACHE = { attache: images('monstres/zombie-attache/attache', 8), poteau: image('monstres/zombie-attache/poteau') };

@@ -242,7 +242,6 @@ const Sauvegarde = (() => {
         restaurer,
         telecharger,
         analyser,
-        importer,
-        VERSION
+        importer
     };
 })();

@@ -20,7 +20,6 @@ const Langue = (() => {
     const options = Sauvegarde.donnees.options;
     const code = Object.hasOwn(LANGUES, options.langue) ? options.langue : 'fr';
     const colonne = { en: 0, es: 1 }[code];
-    const manquants = new Set();   // textes sans traduction (pour les tests)
 
     // Grognements de base, étirés à la longueur du mot d'origine
     const GROGNEMENTS = ['grr', 'arrgh', 'brains', 'uuh', 'rhaa', 'mmh', 'gnn', 'hrr', 'blarg', 'aah', 'grou', 'urgh', 'braa', 'heuu'];
@@ -43,9 +42,7 @@ const Langue = (() => {
         if (code === 'fr' || !texte) return texte;
         if (code === 'zombie') return zombifier(texte);
         const t = TRADUCTIONS[texte];
-        if (t) return t[colonne];
-        manquants.add(texte);
-        return texte;
+        return t ? t[colonne] : texte;
     }
 
     function T(texte, variables) {
@@ -91,7 +88,7 @@ const Langue = (() => {
         location.reload();   // tout le texte est recalculé dans la nouvelle langue
     }
 
-    return { code, T, traduire_objets, traduire_page, choisir, manquants, locale: LANGUES[code].locale };
+    return { code, T, traduire_objets, traduire_page, choisir, locale: LANGUES[code].locale };
 })();
 const T = Langue.T;
 
@@ -99,5 +96,5 @@ const T = Langue.T;
 Langue.traduire_objets(Object.values(CONFIG.personnages), ['nom', 'description']);
 Langue.traduire_objets(Object.values(CONFIG.armes), ['nom']);
 Langue.traduire_objets(Object.values(CONFIG.pouvoirs), ['nom', 'description']);
-Langue.traduire_objets([CONFIG.boss, CONFIG.fossoyeur, CONFIG.ferrailleur], ['nom']);
+Langue.traduire_objets([CONFIG.boss, CONFIG.fossoyeur, CONFIG.ferrailleur, CONFIG.candidat], ['nom']);
 if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = Langue.code === 'zombie' ? 'fr' : Langue.code;

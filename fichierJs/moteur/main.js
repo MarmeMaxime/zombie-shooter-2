@@ -2,7 +2,7 @@
    BOUCLE DE JEU, SCORE, VIES ET FIN DE PARTIE
    ========================================================================= */
 const canvas = document.getElementById('jeu');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });   // opaque (le décor couvre tout) : moins de travail pour l'affichage
 
 
 /* ---------- Monde de jeu et plein écran ----------

@@ -76,7 +76,7 @@ function foudroyer(p, premier) {
         const de = centre(touches[touches.length - 1]);
         let suivant = null, meilleure = Infinity;
         for (const z of zombies) {
-            if (touches.includes(z) || z.x >= MONDE.largeur - z.taille * 0.3) continue;   // pas encore à l'écran
+            if (touches.includes(z) || z.x >= MONDE.largeur - z.taille * 0.3 || sous_terre(z)) continue;   // pas encore à l'écran, ou sous terre
             const c = centre(z);
             // Distance comptée en unités de référence (même portée de saut sur tout écran)
             const d = Math.hypot((c.x - de.x) / MONDE.echelleX, c.y - de.y);
@@ -178,7 +178,7 @@ function update_balles(dt, largeurCanvas, hauteurCanvas) {
             else toucher_zombie(cible, p.degats, p.tir);
             return false;
         }
-        // Fin de « La Débandade » : Brutus arrive, et une balle peut le toucher (tir ami)
+        // Ce que la mission met sur le chemin d'un tir : Brutus qui arrive (« La Débandade »), une caisse (« Retour à l'envoyeur »)
         if (etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.balle(trajet)) return false;
         if (p.portee <= 0) {
             if (p.type === 'grenade') exploser(p);

@@ -43,7 +43,7 @@ MISSIONS_CAMPAGNE.push({
             ]
         }
     },
-    // Tous les monstres déjà croisés dans la campagne (sauf l'Anti-émeute, gardé pour plus tard)
+    // Tous les monstres déjà croisés dans la campagne (l'Anti-émeute et l'Émeutier arrivent à « Dispersez-vous »)
     apparition: {
         normal: { depart: 1.7, min: 1.15, acceleration: 0.004, groupe: 0.15, tank: 0.05, joggeur: 0.04, infirmier: 0.03, pondeuse: 0.02, pourri: 0.05, promeneur: 0.04, chanteuse: 0.02 },
         hardcore: { depart: 1.6, min: 1.05, acceleration: 0.005, groupe: 0.18, tank: 0.06, joggeur: 0.05, infirmier: 0.04, pondeuse: 0.03, pourri: 0.06, promeneur: 0.05, chanteuse: 0.03 }
@@ -100,7 +100,7 @@ MISSIONS_CAMPAGNE.push({
             { qui: 'soldat', texte: '…' },
             { qui: 'odette', texte: 'Un taiseux. Moi, c\'est Odette. Je fais tourner cette centrale depuis le premier jour. … Un mot de ton Sergent ? Fais voir.' },
             { qui: 'odette', texte: '« Plus de courant. Un labo. Un remède. Au secours. » Il écrit comme il parle, lui.' },
-            { qui: 'odette', texte: 'Un remède… Trois ans que j\'envoie du courant à tous les camps de la zone sans savoir à quoi il sert. Pour une fois, je sais.' },
+            { qui: 'odette', texte: 'Un remède… Six mois que j\'envoie du courant à tous les camps de la zone sans savoir à quoi il sert. Pour une fois, je sais.' },
             { qui: 'odette', texte: 'Mais mes techniciens ne peuvent pas partir : sans eux, les turbines calent. Je vais te prêter ma meilleure travailleuse.' },
             { qui: 'odette', texte: 'Lassie ! On a besoin de toi !', action: 'lassie' },
             { qui: 'lassie', texte: 'J\'arrive, j\'arrive ! … C\'est qui, la boîte de conserve ?' },
@@ -114,7 +114,7 @@ MISSIONS_CAMPAGNE.push({
             { qui: 'odette', texte: 'Halte ! … Ah. Pas un pilleur. Un pilleur ne serait pas venu à pied, avec la moitié de la route à ses trousses.' },
             { qui: 'brutus', texte: 'Bonjour, madame. Brutus, du camp du Sergent. On n\'a plus de courant, et le labo va perdre son remède.' },
             { qui: 'odette', texte: 'Odette. Je fais tourner cette centrale depuis le premier jour. … Un remède, tu dis ?' },
-            { qui: 'odette', texte: 'Trois ans que j\'envoie du courant à tous les camps de la zone sans savoir à quoi il sert. Pour une fois, je sais.' },
+            { qui: 'odette', texte: 'Six mois que j\'envoie du courant à tous les camps de la zone sans savoir à quoi il sert. Pour une fois, je sais.' },
             { qui: 'odette', texte: 'Mais mes techniciens ne peuvent pas partir : sans eux, les turbines calent. Je vais te prêter ma meilleure travailleuse.' },
             { qui: 'odette', texte: 'Lassie ! On a besoin de toi !', action: 'lassie' },
             { qui: 'lassie', texte: 'J\'arrive, j\'arrive ! … C\'est qui, le frigo ?' },
@@ -128,7 +128,7 @@ MISSIONS_CAMPAGNE.push({
             { qui: 'odette', texte: 'Halte ! … Ah. Pas une pilleuse. Une pilleuse ne serait pas venue à pied, avec la moitié de la route à ses trousses.' },
             { qui: 'mira', texte: 'Mira, du génie. Le camp du Sergent est dans le noir, et son labo cherche un remède. Il nous faut du courant.' },
             { qui: 'odette', texte: 'Odette. Je fais tourner cette centrale depuis le premier jour. … Un remède, tu dis ?' },
-            { qui: 'odette', texte: 'Trois ans que j\'envoie du courant à tous les camps de la zone sans savoir à quoi il sert. Pour une fois, je sais.' },
+            { qui: 'odette', texte: 'Six mois que j\'envoie du courant à tous les camps de la zone sans savoir à quoi il sert. Pour une fois, je sais.' },
             { qui: 'odette', texte: 'Mais mes techniciens ne peuvent pas partir : sans eux, les turbines calent. Je vais te prêter ma meilleure travailleuse.' },
             { qui: 'odette', texte: 'Lassie ! On a besoin de toi !', action: 'lassie' },
             { qui: 'lassie', texte: 'J\'arrive, j\'arrive ! … C\'est qui, celle qui sent la poudre ?' },
@@ -138,12 +138,69 @@ MISSIONS_CAMPAGNE.push({
             { qui: 'odette', texte: 'C\'est bien ce qui m\'inquiète. … Ramène-la-moi entière. Et ton camp aura son courant.', bouton: 'En route ▶' }
         ]
     },
+    // De retour au camp avec Lassie (sa scène : SCENES_CAMPAGNE.c4m1retour, plus bas) : tout le monde la
+    // rencontre, elle rallume le labo… et on apprend pourquoi le courant de la centrale n'arrive pas
+    // jusqu'au camp (l'éboulement de « Au fond du trou »). Seul le début change selon qui l'a ramenée.
+    retour: (() => {
+        const suite = [
+            { qui: 'sergent', texte: 'Une mutante. Dans mon camp.' },
+            { qui: 'brutus', texte: 'Chef, Gégé aussi est un mutant. Et c\'est le meilleur boxeur que je connaisse.' },
+            { qui: 'sergent', texte: 'Je n\'ai rien contre les oreilles, Brutus. J\'ai quelque chose contre le noir.' },
+            { qui: 'labo', texte: 'Sergent ! Les batteries sont à deux pour cent ! Les congélateurs commencent à chauffer !' },
+            { qui: 'lassie', texte: 'Où est-ce que je me branche ?' },
+            { qui: 'sergent', texte: 'Sur la porte du labo. Et pas sur ma cafetière.' },
+            { qui: 'lassie', texte: 'Trop tard. … Je plaisante.', action: 'branche' },
+            { qui: 'labo', texte: 'Le courant est revenu ! Les congélateurs repartent ! Les échantillons sont sauvés !' },
+            { qui: 'lassie', texte: 'Je veux bien jouer les piles une nuit. Pas toute ma vie. Pourquoi le courant d\'Odette n\'arrive pas jusqu\'ici ?' },
+            { qui: 'sergent', texte: 'La ligne de la centrale suit la route. Le premier jour, un éboulement l\'a coupée. Depuis, on vit au générateur.' },
+            { qui: 'sergent', texte: 'C\'est pour ça que j\'ai fait venir une artificière. Pour déblayer cette route.' },
+            { qui: 'mira', texte: 'Et ça fait des semaines que j\'attends que vous me disiez oui.' },
+            { qui: 'sergent', texte: 'J\'attendais que vous vous calmiez. Un pont, un lotissement, une nationale, une casse…' },
+            { qui: 'mira', texte: 'Je suis très calme.' },
+            { qui: 'soldat', texte: '…' },
+            { qui: 'sergent', texte: '… Bon. Mira, vous avez le droit. Par écrit. Un rocher. Pas un caillou de plus.' },
+            { qui: 'mira', texte: 'Par écrit ! Brutus, tu as vu ? Par écrit !' },
+            { qui: 'brutus', texte: 'J\'ai vu. Je l\'encadre, si tu veux.' },
+            { qui: 'sergent', texte: 'Lassie, vous l\'accompagnez. Une fois la roche partie, vous raccordez les câbles. Et vous la surveillez.' },
+            { qui: 'lassie', texte: 'Une artificière, une pile, et une route pleine de zombies. Qu\'est-ce qui pourrait mal tourner ?', bouton: 'Fin ▶' }
+        ];
+        return {
+            soldat: [
+                { qui: 'sergent', texte: 'Soldat ! Te voilà. Et tu ramènes… quelqu\'un. Avec des oreilles.' },
+                { qui: 'soldat', texte: '…' },
+                { qui: 'lassie', texte: 'Lassie, de la centrale. Odette me prête. Il ne m\'a pas dit un mot de tout le chemin, il est toujours comme ça ?' },
+                ...suite
+            ],
+            brute: [
+                { qui: 'brutus', texte: 'Chef ! J\'ai ramené le courant ! Elle s\'appelle Lassie.' },
+                { qui: 'lassie', texte: 'Lassie, de la centrale. Odette me prête. Et il m\'a parlé de son gorille tout le long du chemin.' },
+                ...suite
+            ],
+            grenadier: [
+                { qui: 'mira', texte: 'Sergent, je vous présente Lassie. Et non, je n\'ai rien fait sauter en route.' },
+                { qui: 'lassie', texte: 'Lassie, de la centrale. Odette me prête. Elle a regardé chaque rocher du chemin comme un gâteau d\'anniversaire.' },
+                ...suite
+            ]
+        };
+    })(),
     texteFin: {
         victoire: 'La centrale est là, et ses fenêtres sont allumées. Quelqu\'un attend au portail.',
         echec: 'La route est restée aux zombies. Le camp attend toujours son courant.',
         panne: 'Le courant a lâché avant la centrale. Le camp est dans le noir.'
     }
 });
+
+/* Le retour au camp (après la sortie devant la centrale : m.retour), de jour : tout le monde est là,
+   Lassie arrive à pied par la droite. Elle se branche sur la porte du labo (action « branche »). */
+SCENES_CAMPAGNE.c4m1retour = {
+    sergent: { x: CAMP.sergent.x, y: CAMP.sergent.y },
+    soldat: { x: 182, y: 204 },
+    brutus: { x: 92, y: 236, versDroite: true },
+    mira: { x: 190, y: 258, depuis: 190 },                      // près du feu
+    lassie: { x: 30, y: 168, depuis: 560, versDroite: true },   // à côté du bunker du labo, tournée vers les autres
+    attente: 2600,
+    lignes: []
+};
 
 /* L'intro : le camp, la nuit, dans le noir (le générateur est mort ; seul le feu éclaire).
    Tout le monde est là ; à la fin, on choisit qui part (campagne.js : choisir_perso).

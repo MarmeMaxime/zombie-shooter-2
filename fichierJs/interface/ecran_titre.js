@@ -6,7 +6,7 @@
    arrivent. Tout s'arrête pendant les parties pour ne rien coûter.
    ========================================================================= */
 (() => {
-    const toile = document.getElementById('fond-anime');
+    const toile = document.getElementById('fond-anime'), conteneur = document.getElementById('game-container');
     const c = toile.getContext('2d');
     const H = 400;                      // même hauteur de référence que le jeu
     let echelle = 1, L = 800;
@@ -105,19 +105,15 @@
         // Personnage choisi, avec son skin équipé
         const idPerso = typeof perso_choisi !== 'undefined' ? perso_choisi : 'soldat';
         const sprites = Loot.sprites(idPerso);
-        const filtre = Loot.filtre(idPerso, performance.now() / 1000);
-        c.save();
-        if (filtre) c.filter = filtre;
-        c.drawImage(perso.animTir > 0 ? sprites.tir : sprites.arret, xPerso(), perso.y, 64, 64);
-        c.restore();
+        Loot.dessiner(c, idPerso, perso.animTir > 0 ? sprites.tir : sprites.arret, xPerso(), perso.y, 64, 64, performance.now() / 1000);
     }
 
     function boucle(instant) {
         requestAnimationFrame(boucle);   // en premier : une image ratée n'arrête pas l'animation
         const dt = Math.min(0.05, (instant - dernier) / 1000);
         dernier = instant;
-        // Pendant une partie, le fond est caché : on ne calcule rien
-        if (!etat.enCours && !document.hidden) {
+        // Pendant une partie ou une scène de la campagne, le fond est caché : on ne calcule rien
+        if (!etat.enCours && !document.hidden && !conteneur.classList.contains('en-scene')) {
             if (toile.width !== Math.round(toile.clientWidth * (window.devicePixelRatio || 1))) redimensionner();
             if (!toile.width || !toile.height) return;   // fenêtre réduite ou cachée : rien à dessiner
             mettre_a_jour(dt);

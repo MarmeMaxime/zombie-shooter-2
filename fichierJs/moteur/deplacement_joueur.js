@@ -136,16 +136,15 @@ function draw_joueur(ctx) {
 
     // Filtre : clignotement rouge quand il est touché, sinon le skin équipé
     const clignote = joueur.touche > 0 && Math.floor(joueur.touche * 16) % 2 === 0;
-    const filtre = clignote ? 'brightness(1.4) sepia(1) hue-rotate(-50deg) saturate(6)' : Loot.filtre(joueur.perso, temps);
-
     const nw = img.naturalWidth || img.width || 64, nh = img.naturalHeight || img.height || 64;
     const x = joueur.x + dx, y = joueur.y;
-    ctx.save();
-    if (filtre) ctx.filter = filtre;
+    // Une aura (préparée une fois, lootbox.js) se dessine derrière, puis le sprite sans filtre par-dessus
+    const aura = !clignote && Loot.dessiner_aura(ctx, joueur.perso, img, x, y, t, t, temps);
+    const filtre = clignote ? 'brightness(1.4) sepia(1) hue-rotate(-50deg) saturate(6)' : aura ? '' : Loot.filtre(joueur.perso, temps);
+    const src = image_filtree(img, filtre);   // (filtre préparé une fois : images.js)
     // Jambes (fixes), puis buste décalé verticalement
-    ctx.drawImage(img, 0, nh * HANCHE_JOUEUR, nw, nh * (1 - HANCHE_JOUEUR), x, y + t * HANCHE_JOUEUR, t, t * (1 - HANCHE_JOUEUR));
-    ctx.drawImage(img, 0, 0, nw, nh * HANCHE_JOUEUR, x, y + busteY, t, t * HANCHE_JOUEUR);
-    ctx.restore();
+    ctx.drawImage(src, 0, nh * HANCHE_JOUEUR, nw, nh * (1 - HANCHE_JOUEUR), x, y + t * HANCHE_JOUEUR, t, t * (1 - HANCHE_JOUEUR));
+    ctx.drawImage(src, 0, 0, nw, nh * HANCHE_JOUEUR, x, y + busteY, t, t * HANCHE_JOUEUR);
     const skin = Loot.skin_equipe(joueur.perso);
     if (skin && skin.etoiles && !clignote) draw_etoiles(ctx, img, skin.etoiles, x, y, t, busteY, temps);
 }
@@ -299,7 +298,7 @@ const Joystick = (() => {
     zone.addEventListener('pointercancel', recentrer);
     zone.addEventListener('lostpointercapture', recentrer);
 
-    return { recentrer, relacher };
+    return { relacher };
 })();
 
 document.getElementById('btn-touch-buy').addEventListener('pointerdown', e => {

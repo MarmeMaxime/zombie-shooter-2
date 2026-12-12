@@ -17,22 +17,9 @@ const CASERNE = {
 };
 
 const decor_caserne = (() => {
-    const caches = new Map();
-
-    function hasard(graine) {
-        let s = graine >>> 0;
-        return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-    }
-
     function construire(W, H) {
-        const c = document.createElement('canvas');
-        c.width = W; c.height = H;
-        const g = c.getContext('2d');
-        const r = hasard(2718);
-        const rect = (x, y, l, h, couleur) => { g.fillStyle = couleur; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(l)), Math.max(1, Math.round(h))); };
-        const choix = liste => liste[Math.floor(r() * liste.length)];
+        const { c, g, r, rect, choix, rond } = toile_decor(W, H, 2718);
         const alpha = (a, fn) => { g.globalAlpha = a; fn(); g.globalAlpha = 1; };
-        const rond = (x, y, rx, ry, couleur) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = couleur; g.fill(); };
         const texte = (t, x, y, couleur, taille = 6) => { g.fillStyle = couleur; g.font = `bold ${taille}px monospace`; g.textAlign = 'center'; g.fillText(t, x, y); };
         const MUR = 150;   // bas du mur du fond
 
@@ -128,14 +115,7 @@ const decor_caserne = (() => {
         return c;
     }
 
-    return (largeur, hauteur = 400) => {
-        const W = Math.round(largeur), cle = W + 'x' + hauteur;
-        if (!caches.has(cle)) {
-            if (caches.size > 3) caches.clear();
-            caches.set(cle, construire(W, hauteur));
-        }
-        return caches.get(cle);
-    };
+    return decor_en_cache(construire);
 })();
 
 // Le bureau du Commandant (devant lui) : plateau en bois verni, dossiers, tasse, lampe, et la radio de campagne

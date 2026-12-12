@@ -1,3 +1,6 @@
 # Les outils et les tests (générateurs de sprites, enregistrement des bruitages, simulations,
 # sauvegarde de test) : ils restent sur l'ordinateur, pas dans le dépôt
 outils/
+
+# Les fichiers que le jeu n'utilise plus, gardés pour mémoire sur l'ordinateur
+ancien/
