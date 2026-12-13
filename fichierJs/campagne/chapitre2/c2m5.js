@@ -50,7 +50,7 @@ SCENES_CAMPAGNE.c2m5 = {
         { qui: 'sergent', texte: 'Des mois. Avec une carte.' },
         { qui: 'brutus', texte: 'Les guetteurs de Gégé avaient capté votre radio, pas votre adresse. Sur la carte, il y avait une flèche. « Est ». C\'est tout.' },
         { qui: 'brutus', texte: 'Alors j\'ai marché vers l\'est. De nuit, à cause du soleil. J\'ai bu dans les citernes des fermes. Et il y avait du monde sur la route.' },
-        { qui: 'chercheur', texte: 'Du monde ?' },
+        { qui: 'albert', texte: 'Du monde ?' },
         { qui: 'brutus', texte: 'Tout ce que vous connaissez. Les coureurs, les videuses, les infirmiers… et les femmes enceintes qui éclatent.' },
         { qui: 'sergent', texte: 'Le désert entier, en somme. Et tu les as tous gardés pour toi.' },
         { qui: 'brutus', texte: 'Le pire, c\'était le village. Tout le monde y était enterré. Et celui qui les avait enterrés creusait encore. Il m\'avait gardé une place.' },

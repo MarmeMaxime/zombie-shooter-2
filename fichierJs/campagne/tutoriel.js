@@ -2,32 +2,43 @@
    TUTORIEL : le Sergent (portrait : assets/campagne/sergent/)
    - Instructeur : quand il parle, la partie se fige et son message s'affiche
      au milieu de l'écran ; on l'accepte (bouton, Entrée, Espace ou A à la
-     manette), puis on joue. Il disparaît pendant qu'on joue.
+     manette), puis on joue. Il disparaît pendant qu'on joue. Tab passe toute la
+     discussion (main.js : passer_discussion).
    - Entraînement : une partie scriptée avec le Soldat, étape par étape. On
      ne peut pas y mourir et rien n'y est compté (succès, missions, stats).
      Proposé à la première partie, rejouable depuis l'écran « ? ».
    - Conseils : en vraie partie, une phrase à la première rencontre de chaque
      monstre, au premier pouvoir prêt et au premier score vert (désactivables).
    ========================================================================= */
+// Le raccourci, en petit dans un bouton qui passe une discussion : « Tab » (caché sur un écran
+// tactile), ou « Y » quand une manette est branchée
+function raccourci_passer() {
+    const manette = typeof navigator !== 'undefined' && navigator.getGamepads && [...navigator.getGamepads()].some(g => g && g.connected);
+    const s = document.createElement('span');
+    s.className = 'raccourci' + (manette ? '' : ' touche-pc');
+    s.textContent = manette ? 'Y' : 'Tab';
+    return s;
+}
+
 const Instructeur = (() => {
     const $i = id => document.getElementById(id);
     const boite = $i('instructeur'), texte = $i('instructeur-texte'), boutons = $i('instructeur-boutons');
     let parleJusque = 0, animation = null, suite = null, aFige = false;
 
-    /* Qui parle : le Sergent (par défaut), la personne du labo (on ne voit que
-       la porte du labo, son voyant clignote) ou le Soldat (son visage, tiré de
+    /* Qui parle : le Sergent (par défaut), Albert, du labo (tant qu'il est sous
+       terre, on ne voit que la porte, son voyant clignote) ou le Soldat (son visage, tiré de
        son sprite avec la tenue équipée ; il ne dit jamais rien). */
     const ORATEURS = {
         sergent: { nom: 'Sergent', image: ouvert => SPRITES_INSTRUCTEUR[ouvert ? 1 : 0] },
         sergentPyjama: { nom: 'Sergent', image: ouvert => SPRITES_INSTRUCTEUR.pyjama[ouvert ? 1 : 0] },
-        labo: { nom: 'Labo', image: ouvert => PORTE_LABO.portrait[ouvert ? 1 : 0] },
+        labo: { nom: 'Albert', image: ouvert => PORTE_LABO.portrait[ouvert ? 1 : 0] },
         radio: { nom: 'Éclaireur (radio)', image: ouvert => SPRITES_RADIO[ouvert ? 1 : 0] },
         soldat: { nom: 'Soldat', image: () => Loot.sprites('soldat').arret, cadre: [3, 0, 22, 22] },
         brutus: { nom: 'Brutus', image: () => Loot.sprites('brute').arret, cadre: [5, 0, 22, 22] },
-        chercheur: { nom: 'Labo', image: ouvert => SPRITES_CHERCHEUR[ouvert ? 1 : 0], cadre: [20, 2, 24, 24] },   // sorti du labo, dans l'ombre
+        albert: { nom: 'Albert', image: ouvert => SPRITES_ALBERT.portrait[ouvert ? 1 : 0] },   // sorti du labo
         // Gégé, le gorille (« Le Ring ») : un inconnu, jusqu'à ce que Brutus le reconnaisse
-        gorilleInconnu: { nom: '???', image: ouvert => SPRITES_BOXE.gorille.portrait[ouvert ? 1 : 0], cadre: [8, 9, 30, 30] },
-        gorille: { nom: 'Gégé', image: ouvert => SPRITES_BOXE.gorille.portrait[ouvert ? 1 : 0], cadre: [8, 9, 30, 30] },
+        gorilleInconnu: { nom: '???', image: ouvert => SPRITES_BOXE.gorille.portrait[ouvert ? 1 : 0], cadre: [10, 9, 37, 37] },
+        gorille: { nom: 'Gégé', image: ouvert => SPRITES_BOXE.gorille.portrait[ouvert ? 1 : 0], cadre: [10, 9, 37, 37] },
         // Chapitre 3 : Mira, son Commandant (caserne du génie), et le Sergent qu'on n'entend que par radio
         mira: { nom: 'Mira', image: () => Loot.sprites('grenadier').arret, cadre: [3, 0, 22, 22] },
         commandant: { nom: 'Commandant', image: ouvert => SPRITES_COMMANDANT.portrait[ouvert ? 1 : 0] },
@@ -57,7 +68,10 @@ const Instructeur = (() => {
     // bloque (ms) : on ne peut pas le passer tout de suite (fin de mission : on tirait encore
     // avec Espace, on ne doit pas zapper ce qu'il dit sans comprendre que c'est fini).
     let bloqueJusque = 0;
-    function parler(message, bouton, ensuite, qui = 'sergent', bloque = 0) {
+    // passer : d'autres répliques suivent, un second bouton permet de toutes les passer.
+    // avant() : revient à la réplique précédente (bouton ◀, flèche gauche, ou B à la manette).
+    let precedente = null;
+    function parler(message, bouton, ensuite, qui = 'sergent', bloque = 0, passer = false, avant = null) {
         orateur = qui;
         bloqueJusque = performance.now() + bloque;
         $i('instructeur-nom').textContent = T(ORATEURS[qui].nom);
@@ -67,20 +81,37 @@ const Instructeur = (() => {
             if (aFige) mettre_en_pause(true, false);   // pause sans l'écran « PAUSE »
         }
         suite = ensuite || null;
+        precedente = avant;
         boite.classList.remove('hidden');
         texte.textContent = message;
         const b = document.createElement('button');
         b.textContent = bouton || T('Compris, sergent !');
         b.addEventListener('click', () => { Son.bouton(); valider(); });
         boutons.replaceChildren(b);
+        if (avant) {
+            const a = document.createElement('button');
+            a.className = 'instructeur-passer';
+            a.textContent = '◀';
+            a.title = T('Réplique précédente');
+            a.addEventListener('click', () => { Son.bouton(); revenir(); });
+            boutons.prepend(a);
+        }
+        if (passer) {
+            const p = document.createElement('button');
+            p.className = 'instructeur-passer';
+            p.append(T('Tout passer ⏭'), raccourci_passer());
+            p.addEventListener('click', () => { Son.bouton(); passer_discussion(); });
+            boutons.append(p);
+        }
         if (bloque > 0) { b.disabled = true; setTimeout(() => { b.disabled = false; }, bloque); }
         // La bouche bouge le temps de « dire » la phrase
         parleJusque = performance.now() + Math.min(2600, 400 + message.length * 30);
         clearInterval(animation);
         let ouvert = false;
-        const VOIX = { sergent: 'voixSergent', sergentPyjama: 'voixSergent', labo: 'voixLabo', radio: 'voixRadio', brutus: 'voixBrutus', chercheur: 'voixLabo', gorilleInconnu: 'voixBrutus', gorille: 'voixBrutus', mira: 'voixMira', commandant: 'voixCommandant', sergentRadio: 'voixRadio', odette: 'voixOdette', lassie: 'voixLassie', miraRadio: 'voixMira', brutusRadio: 'voixBrutus', odetteRadio: 'voixOdette', megaphone: 'voixRadio', sono: 'voixCommandant' };   // le Soldat ne dit rien
+        const VOIX = { sergent: 'voixSergent', sergentPyjama: 'voixSergent', labo: 'voixLabo', radio: 'voixRadio', brutus: 'voixBrutus', albert: 'voixLabo', gorilleInconnu: 'voixBrutus', gorille: 'voixBrutus', mira: 'voixMira', commandant: 'voixCommandant', sergentRadio: 'voixRadio', odette: 'voixOdette', lassie: 'voixLassie', miraRadio: 'voixMira', brutusRadio: 'voixBrutus', odetteRadio: 'voixOdette', megaphone: 'voixRadio', sono: 'voixCommandant' };   // le Soldat ne dit rien
         if (qui === 'radio' || qui === 'sergentRadio' || qui === 'miraRadio' || qui === 'brutusRadio' || qui === 'odetteRadio') Son.effet('radio');
         animation = setInterval(() => {
+            if (figeDepuis !== null) return;   // l'écran PAUSE est par-dessus
             ouvert = performance.now() < parleJusque && !ouvert;
             if (ouvert && VOIX[orateur]) Son.effet(VOIX[orateur]);
             visage($i('instructeur-visage'), ouvert, orateur);
@@ -98,26 +129,52 @@ const Instructeur = (() => {
         if (ensuite) ensuite();
     }
 
+    // La réplique précédente : comme si on acceptait celle-ci, mais dans l'autre sens
+    function revenir() {
+        if (!ouvert() || !precedente) return;
+        suite = precedente;
+        bloqueJusque = 0;
+        valider();
+    }
+
+    // Toute la discussion d'un coup : chaque réplique est acceptée sans attendre, avec ce qu'elle déclenche.
+    // (une scène qui s'ouvre à la suite est une autre discussion)
+    function passer() {
+        while (ouvert()) { bloqueJusque = 0; valider(); }
+    }
+
+    // L'écran PAUSE s'ouvre par-dessus : il se tait, et finit sa phrase à la reprise
+    let figeDepuis = null;
+    function figer(valeur) {
+        if (valeur === (figeDepuis !== null)) return;
+        if (valeur) { figeDepuis = performance.now(); return; }
+        const duree = performance.now() - figeDepuis;
+        parleJusque += duree;
+        bloqueJusque += duree;
+        figeDepuis = null;
+    }
+
     function cacher() {
         clearInterval(animation);
         boite.classList.add('hidden');
-        suite = null;
+        suite = precedente = null;
     }
 
     const ouvert = () => !boite.classList.contains('hidden');
 
     // Entrée ou Espace pour accepter, avant les autres raccourcis du jeu
     window.addEventListener('keydown', e => {
-        if (!ouvert() || e.repeat || (e.code !== 'Enter' && e.code !== 'Space' && e.code !== 'NumpadEnter')) return;
-        if (!document.getElementById('options-overlay').classList.contains('hidden')) return;   // les réglages sont par-dessus
+        const arriere = e.code === 'ArrowLeft' && precedente;
+        if (!ouvert() || e.repeat || (!arriere && e.code !== 'Enter' && e.code !== 'Space' && e.code !== 'NumpadEnter')) return;
+        if (figeDepuis !== null || !document.getElementById('options-overlay').classList.contains('hidden')) return;   // la pause ou les réglages sont par-dessus
         e.preventDefault();
         e.stopImmediatePropagation();
-        valider();
+        if (arriere) revenir(); else valider();
     }, true);
 
     visage($i('instructeur-visage'), false);
     visage($i('proposition-visage'), false);
-    return { parler, valider, cacher, ouvert, parleEncore: () => performance.now() < parleJusque, nom: qui => (ORATEURS[qui] ? ORATEURS[qui].nom : qui) };
+    return { parler, valider, revenir, passer, figer, cacher, ouvert, parleEncore: () => performance.now() < parleJusque, nom: qui => (ORATEURS[qui] ? ORATEURS[qui].nom : qui) };
 })();
 
 // Nom d'une commande pour les consignes : la touche choisie, ou le bouton tactile

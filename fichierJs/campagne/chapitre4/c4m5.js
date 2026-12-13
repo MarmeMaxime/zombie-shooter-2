@@ -55,6 +55,7 @@ MISSIONS_CAMPAGNE.push({
                 { qui: 'sono', texte: 'Et si la lumière s\'éteint… pensez à moi.' }
             ],
             rallume: [{ qui: 'lassie', texte: 'Voilà. La lumière, c\'est mon métier. Pas le tien.' }],
+            enfume: [{ qui: 'lassie', texte: 'Il a vidé toutes ses réserves ! Je ne vois même plus mes mains !' }],
             revient: [{ qui: 'lassie', texte: 'Le courant revient tout seul. Même lui en a assez.' }]
         }
     },

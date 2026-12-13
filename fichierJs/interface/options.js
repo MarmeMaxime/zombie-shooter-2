@@ -121,17 +121,27 @@ const Options = (() => {
         }));
     }
 
+    const en_partie = () => !$o('game-view').classList.contains('hidden');
     function remplir_langues() {
-        $o('liste-langues').replaceChildren(...Object.entries(LANGUES).map(([code, l]) => {
+        const choisie = Langue.en_attente() ? Sauvegarde.donnees.options.langue : Langue.code;
+        $o('langue-attente').classList.toggle('hidden', !Langue.en_attente());
+        // (une langue pas encore apprise n'apparaît pas du tout : c'est une surprise)
+        $o('liste-langues').replaceChildren(...Object.entries(LANGUES).filter(([code]) => Langue.connue(code)).map(([code, l]) => {
             const b = document.createElement('button');
-            b.className = 'bouton-langue' + (code === Langue.code ? ' active' : '');
+            b.className = 'bouton-langue' + (code === choisie ? ' active' : '');
             b.textContent = l.nom;
-            b.addEventListener('click', () => Langue.choisir(code));
+            b.addEventListener('click', () => {
+                Son.bouton();
+                Langue.choisir(code);
+                // Changer de langue recharge la page : pas en pleine partie, elle serait perdue
+                if (en_partie() || !Langue.appliquer('btn-options')) remplir_langues();
+            });
             return b;
         }));
     }
 
     function ouvrir() {
+        if (typeof annuler_reprise === 'function') annuler_reprise();   // (pendant le 3, 2, 1 : retour à la pause)
         if (typeof etat !== 'undefined' && etat.enCours && !etat.pause) mettre_en_pause(true);   // on ne joue pas pendant les réglages
         attente = null;
         maj_son();

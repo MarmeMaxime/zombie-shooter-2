@@ -80,7 +80,7 @@ const Voitures = (() => {
         if (!sonnent.length && son) { son.arreter(); son = null; }
         if (!sonnent.length || diva()) return;
         for (const z of zombies) {
-            if (est_boss(z.type) || z.type === 'chanteuse' || z.etourdi > 0) continue;   // (étourdi : il ne bouge plus)
+            if (est_boss(z.type) || z.type === 'chanteuse') continue;
             const cx = z.x + z.taille / 2;
             let voiture = null;
             for (const v of sonnent) {

@@ -32,7 +32,7 @@ On commence avec le Soldat ; les autres se débloquent en avançant dans la camp
 | Perso | Arme | Pouvoir spécial |
 |---|---|---|
 | Soldat | Fusil : longue portée, une cible | Rafale : tir automatique pendant 3 s |
-| Brutus | Fusil à pompe : 5 plombs en éventail | Onde de choc : blesse et étourdit tout l'écran |
+| Brutus | Fusil à pompe : 5 plombs en éventail | Onde de choc : blesse tout l'écran |
 | Mira | Lance-grenades : dégâts de zone | Tapis de bombes : 6 obus |
 | Lassie | Fusil électrique : la foudre saute sur 3 zombies | Orage : frappe tout l'écran |
 
@@ -40,7 +40,7 @@ On commence avec le Soldat ; les autres se débloquent en avançant dans la camp
 
 - 19 monstres, dont 4 boss, à découvrir dans le bestiaire 📖.
 - 20 défis par personnage et 73 succès avec titres.
-- Des caisses de butin (monnaie du jeu uniquement) avec des tenues pour chaque perso.
+- Des caisses de butin (monnaie du jeu uniquement) avec des tenues pour chaque perso, et une réserve de café aux meilleures chances.
 
 ## Dossiers
 

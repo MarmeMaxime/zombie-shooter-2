@@ -15,11 +15,16 @@
 // Les néons du quai du métro (fraction de la largeur, hauteur) : ils grésillent dans le noir
 const NEONS_METRO = [[0.12, 40], [0.38, 40], [0.64, 40], [0.9, 40], [0.25, 362], [0.51, 362], [0.77, 362]];
 
-/* Où briller dans le noir : les yeux de chaque sprite (en pixels du sprite, coin haut
-   gauche). Le zombie et le Tank sont de face (deux yeux) ; les sprites générés sont de
-   profil, tournés vers la gauche (un seul œil, là où leur sprite le dessine). */
+// L'œil des monstres dont la tête bouge en marchant, image par image (pixels du sprite)
+const OEIL_ZOMBIE = [[28, 8], [27, 8], [26, 8], [25, 8], [25, 8], [27, 8]];
+const OEIL_TANK = [[27, 7], [30, 7], [27, 7], [32, 7], [29, 7], [34, 7], [30, 6], [29, 6], [28, 6], [28, 7], [33, 7], [29, 7]];   // et la magical girl
+const OEIL_BOXEUR = { marche: [[24, 12], [24, 11], [24, 10], [24, 10], [24, 10], [24, 11]], esquive: [[21, 17], [18, 22], [18, 22], [21, 17]] };
+
+/* Où briller dans le noir : l'œil de chaque sprite (en pixels du sprite, coin haut
+   gauche). Ils sont tous de profil, tournés vers la gauche : un seul œil. */
 function yeux(z) {
-    const t = z.taille;
+    const image = liste => [liste[z.etape % liste.length]];
+    const tangue = z.etape % 4 < 2 ? 0 : 2;   // les gros boss montent et descendent de 2 px en marchant
     switch (z.type) {
         case 'joggeur': {
             const e = z.joggeur && z.joggeur.etat;
@@ -29,17 +34,21 @@ function yeux(z) {
         case 'emeute': return [[25, 14]];
         case 'pondeuse': return [[25, 15]];
         case 'tombe': return [];   // une pierre tombale n'a pas d'yeux
-    case 'larve': return [[7, 28]];
+        case 'larve': return [[7, 28]];
         case 'pourri': return [[28, 8]];      // tirés du Zombie : son œil à lui
         case 'rampant': return [[7, 30]];
         case 'promeneur': return [[28, 8]];
         case 'emeutier': return [[28, 8]];    // (son œil dépasse du bandana)
         case 'chien': return [[10, 24]];
         case 'chanteuse': return [[29, 10]];  // tirée du Tank
-        case 'mineur': return z.mineur.etat === 'marche' ? [SPRITES_MINEUR.oeil[z.etape % SPRITES_MINEUR.oeil.length]] : [];
+        case 'mineur': return z.mineur.etat === 'marche' ? image(SPRITES_MINEUR.oeil) : [];
         case 'ferrailleur': return z.fer && z.fer.creuse > 0 ? [[31, 59]] : [[27, 39]];   // sprite de 128 px
         case 'candidat': return sous_terre(z) ? [] : [[56, 24]];   // sprite de 128 px
-        default: return [[t * 0.42, t * 0.08], [t * 0.42 + 4, t * 0.08]];
+        case 'tank': case 'magicalgirl': return image(OEIL_TANK);
+        case 'boxeur': return image(z.boxe.esquive > 0 ? OEIL_BOXEUR.esquive : OEIL_BOXEUR.marche);
+        case 'boss': return [[22, 39 + tangue]];   // sprite de 128 px
+        case 'fossoyeur': return z.fossoyeur.lancer > 0 ? (z.etape === 1 ? [] : [[55, 29]]) : [[55, 29 + tangue]];   // (128 px ; en lançant, sa pelle lui cache l'œil)
+        default: return image(OEIL_ZOMBIE);
     }
 }
 

@@ -35,10 +35,9 @@ const CONFIG = {
     pouvoirs: {
         rafale: { nom: 'Rafale', kills: 28, duree: 3, cadence: 0.1,
             description: 'Tir automatique très rapide pendant 3 s : balayez les lignes.' },
-        // L'onde file vers la droite sur toute la hauteur ; chaque zombie qu'elle traverse perd
-        // un PV et reste étourdi (un boss, moins longtemps)
-        onde: { nom: 'Onde de choc', kills: 30, vitesse: 900, degats: 1, etourdissement: 2.5,
-            description: 'Frappe le sol : la terre se fend sur tout l\'écran ; chaque zombie perd un PV et reste étourdi.' },
+        // L'onde file vers la droite sur toute la hauteur ; chaque zombie qu'elle traverse perd un PV
+        onde: { nom: 'Onde de choc', kills: 30, vitesse: 900, degats: 1,
+            description: 'Frappe le sol : la terre se fend sur tout l\'écran ; chaque zombie perd un PV.' },
         artillerie: { nom: 'Tapis de bombes', kills: 30, obus: 6, delai: 0.7, intervalle: 0.12,
             description: '6 obus tombent sur les zombies les plus proches.' },
         orage: { nom: 'Orage', kills: 26, degats: 1, degatsBoss: 3,
@@ -120,9 +119,9 @@ const CONFIG = {
 
     armes: {
         fusil: { nom: 'Fusil', delai: 0.47, vitesse: 1200, degats: 1 },
-        // Équilibrées par simulation : les 3 armes tiennent indéfiniment dans les 2 modes
-        pompe: { nom: 'Fusil à pompe', delai: 0.7, vitesse: 900, degats: 1, plombs: 5, ecartDegres: 10, portee: 460 },
-        grenade: { nom: 'Lance-grenades', delai: 0.7, vitesse: 750, degats: 2, rayon: 95, portee: 650 },
+        // (éventail de Brutus et souffle de Mira resserrés : ils étaient trop forts)
+        pompe: { nom: 'Fusil à pompe', delai: 0.7, vitesse: 900, degats: 1, plombs: 5, ecartDegres: 5, portee: 460 },
+        grenade: { nom: 'Lance-grenades', delai: 0.7, vitesse: 750, degats: 2, rayon: 75, portee: 650 },
         // L'éclair touche un zombie, puis saute vers le plus proche dans le rayon (2 sauts = 3 zombies)
         foudre: { nom: 'Fusil électrique', delai: 0.6, vitesse: 1600, degats: 1, sauts: 2, rayonSaut: 110 }
     },
@@ -185,14 +184,15 @@ const CONFIG = {
         pv: 1,
         vitesseMin: { normal: 75, hardcore: 95 },
         vitesseAleatoire: 20,
-        vitesseSprint: { normal: 300, hardcore: 360 },
+        vitesseSprint: { normal: 380, hardcore: 500 },
         dureeImage: 0.08,          // 12 images par pas (assets/monstres/joggeur/)
         intervalle: 12,
         premiereApparition: 25,
         alignement: 16,            // écart vertical max avec le joueur pour déclencher la charge
         distanceMin: 140,          // ne charge pas s'il est déjà collé au joueur
         dureeCri: 0.5,             // le « ! » au-dessus de sa tête : le temps de réagir
-        dureeSprint: 1.0,
+        // Longueur du sprint, en part du terrain : la moitié en normal ; en hardcore, il ne s'arrête plus
+        distanceSprint: { normal: 0.5, hardcore: Infinity },
         dureeEssoufflement: 1.6,
         recharge: 2.5              // délai avant de pouvoir recharger
     },
@@ -248,8 +248,8 @@ const CONFIG = {
         dureeImage: 0.12,          // 12 images par pas (assets/monstres/infirmier/)
         intervalle: { normal: 24, hardcore: 30 },
         premiereApparition: { normal: 90, hardcore: 120 },
-        delaiSoin: 3,              // secondes entre deux soins
-        rayonSoin: 150,            // portée du soin
+        delaiSoin: 2,              // secondes entre deux soins
+        rayonSoin: 220,            // portée du soin
         soin: 1,                   // PV rendus à chaque zombie blessé (sans dépasser son max)
         dureeAnimSoin: 0.6
     },
@@ -388,19 +388,20 @@ const CONFIG = {
         nom: 'LE FOSSOYEUR',
         taille: 128,
         points: 500,
-        pvBase: 22,
-        pvParBoss: 4,
-        pvMax: 34,
+        pvBase: 30,
+        pvParBoss: 5,
+        pvMax: 46,
         vitesseMin: 26,
         vitesseAleatoire: 0,
         dureeImage: 0.16,          // 8 images par pas (assets/monstres/fossoyeur/)
         xArret: 0.55,              // il s'arrête ici (fraction de la largeur) : à portée du fusil à pompe
         suivi: 30,                 // vitesse à laquelle il suit la ligne du joueur
-        delaiPelletee: 3.2,
-        annoncePelletee: 1.1,      // temps entre le lancer et l'impact (cercle au sol)
-        rayonPelletee: 34,
-        delaiTombes: 8,
-        tombes: 2,
+        delaiPelletee: 2.5,
+        double: { seuil: 0.5, ecart: 0.5 },   // sous la moitié de sa vie : une 2e pelletée, 0,5 s après, là où est alors le joueur
+        annoncePelletee: 1.0,      // temps entre le lancer et l'impact (cercle au sol)
+        rayonPelletee: 38,
+        delaiTombes: 7,
+        tombes: 3,
         dureeTombe: 3.2,           // temps avant qu'un zombie sorte de la tombe
         colere: 45,                // au bout de 45 s, il avance sur le joueur
         vitesseColere: 28
@@ -463,6 +464,7 @@ const CONFIG = {
         promesse: { duree: 3, couper: { normal: 2, hardcore: 3 }, sansVoix: 2.6, acclame: 4, elan: 1.5, invites: { normal: 1, hardcore: 2 } },
         foule: { fumigenes: 3, entree: 0.9, absence: 1.5, emeutiers: { normal: 1, hardcore: 2 } },
         panne: { geste: 1.1 },
+        enfume: { seuil: 0.2, delai: 8, cadence: 0.15 },   // sous 20 % de vie : il noie le terrain de fumée, et recommence toutes les 8 s
         // Hors de sa mission, la salle serait vide (pas d'apparitions pendant un boss) : il amène son public.
         // delai : entre deux arrivées ; groupe : combien à la fois ; max : au-delà, ils attendent dehors ;
         // promesse, foule : ceux qui viennent en plus quand il finit sa promesse, ou ressort de sa fumée
@@ -482,17 +484,18 @@ const CONFIG = {
         intervalle: 180,
         taille: 128,
         // Plafonné : même le Soldat (2 dégâts/s) doit pouvoir le tuer pendant sa traversée
-        pvBase: 24,
-        pvParBoss: 4,
+        pvBase: 32,
+        pvParBoss: 5,
         pvMax: 36,
         vitesse: 20,
         dureeImage: 0.15,         // 8 images par pas (assets/monstres/mastodonte/)
         points: 500,
         // Équilibré par simulation : les 3 persos battent tous les boss sur 45 min
-        delaiCrachat: 3.5,        // crache de l'acide sur la ligne du joueur
+        delaiCrachat: 2.7,        // crache de l'acide sur la ligne du joueur
         annonceCrachat: 0.6,      // il gonfle et rougit avant de cracher
-        vitesseCrachat: 240,
-        delaiInvocation: 8,
+        double: { seuil: 0.5, ecart: 0.5 },   // sous la moitié de sa vie : un 2e crachat, 0,5 s après, là où est alors le joueur
+        vitesseCrachat: 290,
+        delaiInvocation: 6.5,
         degatsSiPasse: 3          // vies perdues s'il traverse l'écran
     },
 

@@ -11,7 +11,9 @@
    - le bain de foule : des fumigènes, il disparaît dedans et ressort plus loin,
      avec des Émeutiers ;
    - la panne : il coupe la lumière (la salle : chapitre4/gala.js). Seulement dans la
-     mission : ailleurs, pas de courant à couper, ni de boîtier pour le rallumer.
+     mission : ailleurs, pas de courant à couper, ni de boîtier pour le rallumer ;
+   - ses réserves : quand il ne lui reste que 20 % de vie, des fumigènes tombent partout,
+     jusque là où marche le joueur, tant qu'il est debout.
    Hors de sa mission, il amène aussi son public : des zombies arrivent tout au long du
    combat, et ce sont eux que ses promesses font courir.
    Colère : s'il est encore debout au bout d'un moment, il descend vers le joueur.
@@ -40,7 +42,7 @@ TYPES_ZOMBIE.candidat = {
         // acte : ce qu'il fait ({ nom, reste }) ; null : il marche, ou il suit la ligne du joueur
         creer(z) {
             const cfg = CONFIG.candidat;
-            z.tribun = { acte: null, suivant: 0, repos: parMode(cfg.repos) * 0.7, bouchon: parMode(cfg.bouchon.delai), recu: 0, age: 0, public: 1.5 };
+            z.tribun = { acte: null, suivant: 0, repos: parMode(cfg.repos) * 0.7, bouchon: parMode(cfg.bouchon.delai), recu: 0, age: 0, public: 1.5, enfume: 0 };
         },
 
         degats(z, degats) {
@@ -64,6 +66,7 @@ TYPES_ZOMBIE.candidat = {
             c.age += dt;
             maj_nom_candidat(z);
             if (!salle_gala() && (c.public -= dt) <= 0) { c.public = parMode(cfg.public.delai); faire_venir_public(parMode(cfg.public.groupe)); }
+            if (z.pv <= z.pvMax * cfg.enfume.seuil && (c.enfume -= dt) <= 0) { c.enfume = cfg.enfume.delai; enfumer_terrain(); }
             if (c.acte) {
                 if ((c.acte.reste -= dt) <= 0) finir_acte(z);
                 return;
@@ -140,6 +143,22 @@ function faire_venir_public(n) {
     return venus;
 }
 
+// Ses dernières réserves : des cartouches tombent d'en haut, sur toute la hauteur où marche
+// le joueur, puis un peu partout devant lui (en quinconce)
+function enfumer_terrain() {
+    const lacher = (x, sol) => fumigenes.push({
+        x: x + (Math.random() - 0.5) * 24, y: -10 - Math.random() * 90, vx: (Math.random() - 0.5) * 30, vy: 0,
+        sol: sol + (Math.random() - 0.5) * 16, age: 0, rotation: Math.random() * 6, vr: (Math.random() - 0.5) * 18, souffle: 0,
+        cadence: CONFIG.candidat.enfume.cadence    // (elles sont nombreuses : chacune fume moins)
+    });
+    for (let k = 0; k < 5; k++) lacher(joueur.x + joueur.taille / 2, 75 + k * 75);
+    const colonnes = Math.round(MONDE.largeur / 200);   // (plus l'écran est large, plus il en faut)
+    for (let col = 0; col < colonnes; col++) for (let k = 0; k < 3; k++) lacher(MONDE.largeur * (0.3 + col * 0.6 / (colonnes - 1)), 100 + k * 110 + (col % 2) * 50);
+    Son.effet('pschitt');
+    Son.effet('fumigene');
+    dire_gala('enfume');
+}
+
 function commencer_acte(z) {
     const cfg = CONFIG.candidat, c = z.tribun, s = salle_gala();
     const actes = s ? ACTES_CANDIDAT : ACTES_CANDIDAT.filter(a => a !== 'panne');
@@ -197,7 +216,7 @@ EXTENSIONS.push({
     reset() { bouchons = []; },
     maj(dt) {
         const cfg = CONFIG.candidat;
-        // Ceux qui l'acclament pressent le pas (étourdis, ils restent étourdis)
+        // Ceux qui l'acclament pressent le pas
         for (const z of zombies) if (z.acclame > 0) { z.acclame -= dt; z.x -= (z.vitesseActuelle || 0) * (cfg.promesse.elan - 1) * MONDE.echelleX * dt; }
         if (!bouchons.length) return;
         if (!boss) { bouchons = []; return; }   // (il est tombé : son dernier bouchon aussi)

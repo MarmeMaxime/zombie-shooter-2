@@ -14,10 +14,13 @@ const Son = (() => {
             './assets/son/hardcore_gamer_music.mp3',
             './assets/son/hardcore_gamer2.mp3',
             './assets/son/hardcore_gamer3.mp3',
-            './assets/son/hardcore_gamer4.mp3'
+            './assets/son/hardcore_gamer4.mp3',
+            './assets/son/hardcore_gamer5.mp3'
         ]
     };
     const VOLUME_HARDCORE = 0.05;
+    // Un morceau enregistré moins fort que les autres : de combien le remonter
+    const RATTRAPAGE = { './assets/son/hardcore_gamer5.mp3': 1.65 };
 
     const musique = new Audio();
     musique.preload = 'none';
@@ -37,6 +40,7 @@ const Son = (() => {
     let ambiance = null;        // 'menu' | 'normal' | 'entrainement' | 'hardcore' | null
     let compoEnCours = null;    // musique générée de l'ambiance (null : lecteur MP3)
     let indexHardcore = 0;
+    let debloque = false;       // la page a été touchée : le navigateur autorise le son
 
     // play() renvoie une promesse rejetée si le navigateur refuse la lecture
     const lire = (audio) => audio.play().catch(() => {});
@@ -44,20 +48,30 @@ const Son = (() => {
     /* Les musiques générées, enregistrées en MP3 (assets/son/musiques/<nom>.mp3) : jouées à la place
        de la génération, au même volume, et elles reprennent là où elles s'étaient arrêtées.
        Une musique dont le fichier manque est générée, comme avant. Les noms : ceux des compositions
-       (menu, entrainement, normal, siege, traque, rempart, percee) et des musiques des caisses (boutique, suspense). */
-    const MUSIQUES = ['menu', 'entrainement', 'normal', 'siege', 'traque', 'rempart', 'percee', 'boutique', 'suspense'];
+       (menu, entrainement, normal, siege, traque, rempart, percee) et des musiques des caisses (boutique, cafe, suspense). */
+    const MUSIQUES = ['menu', 'entrainement', 'normal', 'siege', 'traque', 'rempart', 'percee', 'boutique', 'cafe', 'suspense'];
     // Le mode normal est une playlist : quand sa musique se termine, une autre est tirée au hasard (plus bas)
     const PLAYLIST_NORMALE = ['normal', 'siege', 'traque', 'rempart', 'percee'];
     const musiquesMp3 = {};   // nom → son lecteur, une fois le fichier trouvé
     for (const nom of MUSIQUES) {
         const a = new Audio();
-        a.preload = 'metadata';
+        a.preload = nom === 'menu' ? 'auto' : 'metadata';   // (celle du menu est jouée à chaque lancement : chargée d'avance)
         a.loop = nom !== 'suspense' && !PLAYLIST_NORMALE.includes(nom);
-        a.addEventListener('loadedmetadata', () => { a.volume = reglages.musique; musiquesMp3[nom] = a; }, { once: true });
+        a.addEventListener('loadedmetadata', () => { a.volume = reglages.musique; musiquesMp3[nom] = a; mp3_arrive(nom); }, { once: true });
         if (PLAYLIST_NORMALE.includes(nom)) a.addEventListener('ended', () => { if (compoEnCours && compoEnCours.nom === nom) musique_suivante(); });
         a.src = `./assets/son/musiques/${nom}.mp3`;
     }
     const mp3_de = compo => musiquesMp3[compo.nom] || null;
+    // Depuis le début… ou presque : celle du menu commence par un long silence, on le saute
+    const DEBUTS = { menu: 0.8 };
+    const au_debut = nom => { musiquesMp3[nom].currentTime = DEBUTS[nom] || 0; };
+    // Le MP3 de la musique en cours vient d'arriver (au lancement du jeu) : il la joue tout de suite, si le
+    // navigateur l'accepte déjà (après un rafraîchissement, souvent) ; sinon au premier geste (debloquer)
+    function mp3_arrive(nom) {
+        if (!compoEnCours || compoEnCours.nom !== nom) return;
+        au_debut(nom);
+        if (actif && !suspendue) jouer_compo(compoEnCours);
+    }
     const AMBIANCES_MP3 = ['menu', 'entrainement', 'normal', 'siege', 'traque', 'rempart', 'percee'];
     const pause_ambiances_mp3 = () => { for (const nom of AMBIANCES_MP3) if (musiquesMp3[nom]) musiquesMp3[nom].pause(); };
     // Une musique d'ambiance : son MP3 s'il est là (la génération s'arrête), sinon générée
@@ -75,20 +89,20 @@ const Son = (() => {
         pause_ambiances_mp3();
         compoEnCours = choisir_compo('normal');
         compoEnCours.reprise = compoEnCours.tours = 0;
-        if (mp3_de(compoEnCours)) mp3_de(compoEnCours).currentTime = 0;
+        if (mp3_de(compoEnCours)) au_debut(compoEnCours.nom);
         if (actif && !suspendue) jouer_compo(compoEnCours);
     }
 
     // Les musiques des caisses (lootbox.js) en MP3 : false si le fichier manque (elle est alors générée)
     let musiqueCaisse = null;
-    function jouer_musique_caisse(nom) {
+    function jouer_musique_caisse(nom, reprendre = false) {
         const a = musiquesMp3[nom];
         if (!a) return false;
         arreter_musique_caisse(0.15);
         if (!actif) return true;
         clearInterval(a.fondu);
         a.volume = reglages.musique;
-        a.currentTime = 0;
+        if (!reprendre) a.currentTime = 0;
         lire(a);
         musiqueCaisse = a;
         return true;
@@ -118,11 +132,16 @@ const Son = (() => {
         musique.currentTime = 0;
     }
 
+    function charger_hardcore() {
+        const src = PISTES.hardcore[indexHardcore];
+        chargerPiste(src, VOLUME_HARDCORE * (RATTRAPAGE[src] || 1), false);
+    }
+
     // Passage automatique au morceau suivant en mode hardcore
     musique.addEventListener('ended', () => {
         if (ambiance !== 'hardcore') return;
         indexHardcore = (indexHardcore + 1) % PISTES.hardcore.length;
-        chargerPiste(PISTES.hardcore[indexHardcore], VOLUME_HARDCORE, false);
+        charger_hardcore();
         if (actif) lire(musique);
     });
 
@@ -137,12 +156,12 @@ const Son = (() => {
         if (compoEnCours) {
             musique.pause();
             compoEnCours.reprise = compoEnCours.tours = 0;   // nouvelle ambiance : depuis le début
-            if (mp3_de(compoEnCours)) mp3_de(compoEnCours).currentTime = 0;
+            if (mp3_de(compoEnCours)) au_debut(compoEnCours.nom);
             if (actif) jouer_compo(compoEnCours);
             return;
         }
         indexHardcore = Math.floor(Math.random() * PISTES.hardcore.length);
-        chargerPiste(PISTES.hardcore[indexHardcore], VOLUME_HARDCORE, false);
+        charger_hardcore();
         if (actif) lire(musique);
     }
 
@@ -174,11 +193,41 @@ const Son = (() => {
     function suspendreMusique() { suspendue = true; couper(); }
     function reprendreMusique() { suspendue = false; if (actif && ambiance) jouer(); }
 
+    /* La musique peut se figer toute seule (le navigateur l'a coupée, ou n'a pas pu la lire) : on
+       vérifie chaque seconde qu'elle avance, et au bout de 3 s sur place on la recharge au même endroit. */
+    let derniereMusique = null, dernierePosition = 0, surPlace = 0;
+    function surveiller_musique() {
+        const a = compoEnCours ? mp3_de(compoEnCours) : musique;
+        if (!debloque || !actif || !ambiance || suspendue || !a) { surPlace = 0; return; }
+        if (a !== derniereMusique || a.currentTime !== dernierePosition) { derniereMusique = a; dernierePosition = a.currentTime; surPlace = 0; return; }
+        if (++surPlace < 3) return;
+        surPlace = 0;
+        const position = a.ended ? 0 : a.currentTime;
+        a.load();
+        a.currentTime = position;
+        jouer();
+    }
+    setInterval(surveiller_musique, 1000);
+
+    /* Plusieurs lecteurs par bruitage, pour superposer des tirs rapprochés, mais toujours les mêmes, réutilisés :
+       le navigateur n'en accepte qu'un nombre limité, et au-delà plus rien ne se lit, même la musique. */
+    const LECTEURS_MAX = 6;
+    const lecteurs = new Map();   // bruitage → ses lecteurs, du plus ancien utilisé au plus récent
+    function lecteur_libre(audio) {
+        if (!lecteurs.has(audio)) lecteurs.set(audio, []);
+        const liste = lecteurs.get(audio);
+        let i = liste.findIndex(a => a.paused || a.ended);
+        if (i < 0 && liste.length >= LECTEURS_MAX) i = 0;   // tous occupés : le plus ancien recommence
+        const a = i < 0 ? audio.cloneNode() : liste.splice(i, 1)[0];
+        if (a.currentTime > 0) a.currentTime = 0;
+        liste.push(a);
+        return a;
+    }
+
     // vitesse < 1 : son plus grave (chaque arme a ainsi sa propre détonation)
     function jouerEffet(audio, vitesse = 1) {
         if (!actif) return;
-        // cloneNode permet de superposer plusieurs tirs rapprochés
-        const copie = audio.cloneNode();
+        const copie = lecteur_libre(audio);
         copie.volume = audio.volume * reglages.effets;
         copie.preservesPitch = false;
         copie.playbackRate = vitesse;
@@ -268,6 +317,8 @@ const Son = (() => {
             if (k < 1) return;
             clearInterval(pas);
             b.audio.pause();
+            b.audio.removeAttribute('src');   // son lecteur est rendu au navigateur
+            b.audio.load();
             bouclesMp3.delete(b);
         }, 30);
     }
@@ -315,6 +366,7 @@ const Son = (() => {
         f.frequency.setValueAtTime(filtre, t);
         if (filtreFin) f.frequency.exponentialRampToValueAtTime(filtreFin, t + duree);
         const g = c.createGain();
+        g.gain.value = vol;                  // (dès maintenant : sinon il peut partir à plein volume un instant, un « clic »)
         g.gain.setValueAtTime(vol, t);
         g.gain.exponentialRampToValueAtTime(0.0001, t + duree);
         src.connect(f).connect(g).connect(sortie || sortieEffets);
@@ -1832,12 +1884,17 @@ const Son = (() => {
         };
     }
 
-    // Première interaction avec la page : le navigateur autorise enfin le son
-    function debloquer() {
+    // Première interaction avec la page : le navigateur autorise enfin le son. Au doigt, il ne l'autorise
+    // qu'au moment où on le relève : on réessaie à chaque geste, jusqu'à celui qui compte.
+    const GESTES = ['pointerdown', 'pointerup', 'click', 'keydown'];
+    function debloquer(e) {
         if (actif && ambiance && !suspendue) jouer();
         if (actif) contexte();
+        if (navigator.userActivation ? !navigator.userActivation.hasBeenActive : e.type === 'pointerdown') return;
+        debloque = true;
+        for (const evt of GESTES) document.removeEventListener(evt, debloquer, true);
     }
-    for (const evt of ['pointerdown', 'keydown']) document.addEventListener(evt, debloquer, { once: true, capture: true });
+    for (const evt of GESTES) document.addEventListener(evt, debloquer, true);
 
     return {
         jouerAmbiance,
@@ -1862,6 +1919,7 @@ const Son = (() => {
         estActif: () => actif,
         contexte,   // contexte Web Audio partagé (aussi utilisé par les sons de lootbox)
         ton,
+        bruit,
         moteur,
         pluie,
         pauseBoucles,

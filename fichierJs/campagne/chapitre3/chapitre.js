@@ -27,6 +27,7 @@ EPILOGUES[3] = [
    l'attendent ; elle arrive à pied par la droite (campagne.js : dessiner_scene, cfg.mira).
    Les répliques sont celles de EPILOGUES[3]. */
 SCENES_CAMPAGNE.epilogue3 = {
+    etape: 2,                                    // sa tente n'est pas encore montée (camp_decor.js)
     sergent: { x: CAMP.sergent.x, y: CAMP.sergent.y },
     soldat: { x: 182, y: 204 },
     brutus: { x: 92, y: 236, versDroite: true },

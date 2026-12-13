@@ -86,8 +86,9 @@ document.querySelectorAll('button').forEach(bouton => {
     });
 });
 
-/* ---------- Difficulté ---------- */
+/* ---------- Difficulté (retenue d'une fois à l'autre) ---------- */
 function choisir_difficulte(mode) {
+    if (Sauvegarde.donnees.difficulte !== mode) { Sauvegarde.donnees.difficulte = mode; Sauvegarde.sauver(); }
     difficulte_choisie = mode;
     btn_normal.classList.toggle('active', mode === 'normal');
     btn_hardcore.classList.toggle('active', mode === 'hardcore');
@@ -95,6 +96,7 @@ function choisir_difficulte(mode) {
 
 btn_normal.addEventListener('click', () => choisir_difficulte('normal'));
 btn_hardcore.addEventListener('click', () => choisir_difficulte('hardcore'));
+choisir_difficulte(Sauvegarde.donnees.difficulte === 'hardcore' ? 'hardcore' : 'normal');
 
 // Le nom d'un point de restauration, dans la langue choisie (les anciens, déjà traduits, restent tels quels)
 function raison_traduite(entree) {
@@ -103,14 +105,27 @@ function raison_traduite(entree) {
 }
 
 /* ---------- Navigation ---------- */
+// Les écrans qu'on referme avec Échap, ou B à la manette (celui du dessus d'abord), et leur bouton « fermer »
+const ECRANS_FERMABLES = [
+    ['options-overlay', 'btn-close-options'], ['premium-overlay', 'btn-close-premium'], ['vestiaire-overlay', 'btn-close-vestiaire'], ['loot-overlay', 'btn-close-loot'],
+    ['perso-overlay', 'btn-close-perso'], ['missions-overlay', 'btn-close-missions'], ['bestiaire-overlay', 'btn-close-bestiaire'], ['succes-overlay', 'btn-close-succes'],
+    ['stats-overlay', 'btn-close-stats'], ['save-overlay', 'btn-close-save'], ['tutorial-overlay', 'btn-close-tuto'], ['tuto-proposition', 'btn-proposition-non'],
+    ['choix-perso-mission', 'btn-close-choix-perso'], ['choix-variante', 'btn-close-variante'], ['campagne-overlay', 'btn-close-campagne']
+];
+const ecran_ouvert = () => ECRANS_FERMABLES.find(([ecran]) => !$(ecran).classList.contains('hidden'));
+document.addEventListener('keydown', e => {
+    if (e.code !== 'Escape' || e.repeat || e.defaultPrevented) return;   // (déjà servi : la pause, l'écran de fin, une touche qu'on règle)
+    const ouvert = ecran_ouvert();
+    if (ouvert) { e.preventDefault(); $(ouvert[1]).click(); }
+});
+
 $('btn-tuto').addEventListener('click', () => afficher(ecrans.tuto, true));
 $('btn-close-tuto').addEventListener('click', () => afficher(ecrans.tuto, false));
 $('btn-perso').addEventListener('click', () => { rafraichir_cartes_persos(); afficher(ecrans.perso, true); });
 $('btn-close-perso').addEventListener('click', () => afficher(ecrans.perso, false));
 
 $('btn-start').addEventListener('click', () => {
-    const ouverts = ['loot-overlay', 'vestiaire-overlay', 'missions-overlay', 'succes-overlay', 'bestiaire-overlay', 'save-overlay', 'perso-overlay', 'tutorial-overlay', 'options-overlay', 'campagne-overlay', 'choix-perso-mission'];
-    if (ouverts.some(id => document.getElementById(id) && !document.getElementById(id).classList.contains('hidden'))) return;
+    if (ecran_ouvert()) return;
     // Toute première partie : le sergent propose son entraînement
     if (typeof proposer_entrainement === 'function' && proposer_entrainement()) return;
     afficher_records_variantes();
@@ -141,9 +156,11 @@ $('btn-vagues').addEventListener('click', () => lancer_combat('vagues'));
 $('btn-close-variante').addEventListener('click', () => $('choix-variante').classList.add('hidden'));
 
 function retour_menu_principal() {
+    if (Langue.appliquer()) return;   // langue changée pendant la partie : c'est le moment
     afficher(ecrans.jeu, false);
     afficher(ecrans.gameOver, false);
     afficher(ecrans.menu, true);
+    Campagne.maj_continuer();
     Son.jouerAmbiance('menu');
 }
 

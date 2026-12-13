@@ -334,7 +334,10 @@ const Deblocage = (() => {
             if (!r || !(r.normal || r.hardcore)) continue;
             liste().push(id);
             nouveau = true;
-            if (annoncer) Succes.notifier(T('🔓 Nouveau personnage débloqué : {nom} !', { nom: CONFIG.personnages[id].nom }));
+            if (!annoncer) continue;
+            Succes.notifier(T('🔓 Nouveau personnage débloqué : {nom} !', { nom: CONFIG.personnages[id].nom }));
+            // Certains persos apprennent leur langue (i18n.js)
+            for (const l of Object.values(LANGUES)) if (l.perso === id) Succes.notifier(T('💬 Nouvelle langue dans les options : {nom}', { nom: l.nom }));
         }
         if (nouveau) {
             Sauvegarde.sauver();

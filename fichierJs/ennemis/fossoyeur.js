@@ -2,13 +2,23 @@
    BOSS « LE FOSSOYEUR » (alterne avec le Mastodonte, voir boss.js)
    - Il s'arrête vers la droite de l'écran et suit la ligne du joueur.
    - Pelletée : il jette une motte de terre là où se trouve le joueur ; un
-     cercle au sol annonce l'impact, il faut en sortir.
+     cercle au sol annonce l'impact, il faut en sortir. Sous la moitié de sa vie,
+     il en jette deux de suite.
    - Tombes : il creuse des tombes au milieu du terrain ; un zombie en sort
      au bout de quelques secondes, sauf si on détruit la tombe avant.
    - Colère : s'il est encore debout au bout d'un moment, il avance.
    Réglages : CONFIG.fossoyeur, CONFIG.tombe ; sprites : assets/monstres/fossoyeur/ et tombe/.
    ========================================================================= */
 let pelletees = [];   // mottes de terre en vol : { x0, y0, x, y, chrono, duree }
+
+// Une pelletée sur la position actuelle du joueur
+function jeter_pelletee(z) {
+    const duree = CONFIG.fossoyeur.annoncePelletee;
+    z.fossoyeur.lancer = 0.4;
+    z.etape = 0;
+    pelletees.push({ x0: z.x + 20, y0: z.y + 30, x: joueur.x + joueur.taille / 2, y: joueur.y + joueur.taille / 2, chrono: duree, duree });
+    Son.effet('pelletee');
+}
 
 TYPES_ZOMBIE.fossoyeur = {
     config: CONFIG.fossoyeur,
@@ -18,7 +28,7 @@ TYPES_ZOMBIE.fossoyeur = {
     comportement: {
         creer(z) {
             const cfg = CONFIG.fossoyeur;
-            z.fossoyeur = { pelletee: cfg.delaiPelletee, tombes: cfg.delaiTombes / 2, lancer: 0, age: 0 };
+            z.fossoyeur = { pelletee: cfg.delaiPelletee, seconde: 0, tombes: cfg.delaiTombes / 2, lancer: 0, age: 0 };
         },
 
         maj(z, dt) {
@@ -30,14 +40,16 @@ TYPES_ZOMBIE.fossoyeur = {
             const yMax = MONDE.hauteur - z.taille + 10;
             z.y = Math.max(-10, Math.min(yMax, z.y + Math.sign(cible - z.y) * Math.min(Math.abs(cible - z.y), cfg.suivi * dt)));
 
-            // Pelletée sur la position actuelle du joueur
+            // Pelletée, puis une seconde s'il est à moitié mort
+            if (f.seconde > 0) {
+                f.seconde -= dt;
+                if (f.seconde <= 0) jeter_pelletee(z);
+            }
             f.pelletee -= dt;
             if (f.pelletee <= 0) {
                 f.pelletee = cfg.delaiPelletee;
-                f.lancer = 0.4;
-                z.etape = 0;
-                pelletees.push({ x0: z.x + 20, y0: z.y + 30, x: joueur.x + joueur.taille / 2, y: joueur.y + joueur.taille / 2, chrono: cfg.annoncePelletee, duree: cfg.annoncePelletee });
-                Son.effet('pelletee');
+                jeter_pelletee(z);
+                if (frappe_double(z, cfg)) f.seconde = cfg.double.ecart;
             }
 
             // Tombes au milieu du terrain

@@ -55,7 +55,7 @@ const LIEUX_SCENE = {};
 /* Intros des missions : le décor de la scène et les répliques.
    qui : un orateur de tutoriel.js (ORATEURS) ; action : un effet dans la scène (coup, sirene, tonnerre,
    pluie, lassie, etincelle, boum, fissure, chute, branche, regard, reveil, lumieres, ramasse, ondes, mur, registre, appel : la scène note quand il a eu lieu dans scene[action]).
-   Au camp : sergent, soldat, brutus, mira, lassie (depuis : elle arrive à pied), chercheur, jeep, nuit, lanterne…
+   Au camp : sergent, soldat, brutus, mira, lassie (depuis : elle arrive à pied), albert, jeep, nuit, lanterne…
    lieu : une scène loin du camp (LIEUX_SCENE), decorOutro : le décor de la sortie. */
 /* Épilogues : joués après le débriefing de la dernière mission d'un chapitre,
    la première fois qu'on le termine. Ils annoncent la suite sans rien en dire. */

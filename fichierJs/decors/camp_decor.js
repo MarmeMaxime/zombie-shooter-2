@@ -4,7 +4,9 @@
    terre battue, fin des voies ferrées (heurtoirs), mur de sacs de sable,
    tentes, entrée du labo, groupe électrogène, caisses, bidons, bois.
    decor_camp(largeur, hauteur, etape) : etape = avancement de la campagne
-   (0 pour l'instant ; les prochains chapitres ajouteront des constructions).
+   (Campagne.etape()) : 1 palissade et tour de guet, 2 la tente de Brutus,
+   3 celle de Mira et ses explosifs, 4 celle de Lassie, 5 le courant de la
+   centrale (poteau et guirlandes d'ampoules, à la place du groupe électrogène).
    Le feu de camp est animé à part : dessiner_feu(ctx, t).
    ========================================================================= */
 const CAMP = {
@@ -12,8 +14,17 @@ const CAMP = {
     feu: { x: 172, y: 318 },         // feu de camp
     labo: { x: 84, y: 142 },         // coin haut-gauche de l'entrée du labo (64×64)
     sergent: { x: 150, y: 120 },     // place du Sergent devant le labo (64×64)
-    jeep: { x: 26, y: 214 }          // jeep garée (96×96)
+    jeep: { x: 26, y: 214 },         // jeep garée (96×96)
+    poteau: { x: 160, y: 58 },       // haut du poteau électrique (étape 5)
+    // Guirlandes d'ampoules (étape 5) : [x, y] de départ, [x, y] d'arrivée, creux du fil
+    guirlandes: [[[158, 64], [46, 144], 16], [[46, 144], [136, 218], 14], [[134, 218], [122, 350], 10], [[122, 350], [180, 350], 8]]
 };
+
+// Les ampoules des guirlandes (aussi des lumières dans les scènes de nuit : campagne.js)
+const ampoules_camp = () => CAMP.guirlandes.flatMap(([a, b, creux]) => Array.from({ length: 7 }, (_, k) => {
+    const p = (k + 0.5) / 7;
+    return { x: Math.round(a[0] + (b[0] - a[0]) * p), y: Math.round(a[1] + (b[1] - a[1]) * p + Math.sin(p * Math.PI) * creux) + 1 };
+}));
 
 const decor_camp = (() => {
     const caches = new Map();
@@ -66,10 +77,12 @@ const decor_camp = (() => {
 
         // Entrée du labo, câble du groupe électrogène, groupe électrogène
         poser(PORTE_LABO.camp, CAMP.labo.x, CAMP.labo.y, 30);
-        for (let x = CAMP.labo.x + 56; x < 190; x += 2) rect(x, 196 + Math.round(Math.sin(x / 9) * 2), 2, 1, '#1a1a1a');
-        ombre(() => rect(193, 192, 26, 14, '#5a3420'));
-        rect(188, 186, 24, 16, '#c8a030'); rect(188, 186, 24, 2, '#e8c050'); rect(190, 190, 8, 8, '#3a3a3a'); rect(200, 190, 9, 2, '#3a3a3a'); rect(200, 194, 9, 2, '#3a3a3a');
-        rect(209, 180, 2, 6, '#2a2a2a');
+        if (etape < 5) {   // (ensuite, le camp est raccordé à la centrale)
+            for (let x = CAMP.labo.x + 56; x < 190; x += 2) rect(x, 196 + Math.round(Math.sin(x / 9) * 2), 2, 1, '#1a1a1a');
+            ombre(() => rect(193, 192, 26, 14, '#5a3420'));
+            rect(188, 186, 24, 16, '#c8a030'); rect(188, 186, 24, 2, '#e8c050'); rect(190, 190, 8, 8, '#3a3a3a'); rect(200, 190, 9, 2, '#3a3a3a'); rect(200, 194, 9, 2, '#3a3a3a');
+            rect(209, 180, 2, 6, '#2a2a2a');
+        }
 
         // Tente de commandement du Sergent, avec son fanion
         poser(OBJETS_CAMP.tenteCommandement, 8, 286, 30);
@@ -110,12 +123,42 @@ const decor_camp = (() => {
         }
         // Étape 2 (après « La Débandade ») : la tente rapiécée de Brutus, près du feu
         if (etape >= 2) poser(OBJETS_CAMP.tenteBrutus, 14, 126, 26);
+        // Étape 3 (après « La Casse ») : la tente de Mira près du feu ; ses explosifs au fond du camp, loin
+        // des flammes, derrière un panneau… et un cratère (elle a fait un essai)
+        if (etape >= 3) {
+            poser(OBJETS_CAMP.tenteMira, 90, 334, 26);
+            const explosifs = (x, y) => { ombre(() => rect(x + 3, y + 3, 16, 11, '#5a3420')); rect(x, y, 16, 11, '#a83a2a'); rect(x, y, 16, 1, '#d06048'); rect(x, y + 10, 16, 1, '#702018'); rect(x, y + 4, 16, 3, '#e8c24a'); for (let k = 0; k < 4; k++) rect(x + 1 + k * 4, y + 4, 2, 3, '#2a2a2a'); };
+            explosifs(172, 30); explosifs(189, 32); explosifs(180, 20);
+            rect(163, 34, 2, 14, '#6a4a2e'); rect(158, 26, 12, 9, '#2a2a2a'); rect(159, 27, 10, 7, '#e8c24a'); rect(163, 28, 2, 3, '#2a2a2a'); rect(163, 32, 2, 1, '#2a2a2a');
+            const rond = (x, y, l, h, coul) => { g.beginPath(); g.ellipse(x, y, l, h, 0, 0, Math.PI * 2); g.fillStyle = coul; g.fill(); };
+            rond(190, 64, 15, 7, '#8a5c38'); rond(190, 64, 12, 5, '#4a2e1c'); rond(191, 65, 8, 3, '#2a1a10');
+            for (const [x, y] of [[171, 60], [207, 58], [176, 72], [204, 71], [190, 54], [212, 66]]) rect(x, y, 3, 2, '#4a2e1c');
+        }
+        // Étape 4 (après « Le Courant ») : la tente de Lassie, de l'autre côté du feu
+        if (etape >= 4) poser(OBJETS_CAMP.tenteLassie, 148, 336, 26);
+        // Étape 5 (après « Dispersez-vous ») : la ligne de la centrale arrive au camp
+        if (etape >= 5) {
+            const { x: px, y: py } = CAMP.poteau;
+            const fil = (a, b, creux) => { const n = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]); for (let k = 0; k <= n; k++) { const p = k / n; rect(a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p + Math.sin(p * Math.PI) * creux, 1, 1, '#1e1a18'); } };
+            fil([px - 8, py + 5], [B + 20, 0], 8); fil([px + 9, py + 5], [B + 40, 0], 8);   // elle vient de la route
+            ombre(() => rect(px + 3, py + 58, 14, 3, '#5a3420'));
+            rect(px - 1, py, 4, 60, '#6a4a2e'); rect(px - 1, py, 1, 60, '#8a6440');
+            rect(px - 10, py + 6, 22, 3, '#5a3a24'); rect(px - 10, py + 6, 22, 1, '#8a6440');
+            for (const x of [px - 9, px + 9]) rect(x, py + 3, 2, 3, '#b8c8c8');           // isolateurs
+            rect(px - 4, py + 18, 9, 11, '#6a7278'); rect(px - 4, py + 18, 9, 1, '#9aa4aa'); rect(px, py + 21, 2, 4, '#f0d060');   // coffret
+            fil([px - 4, py + 28], [CAMP.labo.x + 57, CAMP.labo.y + 5], 6);               // … et nourrit le labo
+            for (const [a, b, creux] of CAMP.guirlandes) fil(a, b, creux);
+            for (const { x, y } of ampoules_camp()) {
+                g.globalAlpha = 0.28; rect(x - 2, y - 1, 5, 5, '#ffe080'); g.globalAlpha = 1;
+                rect(x, y, 2, 3, '#ffe890'); rect(x, y - 1, 2, 1, '#2a2a2a');
+            }
+        }
         return c;
     }
 
     return (largeur = MONDE.largeur, hauteur = MONDE.hauteur, etape = 0) => {
         // (refait une fois les images du camp chargées : le menu le dessine dès le départ)
-        const pret = [OBJETS_CAMP.tente, OBJETS_CAMP.tenteCommandement, OBJETS_CAMP.tenteBrutus, PORTE_LABO.camp].every(i => i.complete && i.naturalWidth);
+        const pret = [OBJETS_CAMP.tente, OBJETS_CAMP.tenteCommandement, OBJETS_CAMP.tenteBrutus, OBJETS_CAMP.tenteMira, OBJETS_CAMP.tenteLassie, PORTE_LABO.camp].every(i => i.complete && i.naturalWidth);
         const W = Math.round(largeur), cle = W + 'x' + hauteur + ':' + etape + (pret ? '' : ':chargement');
         if (!caches.has(cle)) {
             if (caches.size > 4) caches.clear();

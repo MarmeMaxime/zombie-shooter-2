@@ -43,9 +43,9 @@ MISSIONS_CAMPAGNE.push({
             ]
         }
     },
-    // Tous les monstres déjà croisés dans la campagne (l'Anti-émeute et l'Émeutier arrivent à « Dispersez-vous »)
+    // Tous les monstres déjà croisés dans la campagne (l'Anti-émeute et l'Émeutier arrivent à « Dispersez-vous » ; la Diva ne vient qu'en hardcore)
     apparition: {
-        normal: { depart: 1.7, min: 1.15, acceleration: 0.004, groupe: 0.15, tank: 0.05, joggeur: 0.04, infirmier: 0.03, pondeuse: 0.02, pourri: 0.05, promeneur: 0.04, chanteuse: 0.02 },
+        normal: { depart: 1.7, min: 1.15, acceleration: 0.004, groupe: 0.15, tank: 0.05, joggeur: 0.04, infirmier: 0.03, pondeuse: 0.02, pourri: 0.05, promeneur: 0.04 },
         hardcore: { depart: 1.6, min: 1.05, acceleration: 0.005, groupe: 0.18, tank: 0.06, joggeur: 0.05, infirmier: 0.04, pondeuse: 0.03, pourri: 0.06, promeneur: 0.05, chanteuse: 0.03 }
     },
     debut: {
@@ -193,6 +193,7 @@ MISSIONS_CAMPAGNE.push({
 /* Le retour au camp (après la sortie devant la centrale : m.retour), de jour : tout le monde est là,
    Lassie arrive à pied par la droite. Elle se branche sur la porte du labo (action « branche »). */
 SCENES_CAMPAGNE.c4m1retour = {
+    etape: 3,                                    // avant la tente de Lassie (camp_decor.js)
     sergent: { x: CAMP.sergent.x, y: CAMP.sergent.y },
     soldat: { x: 182, y: 204 },
     brutus: { x: 92, y: 236, versDroite: true },
@@ -206,6 +207,7 @@ SCENES_CAMPAGNE.c4m1retour = {
    Tout le monde est là ; à la fin, on choisit qui part (campagne.js : choisir_perso).
    La sortie se joue devant la centrale (decorOutro : chapitre4/scenes.js). */
 SCENES_CAMPAGNE.c4m1 = {
+    etape: 3,                                    // avant la tente de Lassie (camp_decor.js)
     nuit: true,
     camera: 100,
     sergent: { x: 86, y: 256 },

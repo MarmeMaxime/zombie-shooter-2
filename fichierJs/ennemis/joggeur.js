@@ -1,6 +1,7 @@
 /* =========================================================================
    LE JOGGEUR
-   Sa charge : marche -> cri (« ! ») -> sprint -> essoufflé -> marche.
+   Sa charge : marche -> cri (« ! ») -> sprint -> essoufflé -> marche
+   (en hardcore, il ne s'essouffle jamais : il sprinte jusqu'au bout).
    Réglages : CONFIG.joggeur ; sprite : assets/monstres/joggeur/.
    ========================================================================= */
 // Sprite : assets/monstres/joggeur/ (marche, course, essoufflé)
@@ -26,6 +27,8 @@ function gerer_joggeur(z, dt) {
     const j = z.joggeur;
     j.recharge = Math.max(0, j.recharge - dt);
     j.chrono -= dt;
+    // Il a dépassé le joueur sans le toucher : charge esquivée (mais il file vers le camp)
+    if (j.etat === 'course' && !j.esquive && z.x + z.taille < joueur.x) compter_esquive(j);
 
     if (j.etat === 'marche') {
         const aligne = Math.abs(z.y - joueur.y) < cfg.alignement;
@@ -35,20 +38,29 @@ function gerer_joggeur(z, dt) {
             j.chrono = cfg.dureeCri;
             Son.effet('cri');
         }
+    } else if (j.etat === 'course') {
+        if (j.depart - z.x >= parMode(cfg.distanceSprint) * MONDE.largeur) {
+            // Fin du sprint sans avoir touché le joueur : charge esquivée aussi
+            j.etat = 'essouffle';
+            j.chrono = cfg.dureeEssoufflement;
+            if (!j.esquive) compter_esquive(j);
+        }
     } else if (j.chrono <= 0) {
         if (j.etat === 'cri') {
             j.etat = 'course';
-            j.chrono = cfg.dureeSprint;
-        } else if (j.etat === 'course') {
-            // Fin du sprint sans avoir touché le joueur : charge esquivée
-            j.etat = 'essouffle';
-            j.chrono = cfg.dureeEssoufflement;
-            if (typeof Succes !== 'undefined') Succes.compter('esquives');
+            j.depart = z.x;
+            j.esquive = false;
         } else if (j.etat === 'essouffle') {
             j.etat = 'marche';
             j.recharge = cfg.recharge;
         }
     }
+}
+
+// Une charge ne compte qu'une fois
+function compter_esquive(j) {
+    j.esquive = true;
+    if (typeof Succes !== 'undefined') Succes.compter('esquives');
 }
 
 function vitesse_joggeur(z) {

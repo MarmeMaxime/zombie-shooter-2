@@ -3,7 +3,7 @@
    Chaque personnage a un pouvoir lié à son arme (CONFIG.pouvoirs) :
    - Soldat, Rafale : tir automatique très rapide pendant quelques secondes
    - Brutus, Onde de choc : il frappe le sol, la terre se fend jusqu'au bout de l'écran ;
-     chaque zombie traversé perd un PV et reste étourdi
+     chaque zombie traversé perd un PV
    - Mira, Tapis de bombes : des obus tombent sur les zombies les plus proches
    - Lassie, Orage : la foudre frappe chaque zombie à l'écran
    La jauge se remplit en tuant des zombies ; touche E (ou Maj) ou bouton ★.
@@ -131,7 +131,6 @@ function update_pouvoir(dt) {
             const c = centre_zombie(z);
             if (c.x < o.x - z.taille * 0.3 || c.x > o.front) continue;
             o.touches.add(z);
-            z.etourdi = onde.etourdissement * (z === boss ? 0.4 : 1);
             compteurTirs++;   // chaque zombie est un coup à part (l'Anti-émeute perd un PV)
             // (mais pour le défi « d'un seul coup », toute l'onde compte pour un coup)
             if (typeof Missions !== 'undefined') Missions.groupe(o, () => toucher_zombie(z, onde.degats, compteurTirs));
@@ -149,8 +148,8 @@ function update_pouvoir(dt) {
 /* ---------- Dessin ---------- */
 function draw_pouvoir(ctx) {
     ctx.save();
-    // Rafale : halo doré autour du soldat
-    if (pouvoir.rafale > 0) {
+    // Rafale : halo doré autour du soldat (pas dans la fumée : il le trahirait)
+    if (pouvoir.rafale > 0 && !dans_la_fumee(joueur.x + joueur.taille / 2, joueur.y + joueur.taille / 2)) {
         ctx.globalAlpha = 0.25 + 0.15 * Math.sin(performance.now() / 50);
         ctx.fillStyle = '#ffd23c';
         ctx.beginPath();

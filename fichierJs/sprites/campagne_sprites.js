@@ -7,12 +7,12 @@
    - PORTE_LABO : le « portrait » du labo (sa porte), et la porte dans le camp
    - SPRITES_RADIO : le talkie-walkie de l'éclaireur (son portrait)
    Chaque portrait est rangé dans le dossier de son personnage (portrait-…).
-   - SPRITES_CHERCHEUR : la personne du labo, sortie dans l'ombre
+   - SPRITES_ALBERT : Albert, le chercheur du labo (et .portrait)
    - SPRITES_COMMANDANT : le supérieur de Mira, à la caserne (et .portrait)
    - SPRITES_ODETTE : la contremaîtresse de la centrale, chapitre 4 (et .portrait)
    - sprites_mira_assise() : Mira assise à la caserne, dans sa tenue équipée
      ({ corps, bras: [a, b] } ; Ginette se pose en MIRA_BOMBE, sur ses genoux)
-   - OBJETS_CAMP : tentes (dont celle de Brutus), jeep, camion
+   - OBJETS_CAMP : tentes (dont celles de Brutus, de Mira et de Lassie), jeep, camion
    ========================================================================= */
 const paire = (dossier, a, b) => [image(`campagne/${dossier}/${a}`), image(`campagne/${dossier}/${b}`)];
 
@@ -24,7 +24,7 @@ const PORTE_LABO = {
     campAllume: image('campagne/labo/porte-allumee')
 };
 const SPRITES_RADIO = paire('radio', 'portrait-eteinte', 'portrait-allumee');
-const SPRITES_CHERCHEUR = paire('chercheur', 'repos', 'parle');
+const SPRITES_ALBERT = Object.assign(paire('albert', 'repos', 'parle'), { portrait: paire('albert', 'portrait-repos', 'portrait-parle') });
 // Mira assise : une série par tenue dédiée (générée depuis son sprite debout, outils/sprites/mira_assise_sprite.js)
 const MIRA_BOMBE = { x: 27, y: 34, echelle: 0.7 };   // (comme MIRA_ASSISE.BOMBE, outils/sprites/mira_assise_sprite.js)
 const sprites_mira_assise = (() => {
@@ -42,6 +42,8 @@ const OBJETS_CAMP = {
     tente: image('campagne/objets/tente'),
     tenteCommandement: image('campagne/objets/tente-commandement'),
     tenteBrutus: image('campagne/objets/tente-brutus'),
+    tenteMira: image('campagne/objets/tente-mira'),
+    tenteLassie: image('campagne/objets/tente-lassie'),
     jeep: image('campagne/objets/jeep'),
     camion: image('campagne/objets/camion')
 };

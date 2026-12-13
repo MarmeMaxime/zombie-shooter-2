@@ -8,10 +8,10 @@ CHAPITRES.push({ numero: 4, titre: 'La Survoltée' });
 
 // Fin du chapitre 4 : le résultat du labo, et Lassie choisit où elle reste
 EPILOGUES[4] = [
-    { qui: 'chercheur', texte: 'J\'ai ouvert la dernière caisse. C\'est de la fumée. Rien d\'autre : ni virus, ni poison.' },
+    { qui: 'albert', texte: 'J\'ai ouvert la dernière caisse. C\'est de la fumée. Rien d\'autre : ni virus, ni poison.' },
     { qui: 'sergent', texte: 'Donc ce type n\'y est pour rien, pour les morts.' },
     { qui: 'lassie', texte: 'Il a juste éteint la lumière. Au pire moment.' },
-    { qui: 'chercheur', texte: 'La vraie question reste la même : d\'où venaient les premiers ? La police le savait peut-être.' },
+    { qui: 'albert', texte: 'La vraie question reste la même : d\'où venaient les premiers ? La police le savait peut-être.' },
     { qui: 'mira', texte: 'En attendant, la caisse, personne n\'en veut ? Parce que moi…' },
     { qui: 'sergent', texte: 'Non, Mira.' },
     { qui: 'odetteRadio', texte: 'Lassie ? Les turbines tournent rond, et ta ligne tient. Tu peux rentrer, ma grande. Ta chambre est comme tu l\'as laissée.' },
@@ -32,11 +32,12 @@ EPILOGUES[4] = [
 /* La fin du chapitre 4 : le camp, le soir, au coin du feu, comme au départ pour l'entrepôt.
    Les répliques sont celles de EPILOGUES[4] ; la tasse (action « tasse ») : campagne.js. */
 SCENES_CAMPAGNE.epilogue4 = {
+    etape: 5,                                    // le camp raccordé à la centrale (camp_decor.js)
     nuit: true,
     camera: 100,
     sergent: { x: 62, y: 250 },
     soldat: { x: 104, y: 198 },
-    chercheur: { x: 46, y: 192 },
+    albert: { x: 46, y: 192 },
     lassie: { x: 146, y: 198, depuis: 146 },
     brutus: { x: 168, y: 276 },
     mira: { x: 106, y: 304, depuis: 106, versDroite: true },

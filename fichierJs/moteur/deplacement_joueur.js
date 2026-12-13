@@ -114,6 +114,13 @@ function joueur_touche() { joueur.touche = 0.5; }
    Ça marche pour tous les personnages et toutes les tenues, sans images en plus. */
 const HANCHE_JOUEUR = 0.62;      // hauteur de la hanche dans le sprite (fraction depuis le haut)
 
+// Les jambes (fixes), puis le buste décalé verticalement (aussi dans la cabine du vestiaire)
+function dessiner_corps(ctx, img, x, y, t, busteY) {
+    const nw = img.naturalWidth || img.width || 64, nh = img.naturalHeight || img.height || 64;
+    ctx.drawImage(img, 0, nh * HANCHE_JOUEUR, nw, nh * (1 - HANCHE_JOUEUR), x, y + t * HANCHE_JOUEUR, t, t * (1 - HANCHE_JOUEUR));
+    ctx.drawImage(img, 0, 0, nw, nh * HANCHE_JOUEUR, x, y + busteY, t, t * HANCHE_JOUEUR);
+}
+
 function draw_joueur(ctx) {
     let img = joueur.sprites.arret;
     if (joueur.animTir > 0) img = joueur.sprites.tir;
@@ -136,15 +143,12 @@ function draw_joueur(ctx) {
 
     // Filtre : clignotement rouge quand il est touché, sinon le skin équipé
     const clignote = joueur.touche > 0 && Math.floor(joueur.touche * 16) % 2 === 0;
-    const nw = img.naturalWidth || img.width || 64, nh = img.naturalHeight || img.height || 64;
     const x = joueur.x + dx, y = joueur.y;
     // Une aura (préparée une fois, lootbox.js) se dessine derrière, puis le sprite sans filtre par-dessus
     const aura = !clignote && Loot.dessiner_aura(ctx, joueur.perso, img, x, y, t, t, temps);
     const filtre = clignote ? 'brightness(1.4) sepia(1) hue-rotate(-50deg) saturate(6)' : aura ? '' : Loot.filtre(joueur.perso, temps);
     const src = image_filtree(img, filtre);   // (filtre préparé une fois : images.js)
-    // Jambes (fixes), puis buste décalé verticalement
-    ctx.drawImage(src, 0, nh * HANCHE_JOUEUR, nw, nh * (1 - HANCHE_JOUEUR), x, y + t * HANCHE_JOUEUR, t, t * (1 - HANCHE_JOUEUR));
-    ctx.drawImage(src, 0, 0, nw, nh * HANCHE_JOUEUR, x, y + busteY, t, t * HANCHE_JOUEUR);
+    dessiner_corps(ctx, src, x, y, t, busteY);
     const skin = Loot.skin_equipe(joueur.perso);
     if (skin && skin.etoiles && !clignote) draw_etoiles(ctx, img, skin.etoiles, x, y, t, busteY, temps);
 }

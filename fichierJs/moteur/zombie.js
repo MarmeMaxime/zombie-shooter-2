@@ -11,7 +11,7 @@
      (morts.js), ou une fonction z => {…} quand elle dépend de son état.
    - comportement (tout est facultatif) :
        creer(z)                 à l'apparition (son état à lui : z.joggeur…)
-       maj(z, dt)               à chaque image, sauf s'il est étourdi
+       maj(z, dt)               à chaque image
        vitesse(z)               vitesse du moment (sinon z.vitesse)
        rythme(z)                vitesse de l'animation de marche (sinon 1)
        images(z)                série d'images en cours (sinon config.images)
@@ -83,7 +83,23 @@ function hitbox(x, y, taille) {
 // sous terre (le Mineur), il n'en a plus : rien ne peut le toucher, et il ne touche personne
 const sous_terre = z => Boolean(comportement(z).sousTerre && comportement(z).sousTerre(z));
 const HORS_ATTEINTE = { x: -1e6, y: -1e6, largeur: 0, hauteur: 0 };
-const hitbox_zombie = z => (sous_terre(z) ? HORS_ATTEINTE : comportement(z).hitbox ? comportement(z).hitbox(z) : hitbox(z.x, z.y, z.taille));
+// Le corps : ce qui touche le joueur, et ce que souffle une explosion
+const hitbox_corps = z => (sous_terre(z) ? HORS_ATTEINTE : comportement(z).hitbox ? comportement(z).hitbox(z) : hitbox(z.x, z.y, z.taille));
+
+// Pour les tirs, la hitbox va du haut du crâne jusqu'aux pieds, mesurés sur les sprites (fractions de
+// leur hauteur). Ceux qui ne sont pas dans la liste remplissent toute leur image.
+const SILHOUETTES = {
+    joggeur: [0.08, 1], emeute: [0.05, 1], pondeuse: [0.14, 1], infirmier: [0.08, 0.98], boxeur: [0.06, 0.94],
+    larve: [0.19, 0.9], chien: [0.19, 0.94], rampant: [0.46, 0.98], tombe: [0.16, 1],
+    fossoyeur: [0.03, 0.97], ferrailleur: [0.09, 0.98], candidat: [0.07, 0.97]
+};
+const DEBOUT = [0, 1];
+function hitbox_zombie(z) {
+    const h = hitbox_corps(z);
+    if (h === HORS_ATTEINTE) return h;
+    const [tete, pieds] = SILHOUETTES[z.type] || DEBOUT;
+    return { x: h.x, y: z.y + z.taille * tete, largeur: h.largeur, hauteur: z.taille * (pieds - tete) };
+}
 
 // Zombie touché le plus proche du joueur (le plus à gauche)
 function trouver_cible(zone) {
@@ -254,23 +270,20 @@ function piloter_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
 function maj_zombie(z, dt, hauteurCanvas) {
     const cfg = TYPES_ZOMBIE[z.type].config;
     const comp = comportement(z);
-    // Étourdi (onde de choc de Brutus) : immobile, il ne charge ni ne se téléporte
-    z.etourdi = Math.max(0, (z.etourdi || 0) - dt);
-    const etourdi = z.etourdi > 0;
     // Première apparition de ce monstre : il entre au bestiaire
     if (!z.vu && !etat.tuto) {
         z.vu = true;
         if (typeof Bestiaire !== 'undefined') Bestiaire.rencontre(z.type);
         if (typeof Conseils !== 'undefined') Conseils.monstre(z.type);   // le sergent présente le nouveau venu
     }
-    if (comp.maj && !etourdi) comp.maj(z, dt);
+    if (comp.maj) comp.maj(z, dt);
     if (z.retirer) return false;
-    z.vitesseActuelle = etourdi ? 0 : comp.vitesse ? comp.vitesse(z) : z.vitesse;
+    z.vitesseActuelle = comp.vitesse ? comp.vitesse(z) : z.vitesse;
     // même temps de traversée sur tout écran ; agrippé au camion (campagne.js), c'est le camion qui l'emmène
     if (!z.surCamion) z.x -= z.vitesseActuelle * MONDE.echelleX * dt;
-    if (z.teleport && !etourdi) gerer_teleport(z, dt, hauteurCanvas);
+    if (z.teleport) gerer_teleport(z, dt, hauteurCanvas);
 
-    if (!etourdi) z.tempsImage += dt * (comp.rythme ? comp.rythme(z) : 1);
+    z.tempsImage += dt * (comp.rythme ? comp.rythme(z) : 1);
     if (z.tempsImage >= cfg.dureeImage) {
         z.tempsImage -= cfg.dureeImage;
         z.etape = (z.etape + 1) % images_zombie(z).length;
@@ -299,7 +312,7 @@ function update_zombies(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     for (let i = zombies.length - 1; i >= 0; i--) {
         const z = zombies[i];
         if (!maj_zombie(z, dt, hauteurCanvas)) { zombies.splice(i, 1); continue; }
-        if (collision(zoneJoueur, hitbox_zombie(z)) || z.x + z.taille < 0) {
+        if (collision(zoneJoueur, hitbox_corps(z)) || z.x + z.taille < 0) {
             zombies.splice(i, 1);
             zombie_passe(z);
         }
@@ -365,18 +378,6 @@ function dessiner_effets(ctx) {
     ctx.restore();
 }
 
-// Petites étoiles qui tournent au-dessus d'un zombie étourdi
-function dessiner_etourdi(ctx, z) {
-    ctx.save();
-    ctx.fillStyle = '#ffe14d';
-    const t = performance.now() / 250;
-    for (let k = 0; k < 3; k++) {
-        const a = t + k * Math.PI * 2 / 3;
-        dessiner_etoile(ctx, z.x + z.taille / 2 + Math.cos(a) * 14, z.y + 4 + Math.sin(a) * 4, 4);
-    }
-    ctx.restore();
-}
-
 /* Le monde recule de dx (la route de la centrale, quand on avance) : les zombies, et tout ce
    qui est posé par terre avec eux (corps tombés et leurs éclaboussures, jambes du Pourri,
    flaques de la Pondeuse, boucliers et étincelles, cartouches et fumée de l'Émeutier). Un corps n'est qu'un dessin : il recule
@@ -400,7 +401,6 @@ function draw_zombies(ctx) {
         if (comportement(z).dessiner) comportement(z).dessiner(ctx, z);
         else ctx.drawImage(images_zombie(z)[z.etape % images_zombie(z).length], z.x, z.y, z.taille, z.taille);
 
-        if (z.etourdi > 0) dessiner_etourdi(ctx, z);
         if (z === boss) continue;   // la barre de vie d'un boss est en haut de l'écran
 
         // Barre de vie des zombies blessés

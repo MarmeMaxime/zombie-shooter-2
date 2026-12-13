@@ -25,7 +25,7 @@ const FICHES = [
     {
         type: 'joggeur', nom: 'Le Joggeur',
         description: 'Mort pendant son semi-marathon, il a décidé de finir la course quand même. Quand il crie, c\'est qu\'il a repéré la ligne d\'arrivée : toi.',
-        conseil: 'Sors de sa ligne quand il crie, puis abats-le pendant qu\'il reprend son souffle.'
+        conseil: 'Abats-le dès qu\'il crie, ou quand il reprend son souffle. En hardcore, il ne s\'arrête plus jusqu\'au camp.'
     },
     {
         type: 'emeute', nom: 'L\'Anti-émeute',
@@ -86,12 +86,12 @@ const FICHES = [
     {
         type: 'boss', nom: 'Le Mastodonte', boss: true,
         description: 'Deux mètres cinquante de chair verdâtre. Des pustules qui clignotent comme des guirlandes de Noël, une haleine qui décolle le papier peint, un crachat d\'acide qui troue le bitume. Elle sent le fromage oublié tout l\'été dans une voiture. Les autres zombies changent de trottoir quand elle passe. Et pourtant… elle t\'aime. Vraiment. Chaque crachat est une déclaration, chaque zombie qu\'elle invoque, un bouquet de fleurs. Son petit nom, c\'est Alana.',
-        conseil: 'C\'est toujours la première à venir te voir. Sors de la ligne de son crachat. Ne lui brise pas le cœur trop vite.'
+        conseil: 'C\'est toujours la première à venir te voir. Sors de la ligne de son crachat, et recommence : blessée, elle crache deux fois. Ne lui brise pas le cœur trop vite.'
     },
     {
         type: 'fossoyeur', nom: 'Le Fossoyeur', boss: true,
         description: 'Il a enterré tout le village, puis le village d\'à côté, puis lui-même. Il ne s\'en est jamais remis. Maintenant il creuse pour les autres, il te réserve une place au premier rang et il prend les mesures à distance, à coups de pelle. Il est très professionnel : chaque tombe est livrée avec son occupant.',
-        conseil: 'Sors du cercle avant que la pelletée tombe. Casse les tombes avant qu\'elles s\'ouvrent, ou tape le patron.'
+        conseil: 'Sors du cercle avant que la pelletée tombe, et continue de bouger : blessé, il en jette deux. Casse les tombes avant qu\'elles s\'ouvrent, ou tape le patron.'
     },
     {
         type: 'ferrailleur', nom: 'Le Ferrailleur', boss: true,
@@ -120,6 +120,8 @@ const Bestiaire = (() => {
     function rencontre(type) {
         if (decouverts().includes(type) || !fiche(type)) return;
         decouverts().push(type);
+        Nouveautes.noter('monstre:' + type);
+        Nouveautes.afficher();
         Sauvegarde.sauver();
         Succes.notifier(T('📖 Nouveau monstre dans le bestiaire : {nom}', { nom: fiche(type).nom }));
     }
@@ -162,6 +164,12 @@ const Bestiaire = (() => {
             }
             const desc = document.createElement('p');
             desc.textContent = connu ? f.description : T(f.hardcore ? 'Pas encore rencontré. Il rôde en hardcore…' : 'Pas encore rencontré.');
+            if (Nouveautes.a_voir('monstre:' + f.type)) {
+                const tag = document.createElement('span');
+                tag.className = 'bestiaire-tag nouveau';
+                tag.textContent = T('NOUVEAU');
+                nom.append(' ', tag);
+            }
             texte.append(nom, desc);
             if (connu) {
                 const conseil = document.createElement('small');
@@ -176,10 +184,14 @@ const Bestiaire = (() => {
     $b('btn-bestiaire').addEventListener('click', () => {
         remplir();
         $b('bestiaire-overlay').classList.remove('hidden');
+        // On arrive sur le premier nouveau ; une fois l'écran ouvert, ils sont vus
+        const liste = $b('bestiaire-liste'), nouveau = liste.querySelector('.nouveau');
+        liste.scrollTop = nouveau ? nouveau.closest('.bestiaire-fiche').offsetTop - liste.offsetTop : 0;
+        Nouveautes.voir(...FICHES.map(f => 'monstre:' + f.type));
     });
     $b('btn-close-bestiaire').addEventListener('click', () => $b('bestiaire-overlay').classList.add('hidden'));
 
-    return { rencontre };
+    return { rencontre, vignette };   // (vignette : aussi pour les statistiques)
 })();
 
 // Les succès du bestiaire suivent les fiches : « Naturaliste » (les découvrir toutes) et

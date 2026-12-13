@@ -4,13 +4,14 @@
    est debout : c'est en tombant qu'il gêne. Sa sacoche se renverse et lâche
    d'étranges cartouches (ni marque, ni numéro), qui roulent au sol et crachent
    une épaisse fumée grise pendant quelques secondes : on ne voit plus ce qui
-   marche derrière.
+   marche derrière, et le joueur lui-même disparaît quand il est dedans.
    La fumée ne fait que cacher : les tirs la traversent et touchent toujours,
    les pouvoirs aussi (elle ne protège personne, elle gêne la vue de tous les persos).
    Réglages : CONFIG.emeutier ; sprites : assets/monstres/emeutier/ (tirés du Zombie,
    outils/sprites/zombies_derives.js).
    ========================================================================= */
-let fumigenes = [];   // les cartouches : { x, y, vx, vy, sol, age, rotation, vr, souffle }
+let fumigenes = [];   // les cartouches : { x, y, vx, vy, sol, age, rotation, vr, souffle },
+                      // et parfois cadence (sinon celle de CONFIG)
 let fumees = [];      // les bouffées de fumée : { x, y, vx, vy, r, rMax, age, vie }
 
 // Des cartouches lâchées d'un endroit (x, y), qui retombent à la hauteur « sol » : sa sacoche, ou une caisse
@@ -59,6 +60,22 @@ const BOUFFEE = (() => {
 // Une fumée épaisse à cet endroit : même les yeux qui brillent la nuit ne s'y voient plus (nuit.js)
 const dans_la_fumee = (x, y) => fumees.some(p => p.r > 14 && p.age < p.vie * 0.75 && Math.hypot(p.x - x, p.y - y) < p.r * 0.75);
 
+function dessiner_fumee(ctx) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    for (const p of fumees) {
+        const entree = Math.min(1, p.age / 0.25), sortie = 1 - Math.max(0, (p.age - p.vie * 0.55) / (p.vie * 0.45));
+        ctx.globalAlpha = CONFIG.emeutier.opacite * entree * sortie;
+        const d = Math.round(p.r * 2);
+        ctx.drawImage(BOUFFEE, Math.round(p.x - d / 2), Math.round(p.y - d / 2), d, d);
+    }
+    ctx.restore();
+}
+
+// De la fumée arrive sur le joueur : il est alors dessiné avant elle (ci-dessous), et non par-dessus
+// tout le reste (main.js) : elle le cache comme les zombies
+const joueur_enfume = () => fumees.some(p => Math.abs(p.x - joueur.x - joueur.taille / 2) < p.r + joueur.taille / 2 && Math.abs(p.y - joueur.y - joueur.taille / 2) < p.r + joueur.taille / 2);
+
 EXTENSIONS.push({
     reset() { fumigenes = []; fumees = []; },
     maj(dt) {
@@ -78,7 +95,7 @@ EXTENSIONS.push({
             if (f.age < cfg.duree) {
                 f.souffle -= dt;
                 while (f.souffle <= 0) {
-                    f.souffle += cfg.cadence;
+                    f.souffle += f.cadence || cfg.cadence;
                     const fin = f.age / cfg.duree;   // vers la fin, elle s'essouffle : des bouffées plus petites
                     fumees.push({
                         // (elle naît à hauteur de torse : c'est le corps des zombies qu'elle doit cacher)
@@ -103,6 +120,7 @@ EXTENSIONS.push({
     dessiner(ctx) {
         if (!fumigenes.length && !fumees.length) return;
         const cfg = CONFIG.emeutier;
+        if (joueur_enfume()) draw_joueur(ctx);
         for (const f of fumigenes) {
             ctx.save();
             ctx.translate(Math.round(f.x), Math.round(f.y));
@@ -117,14 +135,6 @@ EXTENSIONS.push({
             ctx.fillStyle = '#3c423a'; ctx.fillRect(5, -2, 1, 4);           // le bouchon
             ctx.restore();
         }
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        for (const p of fumees) {
-            const entree = Math.min(1, p.age / 0.25), sortie = 1 - Math.max(0, (p.age - p.vie * 0.55) / (p.vie * 0.45));
-            ctx.globalAlpha = cfg.opacite * entree * sortie;
-            const d = Math.round(p.r * 2);
-            ctx.drawImage(BOUFFEE, Math.round(p.x - d / 2), Math.round(p.y - d / 2), d, d);
-        }
-        ctx.restore();
+        dessiner_fumee(ctx);
     }
 });

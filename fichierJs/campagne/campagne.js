@@ -64,8 +64,10 @@ const Campagne = (() => {
     // Ancienne sauvegarde : « introVue » valait pour l'intro de la première mission
     const introVue = id => Boolean((S().intros && S().intros[id]) || (id === 'c1m1' && S().introVue));
     // Étape du camp : il grandit avec la campagne (1 : palissade et tour de guet, après « La Brèche » ;
-    // 2 : la tente de Brutus, après « La Débandade »)
-    const etape = () => (reussieUneFois('c2m1') ? 2 : reussieUneFois('c1m4') ? 1 : 0);
+    // 2 : la tente de Brutus, après « La Débandade » ; 3 : celle de Mira, après « La Casse » ;
+    // 4 : celle de Lassie, après « Le Courant » ; 5 : le courant de la centrale, après « Dispersez-vous »)
+    const ETAPES_CAMP = ['c1m4', 'c2m1', 'c3m5', 'c4m1', 'c4m3'];
+    const etape = () => ETAPES_CAMP.findLastIndex(reussieUneFois) + 1;
 
     /* ---------- Mission en cours ----------
        Les buts du moteur : « objectif » (nombre de zombies à repousser) et
@@ -301,10 +303,11 @@ const Campagne = (() => {
     }
 
     // Les répliques de l'épilogue, une par une, sur le terrain figé
-    function dire_epilogue(lignes, i, ensuite) {
+    function dire_epilogue(lignes, i, ensuite, relue = false) {
         const l = lignes[i];
         if (!l || !instructeur_la()) return ensuite();
-        Instructeur.parler(T(l.texte, l.vars), T(l.bouton || 'Suite ▶'), () => dire_epilogue(lignes, i + 1, ensuite), l.qui, LECTURE);
+        Instructeur.parler(T(l.texte, l.vars), T(l.bouton || 'Suite ▶'), () => dire_epilogue(lignes, i + 1, ensuite), l.qui, relue ? 0 : LECTURE, i < lignes.length - 1,
+            i > 0 ? () => dire_epilogue(lignes, i - 1, ensuite, true) : null);
     }
     const chapitre_fini = n => Boolean(S().chapitres && S().chapitres[n]);
     function derniere_du_chapitre(mi) {
@@ -376,9 +379,11 @@ const Campagne = (() => {
 
     // Écran de fin d'une mission (appelé par game_over) : victoire ou échec, et sauvegarde
     // La réussite d'une mission : notée dès la victoire (terminer), et de nouveau à l'écran de fin
+    let cafeOuvre = false;   // cette victoire vient d'ouvrir la réserve du torréfacteur : l'écran de fin l'annonce
     function enregistrer_victoire(mi) {
-        const id = mi.id;
+        const id = mi.id, cafeFerme = !Loot.cafe_ouvert();
         S().missions[id] = { ...(S().missions[id] || {}), [etat.mode]: true };
+        if (cafeFerme && Loot.cafe_ouvert()) cafeOuvre = true;
         if (!etat.viesPerdues) S().parfaites = { ...(S().parfaites || {}), [id]: true };   // sans perdre une vie
         if (id === 'c2m3' && !soins) exploit('terminusSansSoin');                          // aucun Infirmier n'a soigné
         if (etat.finChapitre) S().chapitres = { ...(S().chapitres || {}), [mi.chapitre]: true };
@@ -394,6 +399,8 @@ const Campagne = (() => {
             Sauvegarde.sauver();
             if (typeof Succes !== 'undefined') Succes.verifier();   // succès de campagne
             if (typeof Deblocage !== 'undefined') Deblocage.verifier();   // un perso qui rejoint le camp se débloque
+            if (cafeOuvre) Succes.notifier(T('☕ Le café est arrivé : Monsieur Andrée ouvre sa réserve, dans la boutique !'));
+            cafeOuvre = false;
         }
         $c('bilan-records').textContent = records.length ? T('🏅 Record de la mission : {liste} !', { liste: records.join(T(' et ')) }) : '';
         const carte = document.querySelector('#game-over-overlay .mission-card');
@@ -494,7 +501,7 @@ const Campagne = (() => {
         afficher(ecrans.menu, false);
         afficher(ecrans.jeu, true);
         $c('scene-campagne').classList.remove('hidden');
-        $c('btn-passer-intro').textContent = T(lignes ? 'Passer ▶' : 'Passer l\'intro ▶');
+        $c('btn-passer-intro').replaceChildren(T(lignes ? 'Passer ▶' : 'Passer l\'intro ▶'), raccourci_passer());
         $c('btn-passer-intro').classList.remove('hidden');
         Son.jouerAmbiance('menu');   // la musique du camp, même en enchaînant depuis l'écran de fin
         $c('instructeur').classList.add('dans-scene');
@@ -502,11 +509,37 @@ const Campagne = (() => {
         // (une mission peut changer de décor pour son outro : decorOutro, « Mèche courte » finit sur la route)
         const cfg = { ...(lignes ? { ...SCENES_CAMPAGNE[id], ...((SCENES_CAMPAGNE[id] || {}).decorOutro || {}), lignes, outro: true } : SCENES_CAMPAGNE[id]), ...(perso ? { perso } : {}) };
         const jeton = ++jetonScene;
-        scene = { id, cfg, debut: performance.now(), ligne: -1, ensuite, jeton, parle: qui => { const l = cfg.lignes[scene.ligne]; return Boolean(l && l.qui === qui && Instructeur.parleEncore()); } };
+        scene = { id, cfg, debut: performance.now(), ligne: -1, vue: -1, ensuite, jeton, fige: null, rejouer: () => intro(id, ensuite, lignes, perso), parle: qui => { const l = cfg.lignes[scene.ligne]; return Boolean(l && l.qui === qui && Instructeur.parleEncore()); } };
         // La jeep qui arrive : on entend son moteur, qui s'arrête quand elle se gare
-        if (cfg.jeep) { scene.moteur = Son.moteur(0.8); setTimeout(() => { if (scene && scene.jeton === jeton && scene.moteur) scene.moteur.arreter(0.6); }, 2300); }
+        if (cfg.jeep) { scene.moteur = Son.moteur(0.8); apres_scene(jeton, () => { if (scene.moteur) scene.moteur.arreter(0.6); }, 2300); }
         requestAnimationFrame(t => dessiner_scene(t, jeton));
-        setTimeout(() => { if (scene && scene.jeton === jeton) dire(0); }, cfg.attente);
+        apres_scene(jeton, () => dire(0), cfg.attente);
+    }
+
+    // Un minuteur de la scène : il attend que l'écran PAUSE soit fermé, et ne joue rien si la scène a changé
+    function apres_scene(jeton, action, delai) {
+        setTimeout(() => {
+            if (!scene || scene.jeton !== jeton) return;
+            if (scene.fige !== null) return apres_scene(jeton, action, 200);
+            action();
+        }, delai);
+    }
+
+    // L'écran PAUSE s'ouvre par-dessus la scène : elle s'arrête sur son image. À la reprise, tous ses
+    // repères de temps (son début, ses actions) sont décalés d'autant : rien ne saute.
+    function figer_scene(valeur) {
+        if (!scene || valeur === (scene.fige !== null)) return;
+        if (valeur) { scene.fige = performance.now(); return; }
+        const duree = performance.now() - scene.fige;
+        scene.fige = null;
+        for (const cle of new Set(['debut', ...scene.cfg.lignes.map(l => l.action)])) if (typeof scene[cle] === 'number') scene[cle] += duree;
+    }
+
+    function recommencer_scene() {
+        if (!scene) return;
+        const { rejouer } = scene;
+        fermer_scene();
+        rejouer();
     }
 
     function dire(i) {
@@ -514,10 +547,13 @@ const Campagne = (() => {
         const l = scene.cfg.lignes[i];
         if (!l) return terminer_intro();
         scene.ligne = i;
+        // On est revenu en arrière (◀) : ce qui s'est passé reste fait, et on n'attend plus pour avancer
+        const relue = i <= scene.vue;
+        scene.vue = Math.max(scene.vue, i);
         // Une action (l.action) : la scène note quand elle a eu lieu (scene.coup, scene.lassie…), son dessin s'en sert ; et son bruit
-        if (l.action) { scene[l.action] = performance.now(); if (SONS_ACTION[l.action]) SONS_ACTION[l.action](); }
+        if (l.action && !relue) { scene[l.action] = performance.now(); if (SONS_ACTION[l.action]) SONS_ACTION[l.action](); }
         const qui = l.qui === 'sergent' && scene.cfg.sergent && scene.cfg.sergent.pyjama ? 'sergentPyjama' : l.qui;
-        Instructeur.parler(T(l.texte), T(l.bouton || 'Suite ▶'), () => dire(i + 1), qui, LECTURE);
+        Instructeur.parler(T(l.texte), T(l.bouton || 'Suite ▶'), () => dire(i + 1), qui, relue ? 0 : LECTURE, false, i > 0 ? () => dire(i - 1) : null);
     }
 
     const SONS_ACTION = {
@@ -553,7 +589,7 @@ const Campagne = (() => {
     // Sirène d'alerte : trois montées et descentes
     function sirene() {
         const jeton = scene && scene.jeton;
-        const note = (f1, f2, delai) => setTimeout(() => { if (scene && scene.jeton === jeton) Son.ton(f1, 0, 0.7, { type: 'sawtooth', vol: 0.05, f2 }); }, delai * 1000);
+        const note = (f1, f2, delai) => setTimeout(() => { if (scene && scene.jeton === jeton && scene.fige === null) Son.ton(f1, 0, 0.7, { type: 'sawtooth', vol: 0.05, f2 }); }, delai * 1000);
         for (let k = 0; k < 3; k++) { note(520, 900, k * 1.4); note(900, 520, k * 1.4 + 0.7); }
     }
 
@@ -584,6 +620,7 @@ const Campagne = (() => {
     function dessiner_scene(instant, jeton) {
         if (!scene || scene.jeton !== jeton) return;   // la scène a changé : cette boucle-ci s'arrête
         requestAnimationFrame(t => dessiner_scene(t, jeton));   // en premier : une image ratée n'arrête pas la scène
+        if (scene.fige !== null) return;
         const toile = $c('scene-toile'), c = toile.getContext('2d', { alpha: false });   // (opaque : moins de travail pour l'affichage)
         const dpr = window.devicePixelRatio || 1;
         if (toile.width !== Math.round(toile.clientWidth * dpr)) { toile.width = Math.round(toile.clientWidth * dpr); toile.height = Math.round(toile.clientHeight * dpr); }
@@ -595,7 +632,7 @@ const Campagne = (() => {
         const portrait = toile.height > toile.width;
         const echelle = portrait ? toile.width / (CAMP.bord + 30) : toile.height / 300;
         const L = Math.max(toile.width / echelle, CAMP.bord + 40), haut = portrait ? (cfg.camera ?? 40) - 10 : cfg.camera ?? 40;
-        const t = (instant - scene.debut) / 1000;
+        const t = Math.max(0, instant - scene.debut) / 1000;   // (l'heure de la première image peut précéder le début)
         let sx = 0, sy = 0;
         if (scene.coup && instant - scene.coup < 350) { sx = (Math.random() - 0.5) * 4; sy = (Math.random() - 0.5) * 4; }
         c.setTransform(1, 0, 0, 1, 0, 0);
@@ -677,10 +714,10 @@ const Campagne = (() => {
             const branche = scene.branche ? (instant - scene.branche) / 1000 : -1;
             if (branche >= 0 && branche < 1.6) arc_scene(c, versDroite ? lx + 46 : lx + 18, Lc.y + 30, CAMP.labo.x + 40, CAMP.labo.y + 34, instant, branche < 1.2 ? 1 : 1 - (branche - 1.2) / 0.4);
         }
-        // La personne du labo, sortie pour l'occasion (le reflet du feu dans ses lunettes)
-        if (cfg.chercheur) {
-            const parleC = ligne && ligne.qui === 'chercheur' && Instructeur.parleEncore() && Math.floor(instant / 160) % 2;
-            c.drawImage(SPRITES_CHERCHEUR[parleC ? 1 : 0], cfg.chercheur.x, cfg.chercheur.y + Math.round((Math.sin(t * 1.1 + 2) + 1) / 2));
+        // Albert, sorti du labo pour l'occasion
+        if (cfg.albert) {
+            const parleA = ligne && ligne.qui === 'albert' && Instructeur.parleEncore() && Math.floor(instant / 160) % 2;
+            c.drawImage(SPRITES_ALBERT[parleA ? 1 : 0], cfg.albert.x, cfg.albert.y + Math.round((Math.sin(t * 1.1 + 2) + 1) / 2));
         }
         // La nuit : seul le feu éclaire (il vacille), et un peu le voyant du labo
         // Une lanterne devant la tente de Brutus (sinon on ne la verrait pas, la nuit)
@@ -697,6 +734,7 @@ const Campagne = (() => {
                 { x: CAMP.labo.x + 58, y: CAMP.labo.y + 6, r: 14, force: 0.6 }
             ];
             if (cfg.lanterne) lumieres.push({ x: cfg.lanterne.x, y: cfg.lanterne.y, r: 46 * vacille, force: 0.8 });
+            if ((cfg.etape ?? etape()) >= 5) for (const a of ampoules_camp()) lumieres.push({ x: a.x + 1, y: a.y + 1, r: 16, force: 0.75 });
             nuit(c, L, 400, lumieres, 0.86);
         }
         // Sirène : l'écran clignote en rouge
@@ -715,7 +753,15 @@ const Campagne = (() => {
         $c('campagne-overlay').classList.remove('hidden');
     }
 
-    function revenir_ecran() { afficher(ecrans.jeu, false); afficher(ecrans.menu, true); ouvrir(); }
+    // Le bouton CONTINUER du menu : la première mission pas encore réussie (une fois l'histoire commencée)
+    const prochaine = () => (introVue('c1m1') ? MISSIONS_CAMPAGNE.find(x => !reussieUneFois(x.id)) : null);
+    function maj_continuer() {
+        const mi = prochaine();
+        $c('btn-continuer').classList.toggle('hidden', !mi);
+        if (mi) $c('continuer-mission').textContent = T(mi.titre);
+    }
+
+    function revenir_ecran() { maj_continuer(); afficher(ecrans.jeu, false); afficher(ecrans.menu, true); ouvrir(); }
 
     /* L'outro d'une mission réussie, à revoir depuis l'écran de la campagne : les
        retrouvailles (« La Débandade »), le débriefing (dans une difficulté déjà réussie,
@@ -802,11 +848,14 @@ const Campagne = (() => {
     if ($c('btn-campagne') && $c('btn-campagne').addEventListener) {
         // (le son de clic est déjà joué pour tous les boutons : menu.js)
         $c('btn-campagne').addEventListener('click', () => ouvrir());
+        $c('btn-continuer').addEventListener('click', () => { const mi = prochaine(); if (mi && !ecran_ouvert()) lancer(mi.id); });
+        maj_continuer();
         $c('btn-close-campagne').addEventListener('click', () => $c('campagne-overlay').classList.add('hidden'));
         $c('btn-close-choix-perso').addEventListener('click', () => { $c('choix-perso-mission').classList.add('hidden'); revenir_ecran(); });
         $c('btn-passer-intro').addEventListener('click', () => terminer_intro());
         $c('btn-retour-campagne').addEventListener('click', () => {
             quitter_partie();
+            if (Langue.appliquer('btn-campagne')) return;
             retour_menu_principal();
             ouvrir();
         });
@@ -819,7 +868,7 @@ const Campagne = (() => {
     // Le décor d'une mission (m.decor ; sinon le désert), quand ce n'est pas une règle qui le fournit (fond)
     const DECORS = { ville: decor_ville, metro: decor_metro, arene: decor_arene, pont: decor_pont, lotissement: decor_lotissement, bouchon: decor_bouchon, casse: decor_casse, mine: decor_mine, prefecture: decor_prefecture, entrepot: decor_entrepot, gala: decor_gala };
 
-    return { demarrer, arreter, fermer_scene, finale: () => Boolean(m && !fini && premiere('finale')), termine: () => Boolean(m && fini), maj, tue, fin, lancer, ouvrir, etape, dessiner_nuit, dessiner_sol, dessiner_dessus,
+    return { demarrer, arreter, fermer_scene, figer_scene, recommencer_scene, passer_scene: terminer_intro, finale: () => Boolean(m && !fini && premiere('finale')), termine: () => Boolean(m && fini), maj, tue, fin, lancer, ouvrir, maj_continuer, etape, dessiner_nuit, dessiner_sol, dessiner_dessus,
         balle: r => Boolean(m && premiere('balle', r)),   // tir_joueur.js : une balle que la mission arrête (Brutus qui arrive, une caisse)
         miroir: () => Boolean(m && m.miroir),
         decor: () => (!m ? null : premiere('fond') || (DECORS[m.decor] ? DECORS[m.decor]() : null)),

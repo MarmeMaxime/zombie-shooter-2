@@ -6,6 +6,16 @@
     <title>Zombie Shooter 2</title>
     <link rel="stylesheet" href="./styles.css" />
     <link rel="icon" type="image/png" href="./assets/persos/soldat/marche2.png" />
+    <!-- On vient de changer de langue (i18n.js) : le voile noir reste tiré jusqu'à ce que tout soit prêt -->
+    <script>
+      try {
+        if (sessionStorage.getItem('zs2-reprise') !== null) {
+          const page = document.documentElement.classList;
+          page.add('change-langue');
+          setTimeout(() => page.remove('change-langue'), 5000);   // (au cas où : jamais d'écran noir pour de bon)
+        }
+      } catch { /* stockage refusé */ }
+    </script>
   </head>
   
   <body>
@@ -36,15 +46,17 @@
 
         <div class="menu-row">
           <button id="btn-perso">PERSONNAGE : <span id="nom-perso">Soldat</span></button>
-          <button id="btn-caisses">CAISSES · <span id="solde-menu">0</span> 💀</button>
+          <button id="btn-caisses">BOUTIQUE · <span id="solde-menu">0</span> 💀</button>
           <button id="btn-missions">🎯 DÉFIS</button>
           <button id="btn-succes">🏆 SUCCÈS</button>
           <button id="btn-bestiaire">📖 BESTIAIRE</button>
+          <button id="btn-stats">📊 STATS</button>
         </div>
 
         <button id="btn-tuto">?</button>
         <button id="btn-sauvegarde" title="Sauvegarde">💾</button>
         <button id="btn-start">PLAY</button>
+        <button id="btn-continuer" class="hidden">📖 CONTINUER · <span id="continuer-mission" data-langue-fixe></span></button>
       </div>
 
       <div id="perso-overlay" class="hidden">
@@ -57,16 +69,29 @@
 
       <div id="loot-overlay" class="hidden">
         <div class="mission-card loot-card">
-          <h2>CAISSE DE RAVITAILLEMENT DOUTEUSE</h2>
-          <p class="loot-solde">Solde : <span id="solde-loot">0</span> 💀</p>
+          <h2 id="loot-titre">CAISSE DE RAVITAILLEMENT DOUTEUSE</h2>
+          <div class="loot-onglets">
+            <button id="onglet-caisse" class="loot-onglet actif"><img data-dessin="caisse" alt=""> <span>Caisse douteuse</span></button>
+            <button id="onglet-cafe" class="loot-onglet"><img data-dessin="sac" alt=""> <span>Réserve du torréfacteur</span></button>
+            <p class="loot-solde"><span><span id="solde-loot">0</span> 💀</span> <span id="bloc-grains"><span id="solde-grains">0</span> <img data-dessin="grain" alt=""></span></p>
+          </div>
 
-          <div id="loot-fenetre">
-            <div id="loot-bande"></div>
+          <div id="loot-fenetre" class="pour-caisse">
+            <div id="loot-bande"><img class="loot-repos" data-dessin="caisse" alt=""><img class="loot-repos" data-dessin="caisse" alt=""><img class="loot-repos" data-dessin="caisse" alt=""></div>
             <div id="loot-curseur"></div>
           </div>
-          <p id="loot-resultat" aria-live="polite">Une caisse = 100 💀. Que la chance soit (rarement) avec vous.</p>
+          <canvas id="cafe-scene" class="pour-cafe"></canvas>
+          <div id="cafe-chances" class="pour-cafe"></div>
+          <div id="loot-resultat" aria-live="polite"></div>
 
-          <div class="loot-boutons">
+          <div class="loot-boutons pour-cafe">
+            <button id="btn-moudre"><span id="moudre-jauge"></span><span class="moudre-texte"><span>MOUDRE</span> <span id="moudre-compte">0 / 50</span> <img data-dessin="grain" alt=""></span></button>
+          </div>
+          <div class="loot-boutons pour-cafe">
+            <button id="btn-grain">1 000 💀 → 1 <img data-dessin="grain" alt=""></button>
+            <button id="btn-grains-max">Tout échanger</button>
+          </div>
+          <div class="loot-boutons pour-caisse">
             <button id="btn-ouvrir">OUVRIR (100 💀)</button>
             <button id="btn-ouvrir-5">×5 (500 💀)</button>
             <button id="btn-ouvrir-10">×10 (1 000 💀)</button>
@@ -75,17 +100,37 @@
             <button id="btn-vestiaire">VESTIAIRE</button>
             <button id="btn-close-loot">RETOUR</button>
           </div>
-          <button id="btn-payer">💳 1 000 💀 pour seulement 9,99 € !</button>
+          <button id="btn-payer">💳 BOUTIQUE PREMIUM</button>
           <p id="loot-stats"></p>
           <p id="loot-taux"></p>
+        </div>
+      </div>
+
+      <!-- La boutique premium : une fausse boutique, où l'on ne paie jamais rien (premium.js) -->
+      <div id="premium-overlay" class="hidden">
+        <div class="mission-card loot-card">
+          <h2>BOUTIQUE PREMIUM</h2>
+          <p class="premium-entete"><span id="premium-horloge"></span> <span>🎟️ <span id="premium-tickets">0</span></span></p>
+          <div id="premium-offres"></div>
+          <div id="premium-message" aria-live="polite"></div>
+          <button id="btn-close-premium">PARTIR AVEC DIGNITÉ</button>
+          <p id="premium-refus"></p>
+          <p class="premium-mention">Fausse boutique : rien n'est à vendre, aucun argent n'est demandé.</p>
         </div>
       </div>
 
       <div id="vestiaire-overlay" class="hidden">
         <div class="mission-card loot-card">
           <h2>VESTIAIRE</h2>
-          <div id="vestiaire-liste"></div>
-          <p id="vestiaire-dechets"></p>
+          <div id="vestiaire-persos"></div>
+          <div class="vestiaire-corps">
+            <canvas id="vestiaire-cabine"></canvas>
+            <div id="vestiaire-choix">
+              <div id="vestiaire-tenues"></div>
+              <div id="vestiaire-dechets"></div>
+            </div>
+          </div>
+          <div id="vestiaire-fiche" aria-live="polite"></div>
           <button id="btn-close-vestiaire">FERMER</button>
         </div>
       </div>
@@ -167,6 +212,22 @@
         </div>
       </div>
 
+      <div id="stats-overlay" class="hidden">
+        <div class="mission-card loot-card">
+          <h2>STATISTIQUES</h2>
+          <div id="stats-persos"></div>
+          <div class="stats-corps">
+            <div id="stats-chiffres"></div>
+            <h3>Records</h3>
+            <table id="stats-records"></table>
+            <h3>Tableau de chasse</h3>
+            <div id="stats-chasse"></div>
+          </div>
+          <p id="stats-aide"></p>
+          <button id="btn-close-stats">FERMER</button>
+        </div>
+      </div>
+
       <div id="save-overlay" class="hidden">
         <div class="mission-card loot-card">
           <h2>SAUVEGARDE</h2>
@@ -227,6 +288,7 @@
         </div>
 
         <p id="bandeau-vague" class="hidden"></p>
+        <p id="decompte" class="hidden"></p>
         <div id="scene-campagne" class="hidden">
           <canvas id="scene-toile"></canvas>
         </div>
@@ -241,6 +303,7 @@
           <p class="game-over-text">Les zombies attendent. Poliment.</p>
           <div class="game-over-buttons">
             <button id="btn-reprendre">REPRENDRE</button>
+            <button id="btn-recommencer">RECOMMENCER</button>
             <button id="btn-pause-menu">ABANDONNER</button>
           </div>
         </div>
@@ -262,7 +325,7 @@
               SCORE : <span id="final-score" class="stat-value">0</span>
             </p>
             <p class="stat-cranes">
-              +<span id="final-cranes">0</span> 💀 pour les caisses
+              +<span id="final-cranes">0</span> 💀 pour la boutique
             </p>
             <p id="bilan-vague"></p>
             <p id="bilan-records"></p>
@@ -312,6 +375,11 @@
             </div>
 
             <div class="control-row">
+              <div class="keys-container"><div class="key">Tab</div></div>
+              <span class="action-text">PASSER LES DISCUSSIONS</span>
+            </div>
+
+            <div class="control-row">
               <div class="keys-container" data-touches="pouvoir"></div>
               <span class="action-text">
                 POUVOIR SPÉCIAL <span class="tuto-note">(QUAND LA ★ EST PLEINE)</span>
@@ -349,6 +417,7 @@
           <button id="btn-touches-defaut">Touches par défaut</button>
           <h3>Langue</h3>
           <div id="liste-langues" data-langue-fixe></div>
+          <p id="langue-attente" class="options-aide hidden">Ta partie continue : la langue changera au retour au menu.</p>
           <button id="btn-close-options">FERMER</button>
         </div>
       </div>
@@ -404,10 +473,15 @@
     <script src="./fichierJs/moteur/pouvoirs.js"></script>
     <script src="./fichierJs/moteur/nuit.js"></script>
     <script src="./fichierJs/moteur/main.js"></script>
+    <script src="./fichierJs/interface/cafe.js"></script>
+    <script src="./fichierJs/interface/nouveautes.js"></script>
     <script src="./fichierJs/interface/lootbox.js"></script>
+    <script src="./fichierJs/interface/premium.js"></script>
+    <script src="./fichierJs/interface/vestiaire.js"></script>
     <script src="./fichierJs/interface/succes.js"></script>
     <script src="./fichierJs/interface/missions.js"></script>
     <script src="./fichierJs/interface/bestiaire.js"></script>
+    <script src="./fichierJs/interface/statistiques.js"></script>
     <script src="./fichierJs/interface/menu.js"></script>
     <script src="./fichierJs/interface/ecran_titre.js"></script>
     <script src="./fichierJs/campagne/tutoriel.js"></script>
@@ -455,7 +529,7 @@
     <script src="./fichierJs/campagne/chapitre4/c4m5.js"></script>
     <script src="./fichierJs/campagne/campagne.js"></script>
     <script src="./fichierJs/moteur/manette.js"></script>
-    <script>Langue.traduire_page(); Touches.maj_affichages();</script>
+    <script>Langue.traduire_page(); Touches.maj_affichages(); EcranTitre.reprendre();</script>
 
   </body>
 </html>

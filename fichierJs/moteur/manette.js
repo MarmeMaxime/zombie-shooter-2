@@ -4,19 +4,15 @@
    le joystick tactile), A ou gâchette droite pour tirer (maintenu = tir
    automatique), X / LB / RB pour le pouvoir spécial, Y pour acheter une vie,
    Start pour la pause. Dans les écrans : A pour valider (jouer, rejouer,
-   reprendre), B pour revenir (fermer un écran, retour au menu).
+   reprendre), B pour revenir (fermer un écran, retour au menu) ; en pause, X pour recommencer ;
+   pendant une discussion, B pour la réplique précédente, Start pour la pause et Y pour tout passer ;
+   au menu, Y pour continuer la campagne.
    Vibrations de la manette : Son.vibrer (audio.js).
    ========================================================================= */
 const Manette = (() => {
     const ZONE_MORTE = 0.3;
     // Boutons « standard » (Xbox / PlayStation) : numéros de la Gamepad API
     const BOUTONS = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, rt: 7, start: 9, haut: 12, bas: 13, gauche: 14, droite: 15 };
-    // Écrans qu'on referme avec B (dans cet ordre de priorité) et leur bouton « fermer »
-    const ECRANS = [
-        ['vestiaire-overlay', 'btn-close-vestiaire'], ['loot-overlay', 'btn-close-loot'], ['perso-overlay', 'btn-close-perso'],
-        ['missions-overlay', 'btn-close-missions'], ['bestiaire-overlay', 'btn-close-bestiaire'], ['succes-overlay', 'btn-close-succes'],
-        ['save-overlay', 'btn-close-save'], ['tutorial-overlay', 'btn-close-tuto'], ['options-overlay', 'btn-close-options'], ['tuto-proposition', 'btn-proposition-non'], ['choix-variante', 'btn-close-variante'], ['campagne-overlay', 'btn-close-campagne']
-    ];
     const visible = id => { const e = document.getElementById(id); return e && !e.classList.contains('hidden'); };
     const cliquer = id => document.getElementById(id).click();
 
@@ -64,8 +60,20 @@ const Manette = (() => {
 
     function dans_les_ecrans(b, appui) {
         if (tirManette || axeManette || avanceManette) { relacher_commandes(); tirManette = axeManette = avanceManette = false; }
-        if (typeof Instructeur !== 'undefined' && Instructeur.ouvert()) {   // le sergent attend : A pour accepter
-            if (appui('a') || appui('start')) Instructeur.valider();
+        // L'écran PAUSE (aussi par-dessus une discussion ; les réglages, eux, passent devant)
+        if (visible('pause-overlay') && !visible('options-overlay')) {
+            if (appui('start') || appui('a')) fermer_pause();
+            else if (appui('x')) cliquer('btn-recommencer');
+            else if (appui('b')) cliquer('btn-pause-menu');
+            return;
+        }
+        if (reprise !== null) { if (appui('start')) ouvrir_pause(); return; }   // le 3, 2, 1 de la reprise
+        // Quelqu'un parle, ou une scène de la campagne se joue : A pour la suite
+        if (en_discussion() && !visible('options-overlay')) {
+            if (appui('a')) Instructeur.valider();
+            else if (appui('b') || appui('gauche')) Instructeur.revenir();
+            else if (appui('y')) passer_discussion();
+            else if (appui('start')) ouvrir_pause();
             return;
         }
         if (visible('ecran-titre') && !document.getElementById('ecran-titre').classList.contains('sortie')) {
@@ -82,16 +90,9 @@ const Manette = (() => {
             if (appui('a') || appui('start')) Vagues.vague_suivante();
             return;
         }
-        // Une scène de la campagne se joue (entre deux répliques) : rien à faire, surtout pas la pause
-        if (document.getElementById('game-container').classList.contains('en-scene')) return;
         // Les réglages, ouverts en pleine partie : B les ferme (la partie reste en pause dessous)
         if (visible('options-overlay')) {
             if (appui('b')) cliquer('btn-close-options');
-            return;
-        }
-        if (etat.enCours && etat.pause) {
-            if (appui('start') || appui('a')) mettre_en_pause(false);
-            else if (appui('b')) cliquer('btn-pause-menu');
             return;
         }
         if (visible('game-over-overlay')) {
@@ -101,7 +102,7 @@ const Manette = (() => {
             else if (appui('b')) cliquer('btn-return-menu');
             return;
         }
-        // Ces deux écrans sont aussi dans ECRANS (B pour revenir) : leurs autres boutons passent avant
+        // Ces deux écrans sont aussi dans ECRANS_FERMABLES (B pour revenir) : leurs autres boutons passent avant
         const choix = visible('choix-variante') && (appui('a') ? 'btn-classique' : appui('x') ? 'btn-vagues' : appui('y') ? 'btn-campagne' : null);
         if (choix) { cliquer(choix); return; }
         if (visible('choix-perso-mission')) {
@@ -110,10 +111,11 @@ const Manette = (() => {
             return;
         }
         if (visible('campagne-overlay') && appui('a')) { const d = document.getElementById('campagne-liste').dataset.derniere; if (d) Campagne.lancer(d); return; }
-        // Les caisses et le vestiaire : la croix choisit (ouvrir, une tenue…), A appuie
-        for (const id of ['vestiaire-overlay', 'loot-overlay']) if (visible(id) && naviguer(id, b, appui)) return;
-        const ouvert = ECRANS.find(([ecran]) => visible(ecran));
+        // Les caisses, le vestiaire et les statistiques : la croix choisit (ouvrir, une tenue, un onglet…), A appuie
+        for (const id of ['premium-overlay', 'vestiaire-overlay', 'loot-overlay', 'stats-overlay']) if (visible(id) && naviguer(id, b, appui)) return;
+        const ouvert = ecran_ouvert();   // (les écrans à refermer avec B : menu.js)
         if (ouvert) { if (appui('b')) cliquer(ouvert[1]); return; }
+        if (visible('main-menu') && appui('y') && visible('btn-continuer')) { cliquer('btn-continuer'); return; }
         if (visible('main-menu') && (appui('a') || appui('start'))) cliquer('btn-start');
     }
 

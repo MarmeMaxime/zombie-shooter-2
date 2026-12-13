@@ -90,8 +90,6 @@ EXTENSIONS.push({
     reset() { notesDiva = []; couper_voix_diva(); },
     maj(dt) {
         for (const v of voixDiva) if (!zombies.includes(v.z)) v.voix.arreter();   // retirée en plein chant
-        // Étourdie, son maj ne tourne pas : le chant (et sa voix, réglée sur l'horloge du son) avance quand même
-        for (const v of voixDiva) if (zombies.includes(v.z) && v.z.etourdi > 0 && v.z.chant.actif) v.z.chant.chrono += dt;
         voixDiva = voixDiva.filter(v => zombies.includes(v.z) && v.z.chant.actif);
         for (const n of notesDiva) { n.age += dt; n.x += n.vx * dt; n.y += n.vy * dt; }
         notesDiva = notesDiva.filter(n => n.age < 1.1);

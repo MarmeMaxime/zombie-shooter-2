@@ -55,7 +55,7 @@ MISSIONS_CAMPAGNE.push({
 SCENES_CAMPAGNE.c2m4 = {
     ...SCENES_CAMPAGNE.c2m2,
     lignes: [
-        { qui: 'chercheur', texte: 'Et après le tunnel ? Vous avez marché jusqu\'ici, à travers le désert ?' },
+        { qui: 'albert', texte: 'Et après le tunnel ? Vous avez marché jusqu\'ici, à travers le désert ?' },
         { qui: 'brutus', texte: 'Pas tout de suite. J\'ai dormi dans une cabane, au bord de la voie. Et au réveil… plus de fusil.' },
         { qui: 'sergent', texte: 'On t\'a volé ton fusil. Pendant que tu dormais. Toi.' },
         { qui: 'brutus', texte: 'Je dors profondément, Chef. Tu le sais. Aux Trois Collines, j\'ai dormi pendant un bombardement.' },
@@ -63,9 +63,9 @@ SCENES_CAMPAGNE.c2m4 = {
         { qui: 'brutus', texte: 'Bref. Il y avait des traces dans la poussière. Des pieds… et des mains. Je les ai suivies jusqu\'à une vieille usine, pas loin de la voie.' },
         { qui: 'brutus', texte: 'Et dedans, des gens. Des vivants ! Tout le quartier avait fui par le métro, comme moi. L\'usine, c\'était le premier abri à la sortie.' },
         { qui: 'brutus', texte: 'Et au milieu, assis sur des caisses comme sur un trône… un gorille.' },
-        { qui: 'chercheur', texte: 'Un gorille ? Un vrai ?' },
+        { qui: 'albert', texte: 'Un gorille ? Un vrai ?' },
         { qui: 'brutus', texte: 'Un homme. Enfin, à moitié. Il avait muté.' },
-        { qui: 'chercheur', texte: 'Muté… Et il parlait ? Il se souvenait de qui il était ?' },
+        { qui: 'albert', texte: 'Muté… Et il parlait ? Il se souvenait de qui il était ?' },
         { qui: 'soldat', texte: '…' },
         { qui: 'brutus', texte: 'Oh oui. Il se souvenait très bien. Surtout de moi.', bouton: 'Raconte !' }
     ]

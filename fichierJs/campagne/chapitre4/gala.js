@@ -48,7 +48,10 @@ REGLES_MISSION.gala = (() => {
                 const p = cfg().promesses[g.promesses++ % cfg().promesses.length];
                 g.file.unshift({ qui: 'sono', texte: p });
                 g.parle = Math.min(g.parle, 0);
-            } else une_fois(nom);
+            } else {
+                if (nom === 'enfume' && !g.dits.has(nom)) { g.file = []; g.parle = 0; }   // (le combat est presque fini : elle le dit tout de suite)
+                une_fois(nom);
+            }
         },
         peut_couper: () => Boolean(g && g.panne <= 0),
         couper() {

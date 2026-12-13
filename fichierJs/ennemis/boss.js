@@ -2,7 +2,7 @@
    BOSS : apparition toutes les 3 minutes, à tour de rôle le Mastodonte, le Fossoyeur
    (fossoyeur.js), le Ferrailleur (ferrailleur.js) et le Candidat (candidat.js), barre de
    vie en haut de l'écran.
-   LE MASTODONTE : crachats d'acide, invocations.
+   LE MASTODONTE : crachats d'acide (deux de suite sous la moitié de sa vie), invocations.
    Réglages : CONFIG.boss ; sprite : assets/monstres/mastodonte/ ; il fait partie de la liste
    « zombies » (zombie.js) pour les tirs et les collisions.
    ========================================================================= */
@@ -33,6 +33,8 @@ TYPES_ZOMBIE.boss = {
         }
     }
 };
+// Sous la moitié de leur vie, le Mastodonte et le Fossoyeur frappent deux fois de suite
+const frappe_double = (z, cfg) => z.pv <= z.pvMax * cfg.double.seuil;
 const est_boss = type => Boolean(TYPES_ZOMBIE[type] && TYPES_ZOMBIE[type].estBoss);
 
 // L'ordre d'arrivée en Classique et en Vagues (puis on recommence)
@@ -61,7 +63,7 @@ function faire_apparaitre_boss(largeurCanvas, hauteurCanvas, typeImpose = null) 
     boss = {
         type, x: largeurCanvas, y: (hauteurCanvas - cfg.taille) / 2, taille: cfg.taille,
         vitesse: cfg.vitesse || cfg.vitesseMin, pv, pvMax: pv, tempsImage: 0, etape: 0,
-        chronoCrachat: cfg.delaiCrachat, chronoInvocation: cfg.delaiInvocation / 2, charge: false
+        chronoCrachat: cfg.delaiCrachat, chronoInvocation: cfg.delaiInvocation / 2, secondCrachat: 0, charge: false
     };
     ui_boss.nom.textContent = cfg.nom;   // déjà traduit (i18n.js) ; avant creer, qui peut le compléter (les plaques du Ferrailleur)
     if (comportement(boss).creer) comportement(boss).creer(boss);
@@ -97,6 +99,12 @@ function fin_boss() {
 // Même tremblement que celui des lootbox (lootbox.js)
 const secouer_ecran = niveau => EffetsLoot.trembler(niveau);
 
+// Un crachat d'acide sur la ligne où se trouve le joueur
+function cracher() {
+    crachats.push({ x: boss.x + 10, y: joueur.y + joueur.taille / 2 - 8, taille: 16 });
+    Son.effet('crachat');
+}
+
 function gerer_boss(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     if (!boss) {
         // En mode Vagues, c'est la vague qui fait venir le boss (vagues.js)
@@ -106,15 +114,18 @@ function gerer_boss(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     const cfg = CONFIG.boss;
     ui_boss.vie.style.width = `${(100 * boss.pv) / boss.pvMax}%`;
     if (boss.type !== 'boss') return;   // le Fossoyeur a son propre comportement (fossoyeur.js)
-    if (boss.etourdi > 0) return;      // étourdi (Onde de choc) : il ne crache ni n'invoque
 
-    // Crachat d'acide sur la ligne où se trouve le joueur (annoncé : il rougit et gonfle)
+    // Crachat d'acide (annoncé : il rougit et gonfle), puis un second s'il est à moitié mort
+    if (boss.secondCrachat > 0) {
+        boss.secondCrachat -= dt;
+        if (boss.secondCrachat <= 0) cracher();
+    }
     boss.chronoCrachat -= dt;
-    boss.charge = boss.chronoCrachat <= cfg.annonceCrachat;
+    boss.charge = boss.chronoCrachat <= cfg.annonceCrachat || boss.secondCrachat > 0;
     if (boss.chronoCrachat <= 0) {
         boss.chronoCrachat = cfg.delaiCrachat;
-        crachats.push({ x: boss.x + 10, y: joueur.y + joueur.taille / 2 - 8, taille: 16 });
-        Son.effet('crachat');
+        cracher();
+        if (frappe_double(boss, cfg)) boss.secondCrachat = cfg.double.ecart;
     }
 
     // Invocation de deux zombies à ses côtés

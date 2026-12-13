@@ -34,24 +34,25 @@ MISSIONS_CAMPAGNE.push({
     }
 });
 
-/* La nuit, au coin du feu : la tente de Brutus est montée, et la personne du
-   labo est sortie exprès (on ne voit d'elle qu'une silhouette). */
+/* La nuit, au coin du feu : la tente de Brutus est montée, et Albert, du
+   labo, est sorti exprès (on le voit pour la première fois). */
 SCENES_CAMPAGNE.c2m2 = {
+    etape: 2,                                    // le camp tel qu'il était (camp_decor.js)
     nuit: true,
     camera: 100,
     sergent: { x: 86, y: 256 },
     soldat: { x: 202, y: 214 },
     brutus: { x: 182, y: 260 },
-    chercheur: { x: 120, y: 280 },
+    albert: { x: 120, y: 280 },
     lanterne: { x: 70, y: 176 },                 // devant la tente de Brutus (camp_decor.js, étape 2)
     attente: 1400,
     lignes: [
         { qui: 'brutus', texte: 'Elle est belle, ma tente, hein ? Un peu petite. Mes pieds dorment dehors.' },
         { qui: 'sergent', texte: 'Tes pieds dorment dehors depuis la guerre des Trois Collines.' },
-        { qui: 'sergent', texte: 'Et toi ? Trois mois sans voir le soleil, et tu sors pour la lune ?' },
-        { qui: 'chercheur', texte: 'Il fallait que je voie ça de mes yeux. Un homme qui traverse une horde à mains nues.' },
+        { qui: 'sergent', texte: 'Et toi, Albert ? Trois mois sans voir le soleil, et tu sors pour la lune ?' },
+        { qui: 'albert', texte: 'Il fallait que je voie ça de mes yeux. Un homme qui traverse une horde à mains nues.' },
         { qui: 'brutus', texte: 'Pas à mains nues. J\'avais mon fusil. Je m\'en sers juste moins que de mes mains.' },
-        { qui: 'chercheur', texte: 'Justement. D\'où venez-vous ? Comment êtes-vous arrivé jusqu\'ici, au milieu de tout ça ?' },
+        { qui: 'albert', texte: 'Justement. D\'où venez-vous ? Comment êtes-vous arrivé jusqu\'ici, au milieu de tout ça ?' },
         { qui: 'brutus', texte: 'Ah ! Ça, c\'est une histoire. Chef, tu te souviens de ce que je faisais, après les Trois Collines ?' },
         { qui: 'sergent', texte: 'Tu portais des choses lourdes. Et tu les cassais.' },
         { qui: 'brutus', texte: 'Déménageur ! En ville. Le jour où tout a commencé, je montais un piano au cinquième. Sans ascenseur.' },

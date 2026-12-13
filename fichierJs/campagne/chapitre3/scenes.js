@@ -90,17 +90,7 @@
         c.fillRect(0, 0, L, 400);
         // La pluie
         if (pluie > 0) {
-            c.strokeStyle = '#b8c8d8';
-            c.lineWidth = 1;
-            c.globalAlpha = 0.55;
-            c.beginPath();
-            for (let k = 0, n = Math.round(200 * pluie); k < n; k++) {
-                const v = 480 + hasard(k + 0.5) * 240;
-                const yy = (hasard(k) * 440 + t * v) % 440 - 20;
-                const xx = ((hasard(k * 3.1) * (L + 60) - t * v * 0.18) % (L + 60) + L + 60) % (L + 60) - 30;
-                c.moveTo(xx, yy); c.lineTo(xx - 3, yy + 12);
-            }
-            c.stroke();
+            Orage.gouttes(c, L, 400, t, Math.round(200 * pluie));
             c.globalAlpha = 1;
         }
         // L'éclair : tout blanchit un instant

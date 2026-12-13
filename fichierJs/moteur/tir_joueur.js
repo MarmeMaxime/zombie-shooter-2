@@ -118,7 +118,7 @@ function exploser(p) {
     // On copie la liste : toucher_zombie peut retirer des zombies pendant la boucle
     for (const z of zombies.slice()) {
         if (murets && Murets.protege(cx, cy, z)) continue;
-        const h = hitbox_zombie(z);
+        const h = hitbox_corps(z);
         // Distance entre le centre de l'explosion et le point le plus proche de la hitbox
         const dx = Math.max(h.x - cx, 0, cx - (h.x + h.largeur));
         const dy = Math.max(h.y - cy, 0, cy - (h.y + h.hauteur));

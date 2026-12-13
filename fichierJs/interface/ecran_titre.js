@@ -127,7 +127,7 @@
 })();
 
 /* ---------- Écran titre : « Appuie sur une touche » ---------- */
-(() => {
+const EcranTitre = (() => {
     const ecran = document.getElementById('ecran-titre');
     let parti = false;
     function entrer(e) {
@@ -142,4 +142,18 @@
     }
     document.addEventListener('keydown', entrer);
     ecran.addEventListener('pointerdown', entrer);
+
+    // Après un changement de langue : pas d'écran titre, on rouvre l'écran où on était et le voile se lève
+    function reprendre() {
+        let bouton = null;
+        try { bouton = sessionStorage.getItem('zs2-reprise'); sessionStorage.removeItem('zs2-reprise'); } catch { /* stockage refusé */ }
+        if (bouton === null) return;
+        entrer();
+        ecran.classList.add('hidden');
+        if (bouton) document.getElementById(bouton).click();
+        // (les langues sont tout en bas des options)
+        if (bouton === 'btn-options') { const carte = document.querySelector('.options-card'); carte.scrollTop = carte.scrollHeight; }
+        document.documentElement.classList.remove('change-langue');
+    }
+    return { reprendre };
 })();

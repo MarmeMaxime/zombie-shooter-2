@@ -10,7 +10,7 @@ CHAPITRES.push({ numero: 2, titre: 'Le Cogneur' });
 EPILOGUES[2] = [
     { qui: 'sergent', texte: 'Donc la horde qui a failli nous passer dessus… c\'est toi qui l\'as amenée jusqu\'ici.' },
     { qui: 'brutus', texte: 'Je ne l\'ai pas amenée, Chef. Elle me fuyait. Nuance.' },
-    { qui: 'chercheur', texte: 'Des infirmiers qui soignent les zombies. Un homme qui a muté et qui se souvient de tout… Sergent, cette fois, je retourne au labo.' },
+    { qui: 'albert', texte: 'Des infirmiers qui soignent les zombies. Un homme qui a muté et qui se souvient de tout… Sergent, cette fois, je retourne au labo.' },
     { qui: 'sergent', texte: 'Vas-y. Et dors un peu, pour une fois.' },
     { qui: 'brutus', texte: 'Et moi, Chef ? Je fais quoi, maintenant ?' },
     { qui: 'sergent', texte: 'Toi ? Tu dors dans ta tente, les pieds dehors. Et demain, tu montes la garde avec la recrue.' },

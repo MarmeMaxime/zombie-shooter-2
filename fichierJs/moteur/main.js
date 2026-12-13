@@ -64,7 +64,7 @@ function dessiner() {
     draw_zombies(ctx);
     draw_balles(ctx);
     draw_pouvoir(ctx);
-    draw_joueur(ctx);
+    if (!joueur_enfume()) draw_joueur(ctx);   // (dans la fumée, il est déjà dessiné, dessous : emeutier.js)
     if (etat.variante === 'campagne' && typeof Campagne !== 'undefined') Campagne.dessiner_nuit(ctx);   // mission de nuit
     if (etat.variante === 'campagne' && typeof Campagne !== 'undefined') Campagne.dessiner_dessus(ctx);   // charges en vol, sous-titres
     Nuit.dessiner(ctx);   // Classique et Vagues : la nuit qui tombe de temps en temps
@@ -122,20 +122,84 @@ function mettre_en_pause(valeur, ecran = true) {
     }
 }
 
+/* Une discussion : quelqu'un parle pendant la partie (elle est déjà figée), ou une scène de la campagne
+   se joue, avant ou après une mission. L'écran PAUSE s'ouvre alors par-dessus, et elle attend. */
+const scene_en_cours = () => document.getElementById('game-container').classList.contains('en-scene');
+const en_discussion = () => scene_en_cours() || (typeof Instructeur !== 'undefined' && Instructeur.ouvert());
+let pauseDiscussion = false;
+
+function mettre_discussion_en_pause(valeur) {
+    if (pauseDiscussion === valeur) return;
+    pauseDiscussion = valeur;
+    ecran_pause.classList.toggle('hidden', !valeur);
+    Instructeur.figer(valeur);
+    if (typeof Campagne !== 'undefined') Campagne.figer_scene(valeur);
+    if (valeur) Son.suspendreMusique(); else Son.reprendreMusique();
+    Son.pauseBoucles(valeur);
+}
+
+const ouvrir_pause = () => { if (!annuler_reprise()) { if (en_discussion()) mettre_discussion_en_pause(true); else mettre_en_pause(true); } };
+const fermer_pause = () => { oublier_confirmations(); if (pauseDiscussion) mettre_discussion_en_pause(false); else reprendre_partie(); };
+
+/* On sort de l'écran PAUSE : 3, 2, 1, le temps de reprendre ses repères. La partie reste figée
+   jusque-là ; remettre la pause pendant le décompte rouvre l'écran. */
+const DECOMPTE = { de: 3, pas: 500 };   // (ms par chiffre)
+let reprise = null;                     // le minuteur du décompte
+function reprendre_partie() {
+    if (!etat.enCours || !etat.pause || reprise !== null) return;
+    ecran_pause.classList.add('hidden');
+    const affichage = document.getElementById('decompte');
+    const compter = n => {
+        if (!n) { arreter_decompte(); mettre_en_pause(false); return; }
+        affichage.textContent = n;
+        affichage.classList.remove('hidden', 'anime');
+        void affichage.offsetWidth;     // (relance l'animation)
+        affichage.classList.add('anime');
+        Son.ton(n === 1 ? 660 : 440, 0, 0.08, { type: 'square', vol: 0.04 });
+        reprise = setTimeout(() => compter(n - 1), DECOMPTE.pas);
+    };
+    compter(DECOMPTE.de);
+}
+function arreter_decompte() {
+    if (reprise === null) return false;
+    clearTimeout(reprise);
+    reprise = null;
+    document.getElementById('decompte').classList.add('hidden');
+    return true;
+}
+// Rend true si un décompte était en cours (l'écran PAUSE est alors de retour)
+function annuler_reprise() {
+    if (!arreter_decompte()) return false;
+    ecran_pause.classList.remove('hidden');
+    return true;
+}
+
+// Toute la discussion d'un coup (Tab, Y à la manette)
+function passer_discussion() {
+    if (scene_en_cours()) Campagne.passer_scene(); else Instructeur.passer();
+}
+window.addEventListener('keydown', e => {
+    if (e.code !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || !en_discussion()) return;
+    // Un écran par-dessus (pause, réglages) : Tab y passe d'un bouton à l'autre, comme d'habitude
+    if (!ecran_pause.classList.contains('hidden') || !document.getElementById('options-overlay').classList.contains('hidden')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) passer_discussion();
+}, true);
+
 document.addEventListener('keydown', e => {
-    if (typeof Instructeur !== 'undefined' && Instructeur.ouvert()) return;   // le sergent attend une réponse
     if (typeof Vagues !== 'undefined' && Vagues.enBoutique()) return;        // la boutique est ouverte
-    // Les réglages sont ouverts (la partie reste en pause dessous), ou une scène de la campagne se joue
+    // Les réglages sont ouverts (la partie reste en pause dessous)
     if (!document.getElementById('options-overlay').classList.contains('hidden')) return;
-    if (document.getElementById('game-container').classList.contains('en-scene')) return;
-    if (Touches.action(e.code) === 'pause' && etat.enCours && !e.repeat) {
+    if (Touches.action(e.code) === 'pause' && (etat.enCours || scene_en_cours()) && !e.repeat) {
         e.preventDefault();
-        mettre_en_pause(!etat.pause);
+        if (ecran_pause.classList.contains('hidden')) ouvrir_pause(); else fermer_pause();
     }
 });
 // Changer d'onglet ou de fenêtre met le jeu en pause automatiquement
 window.addEventListener('pagehide', () => Sauvegarde.sauver());   // onglet fermé, page quittée
 window.addEventListener('blur', () => {
+    if (annuler_reprise()) return;
     if (etat.enCours && etat.pause && ecran_pause.classList.contains('hidden')) {
         Son.suspendreMusique(); Son.pauseBoucles(true); sansEcranMuet = true;   // un dialogue ou la boutique : pas d'écran PAUSE à mettre
     } else mettre_en_pause(true);
@@ -147,10 +211,50 @@ window.addEventListener('focus', () => {
     sansEcranMuet = false;
     if (ecran_pause.classList.contains('hidden')) { Son.reprendreMusique(); Son.pauseBoucles(false); }
 });
-document.getElementById('btn-pause').addEventListener('click', () => mettre_en_pause(true));
-document.getElementById('btn-reprendre').addEventListener('click', () => mettre_en_pause(false));
-document.getElementById('btn-pause-menu').addEventListener('click', () => {
-    mettre_en_pause(false);
+document.getElementById('btn-pause').addEventListener('click', ouvrir_pause);
+document.getElementById('btn-reprendre').addEventListener('click', fermer_pause);
+// Mission déjà finie (on écoutait le débriefing ou sa scène de fin) : on ne la quitte pas sans faire
+// le bilan, sinon ses crânes seraient perdus
+const mission_finie = () => etat.enCours && etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.termine();
+/* RECOMMENCER et ABANDONNER sont juste sous REPRENDRE : en pleine partie, il faut cliquer deux fois
+   (rien à perdre à l'entraînement, dans une scène ou une fois la mission finie : un clic suffit) */
+const confirmations = [];   // de quoi oublier le premier clic de chaque bouton
+const oublier_confirmations = () => { for (const oublier of confirmations) oublier(); };
+function avec_confirmation(id, action) {
+    const bouton = document.getElementById(id);
+    let texte = null, minuteur = null;
+    const oublier = () => {
+        if (texte === null) return;
+        clearTimeout(minuteur);
+        bouton.textContent = texte;
+        bouton.classList.remove('a-confirmer');
+        texte = null;
+    };
+    bouton.addEventListener('click', e => {
+        if (texte !== null || !etat.enCours || etat.tuto || mission_finie()) { oublier(); action(); return; }
+        texte = bouton.textContent;
+        bouton.textContent = T('SÛR ? CLIQUE ENCORE');
+        bouton.classList.add('a-confirmer');
+        minuteur = setTimeout(oublier, 3000);
+        if (!e.detail) setTimeout(() => bouton.focus());   // au clavier : on garde le focus (menu.js l'enlève)
+    });
+    // L'autre bouton, REPRENDRE… : on oublie
+    document.addEventListener('click', e => { if (e.target !== bouton) oublier(); }, true);
+    confirmations.push(oublier);
+}
+// Recommencer depuis le début : la même partie, la même mission, ou l'entraînement
+avec_confirmation('btn-recommencer', () => {
+    if (!etat.enCours) {   // une scène jouée hors d'une partie (l'intro) : elle reprend au début
+        fermer_pause();
+        Campagne.recommencer_scene();
+        return;
+    }
+    const { tuto } = etat;
+    if (mission_finie()) game_over(); else quitter_partie();
+    if (tuto) Tutoriel.demarrer(); else rejouer();
+});
+avec_confirmation('btn-pause-menu', () => {
+    if (mission_finie()) return game_over();   // … l'écran de fin
     quitter_partie();
     retour_menu_principal();
 });
@@ -235,6 +339,7 @@ function boucle(instant) {
 }
 
 function arreter_boucle() {
+    arreter_decompte();
     etat.enCours = false;
     if (idAnimation !== null) cancelAnimationFrame(idAnimation);
     idAnimation = null;
@@ -297,6 +402,8 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
 
 function quitter_partie() {
     arreter_boucle();
+    if (pauseDiscussion) mettre_discussion_en_pause(false);
+    ecran_pause.classList.add('hidden');
     Sauvegarde.sauver();   // les dernières secondes de la partie (victimes, temps…) ne sont pas perdues
     Son.pauseBoucles(false);
     if (typeof couper_voix_diva === 'function') couper_voix_diva();
@@ -377,7 +484,9 @@ function remplir_bilan() {
     $b('bilan-succes').textContent = liste(T('🏆 Succès débloqués'), etat.succes);
 }
 
-document.getElementById('btn-retry').addEventListener('click', () => init_game(etat.mode, etat.perso, false, etat.variante, etat.mission));
+// La même partie, depuis le début (écran de fin, ou RECOMMENCER dans la pause)
+const rejouer = () => init_game(etat.mode, etat.perso, false, etat.variante, etat.mission);
+document.getElementById('btn-retry').addEventListener('click', rejouer);
 
 // Raccourcis de l'écran de fin : Entrée pour réessayer, Échap pour le menu. Une courte
 // attente évite qu'une touche encore enfoncée au moment de mourir ne relance tout de suite.

@@ -16,6 +16,27 @@ const Orage = (() => {
     const FLAQUES = [[0.22, 0.34, 46], [0.41, 0.72, 60], [0.58, 0.28, 38], [0.7, 0.6, 54], [0.86, 0.42, 42], [0.33, 0.9, 40], [0.92, 0.84, 50]];
     const hasard = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
+    // Les gouttes : leur point de départ et leur vitesse, et leur trait, dessiné une seule fois puis
+    // recopié (tracer 200 traits à chaque image coûte deux fois plus cher à la carte graphique)
+    const GOUTTES = Array.from({ length: 220 }, (_, k) => ({ x: hasard(k * 3.1), y: hasard(k), v: 480 + hasard(k + 0.5) * 240 }));
+    const TRAIT = document.createElement('canvas');
+    TRAIT.width = 15; TRAIT.height = 39;   // (5 x 13, trois fois plus fin)
+    {
+        const g = TRAIT.getContext('2d');
+        g.scale(3, 3);
+        g.strokeStyle = '#b8c8d8';
+        g.beginPath(); g.moveTo(4, 0.5); g.lineTo(1, 12.5); g.stroke();
+    }
+    // n gouttes sur une surface L x H, au temps t en secondes (aussi pour la scène d'avant : chapitre3/scenes.js)
+    function gouttes(ctx, L, H, t, n) {
+        ctx.globalAlpha = 0.55;
+        for (const d of GOUTTES.slice(0, n)) {
+            const y = (d.y * (H + 40) + t * d.v) % (H + 40) - 20;
+            const x = ((d.x * (L + 60) - t * d.v * 0.18) % (L + 60) + L + 60) % (L + 60) - 30;
+            ctx.drawImage(TRAIT, x - 4, y - 0.5, 5, 13);
+        }
+    }
+
     function demarrer(cfg) {
         o = { cfg, averse: false, t: 0, intensite: 0, sol: 0, eclair: 0, prochainEclair: 1.5, tonnerreDans: -1, foudreX: 0, son: Son.pluie() };
         o.son.force(0);
@@ -120,18 +141,7 @@ const Orage = (() => {
             ctx.fillStyle = g;
             ctx.fillRect(0, 0, W, H);
             // Les gouttes : des traits penchés par le vent, qui tombent vite
-            const n = Math.round(30 + 190 * i);
-            ctx.strokeStyle = '#b8c8d8';
-            ctx.lineWidth = 1;
-            ctx.globalAlpha = 0.55;
-            ctx.beginPath();
-            for (let k = 0; k < n; k++) {
-                const v = 480 + hasard(k + 0.5) * 240;
-                const y = (hasard(k) * (H + 40) + etat.temps * v) % (H + 40) - 20;
-                const x = ((hasard(k * 3.1) * (W + 60) - etat.temps * v * 0.18) % (W + 60) + W + 60) % (W + 60) - 30;
-                ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 12);
-            }
-            ctx.stroke();
+            gouttes(ctx, W, H, etat.temps, Math.round(30 + 190 * i));
         }
         // L'éclair : un trait brisé dans le ciel, et tout le terrain blanchi un instant
         if (o.eclair > 0) {
@@ -152,7 +162,7 @@ const Orage = (() => {
         ctx.restore();
     }
 
-    return { demarrer, arreter, actif, maj, mouille, averse, dessiner_sol, dessiner };
+    return { demarrer, arreter, actif, maj, mouille, averse, gouttes, dessiner_sol, dessiner };
 })();
 
 /* La règle de la mission (campagne.js, REGLES_MISSION : une mission avec un champ « orage ») :

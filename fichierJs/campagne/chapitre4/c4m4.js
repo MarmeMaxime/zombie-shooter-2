@@ -137,14 +137,14 @@ SCENES_CAMPAGNE.c4m4 = {
     ...SCENES_CAMPAGNE.epilogue4,   // tous autour du feu (chapitre.js)
     decorOutro: { lieu: 'entrepot', nuit: false, camera: 0 },   // (tout en haut : on voit le mur)
     lignes: [
-        { qui: 'chercheur', texte: 'J\'ai étudié votre cartouche sous toutes les coutures. Elle est vide, l\'usinage est parfait, et ce signe n\'est dans aucun de nos registres.' },
+        { qui: 'albert', texte: 'J\'ai étudié votre cartouche sous toutes les coutures. Elle est vide, l\'usinage est parfait, et ce signe n\'est dans aucun de nos registres.' },
         { qui: 'mira', texte: 'Ni dans les miens. Et j\'ai fait sauter à peu près tout ce qui porte une marque.' },
         { qui: 'brutus', texte: 'Moi, je le connais.' },
         { qui: 'sergent', texte: '… Toi.' },
         { qui: 'brutus', texte: 'Une semaine avant que tout s\'arrête, Chef. Des caisses avec ce signe, à livrer dans un entrepôt de la ville. On m\'a dit : « du matériel de fête ».' },
         { qui: 'lassie', texte: 'Et tu n\'as pas regardé dedans ?' },
         { qui: 'brutus', texte: 'Un déménageur ne regarde jamais dans les caisses. C\'est une question d\'honneur.' },
-        { qui: 'chercheur', texte: 'S\'il en reste là-bas, il me les faut. Pleines, et encore scellées. C\'est la seule façon de savoir ce qu\'ils ont respiré, ce soir-là.' },
+        { qui: 'albert', texte: 'S\'il en reste là-bas, il me les faut. Pleines, et encore scellées. C\'est la seule façon de savoir ce qu\'ils ont respiré, ce soir-là.' },
         { qui: 'sergent', texte: 'Tu saurais y retourner ?' },
         { qui: 'brutus', texte: 'Les yeux fermés. Mais tout est électrique, là-bas : les portes, les tapis, le bureau. Sans courant, rien ne bouge.' },
         { qui: 'soldat', texte: '…' },

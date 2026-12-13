@@ -8,7 +8,7 @@ MISSIONS_CAMPAGNE.push({
     // L'échantillon enfui a muté en Mastodonte : d'abord sa horde, puis elle arrive (elle est attirée par le Soldat).
     boss: {
         avant: { normal: 50, hardcore: 55 },       // zombies à repousser avant qu'elle n'arrive
-        pv: { normal: 25, hardcore: 25 },          // (24 au premier boss du Classique)
+        pv: { normal: 36, hardcore: 36 },          // plus que les 30 balles d'une Rafale : le pouvoir seul ne suffit pas
         ralenti: { normal: 3.5, hardcore: 4 }     // pendant le combat, la horde arrive autant de fois moins souvent
     },
     apparition: {
