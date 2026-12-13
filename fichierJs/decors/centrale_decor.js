@@ -113,7 +113,6 @@ const decor_centrale = (() => {
         const W = CENTRALE.largeur, G = CENTRALE.grillage, [P0, P1] = CENTRALE.portail;
         const { c, g, r, rect, ombre } = toile_decor(W, H, 7711);
         const rond = (x, y, rx, ry, couleur) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = couleur; g.fill(); };
-        const { haut: RH, bas: RB } = ROUTE_LIGNE;
 
         /* ---------- Le sol : du béton derrière le grillage (la route arrive par la gauche) ---------- */
         rect(G, 0, W - G, H, '#8e8a84');

@@ -1,7 +1,7 @@
-# Zombie Shooter 2 — version 1.5
+# Zombie Shooter 2 — version 1.5.1
 
 Jeu de tir en pixel art dans le navigateur : les zombies arrivent, tu les retiens
-le plus longtemps possible. Sur PC, téléphone ou à la manette, en Normal ou en Hardcore.
+le plus longtemps possible. Sur PC, au clavier ou à la manette, en Normal ou en Hardcore.
 
 ## Jouer
 
@@ -14,13 +14,13 @@ La progression est gardée dans le navigateur ; le menu 💾 permet de l'exporte
 
 ## Commandes
 
-| Action | Clavier | Tactile | Manette |
-|---|---|---|---|
-| Monter / descendre | ↑ ↓, Z / W, S | joystick | stick gauche, croix |
-| Tirer | Espace | TIR | A ou gâchette droite |
-| Pouvoir spécial | E ou Maj | ★ | X, LB ou RB |
-| Acheter une vie (Classique) | V | V | Y |
-| Pause | Échap ou P | ⏸ | Start |
+| Action | Clavier | Manette |
+|---|---|---|
+| Monter / descendre | ↑ ↓, Z / W, S | stick gauche, croix |
+| Tirer | Espace | A ou gâchette droite |
+| Pouvoir spécial | E ou Maj | X, LB ou RB |
+| Acheter une vie (Classique) | V | Y |
+| Pause | Échap ou P | Start |
 
 Les touches, le son, les vibrations et la langue (français, anglais, espagnol… et zombie)
 se règlent dans les Options ⚙️. L'aide-mémoire « ? » permet de refaire l'entraînement.

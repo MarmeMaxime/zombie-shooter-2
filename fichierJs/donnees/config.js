@@ -31,7 +31,7 @@ const CONFIG = {
        assets/persos/<sprites>/ : arret.png, tir.png, marche1..4.png ; ses
        tenues vont dans assets/skins/<sprites>/<tenue>/) + une arme ci-dessous. */
     /* Pouvoirs spéciaux (pouvoirs.js) : la jauge se remplit en tuant des zombies
-       (« kills » éliminations pour la remplir), puis touche E ou bouton ★. */
+       (« kills » éliminations pour la remplir), puis touche E. */
     pouvoirs: {
         rafale: { nom: 'Rafale', kills: 28, duree: 3, cadence: 0.1,
             description: 'Tir automatique très rapide pendant 3 s : balayez les lignes.' },

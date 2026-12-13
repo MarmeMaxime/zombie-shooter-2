@@ -19,7 +19,7 @@
         return e;
     }
 
-    /* L'explication de chaque chiffre, en bas de la page : au survol, au toucher, ou quand
+    /* L'explication de chaque chiffre, en bas de la page : au survol, au clic, ou quand
        la manette ou le clavier arrive dessus. */
     const AIDE = {
         zombies: 'Tous tes zombies tués, boss compris, dans tous les modes. Même ceux des parties abandonnées.',

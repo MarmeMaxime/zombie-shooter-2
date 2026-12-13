@@ -168,6 +168,7 @@ const Son = (() => {
     function arreterMusique() {
         ambiance = null;
         compoEnCours = null;
+        suspendue = false;   // (partie abandonnée depuis l'écran PAUSE : la musique suivante n'est pas en pause)
         musique.pause();
         arreter_piste();
         pause_ambiances_mp3();
@@ -488,8 +489,8 @@ const Son = (() => {
         rugissement: () => { ton(150, 0, 0.9, { type: 'sawtooth', vol: 0.07, f2: 95, attaque: 0.05 }); ton(300, 0, 0.7, { type: 'square', vol: 0.02, f2: 190 }); bruit(0, 0.8, { vol: 0.1, filtre: 700, filtreFin: 300, type: 'bandpass' }); },
 
         /* Grognements de zombies, de temps en temps pendant les parties (plus graves
-           pour les Tanks). Assez aigus pour passer sur des haut-parleurs de portable
-           ou de téléphone, qui ne rendent presque rien sous 150 Hz. */
+           pour les Tanks). Assez aigus pour passer sur des haut-parleurs de portable,
+           qui ne rendent presque rien sous 150 Hz. */
         grognement: () => {
             const f = 120 + Math.random() * 50;
             ton(f, 0, 0.6, { type: 'sawtooth', vol: 0.024, f2: f * 0.7, attaque: 0.06 });
@@ -1808,13 +1809,10 @@ const Son = (() => {
         return (dernierNormal = autres[Math.floor(Math.random() * autres.length)]);
     }
 
-    /* Vibrations : téléphone (navigator.vibrate, Android) et manette (vibreurs).
+    /* Vibrations de la manette.
        force de 0 à 1, duree en millisecondes. Désactivables dans le panneau du son. */
     function vibrer(force, duree) {
         if (!reglages.vibrations || typeof navigator === 'undefined') return;
-        // Le téléphone ne vibre qu'après un premier contact avec la page (sinon le navigateur proteste)
-        const actifPage = !navigator.userActivation || navigator.userActivation.hasBeenActive;
-        try { if (navigator.vibrate && actifPage) navigator.vibrate(Math.round(duree)); } catch { /* refusé par le navigateur */ }
         const manettes = navigator.getGamepads ? [...navigator.getGamepads()] : [];
         for (const gp of manettes) {
             if (gp && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
@@ -1884,8 +1882,8 @@ const Son = (() => {
         };
     }
 
-    // Première interaction avec la page : le navigateur autorise enfin le son. Au doigt, il ne l'autorise
-    // qu'au moment où on le relève : on réessaie à chaque geste, jusqu'à celui qui compte.
+    // Première interaction avec la page : le navigateur autorise enfin le son.
+    // Certaines touches (Échap…) ne comptent pas : on réessaie à chaque geste, jusqu'à celui qui compte.
     const GESTES = ['pointerdown', 'pointerup', 'click', 'keydown'];
     function debloquer(e) {
         if (actif && ambiance && !suspendue) jouer();

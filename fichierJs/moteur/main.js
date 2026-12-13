@@ -115,7 +115,6 @@ function mettre_en_pause(valeur, ecran = true) {
         Son.reprendreMusique();
         Son.pauseBoucles(false);   // pluie, alarme, moteur, voix de la Diva : coupées pendant l'écran PAUSE
         if (typeof reprendre_voix_diva === 'function') reprendre_voix_diva();
-        reprendre_tir_tactile();
         dernierInstant = performance.now();   // pas de « saut » de temps à la reprise
         if (idAnimation !== null) cancelAnimationFrame(idAnimation);   // (jamais deux boucles)
         idAnimation = requestAnimationFrame(boucle);

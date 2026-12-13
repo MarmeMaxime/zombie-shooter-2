@@ -1,7 +1,6 @@
 /* =========================================================================
    MANETTE (Gamepad API, PC)
-   En partie : stick gauche ou croix pour monter/descendre (analogique, comme
-   le joystick tactile), A ou gâchette droite pour tirer (maintenu = tir
+   En partie : stick gauche ou croix pour monter/descendre (analogique), A ou gâchette droite pour tirer (maintenu = tir
    automatique), X / LB / RB pour le pouvoir spécial, Y pour acheter une vie,
    Start pour la pause. Dans les écrans : A pour valider (jouer, rejouer,
    reprendre), B pour revenir (fermer un écran, retour au menu) ; en pause, X pour recommencer ;
@@ -50,7 +49,7 @@ const Manette = (() => {
     function en_partie(b, appui) {
         // Déplacement : la manette ne reprend la main que quand on la touche
         if (b.axe !== 0) { commandes.axe = b.axe; axeManette = true; } else if (axeManette) { commandes.axe = 0; axeManette = false; }
-        // Tir : maintenu = tir automatique, comme le bouton TIR tactile
+        // Tir : maintenu = tir automatique
         if (b.a || b.rt) { commandes.tir = commandes.tirAuto = true; tirManette = true; } else if (tirManette) { commandes.tir = commandes.tirAuto = false; tirManette = false; }
         if (b.avance) { commandes.avancer = true; avanceManette = true; } else if (avanceManette) { commandes.avancer = false; avanceManette = false; }
         if (appui('x') || appui('lb') || appui('rb')) activer_pouvoir();
@@ -130,7 +129,7 @@ const Manette = (() => {
         requestAnimationFrame(boucle);
     }
 
-    window.addEventListener('gamepadconnected', e => {
+    window.addEventListener('gamepadconnected', () => {
         Succes.notifier(T('🎮 Manette connectée : A tirer · X pouvoir · Y acheter une vie · Start pause'));
         Son.vibrer(0.4, 150);
         avant = {};

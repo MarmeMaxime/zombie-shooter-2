@@ -10,12 +10,12 @@
    - Conseils : en vraie partie, une phrase à la première rencontre de chaque
      monstre, au premier pouvoir prêt et au premier score vert (désactivables).
    ========================================================================= */
-// Le raccourci, en petit dans un bouton qui passe une discussion : « Tab » (caché sur un écran
-// tactile), ou « Y » quand une manette est branchée
+// Le raccourci, en petit dans un bouton qui passe une discussion : « Tab »,
+// ou « Y » quand une manette est branchée
 function raccourci_passer() {
     const manette = typeof navigator !== 'undefined' && navigator.getGamepads && [...navigator.getGamepads()].some(g => g && g.connected);
     const s = document.createElement('span');
-    s.className = 'raccourci' + (manette ? '' : ' touche-pc');
+    s.className = 'raccourci';
     s.textContent = manette ? 'Y' : 'Tab';
     return s;
 }
@@ -173,14 +173,11 @@ const Instructeur = (() => {
     }, true);
 
     visage($i('instructeur-visage'), false);
-    visage($i('proposition-visage'), false);
-    return { parler, valider, revenir, passer, figer, cacher, ouvert, parleEncore: () => performance.now() < parleJusque, nom: qui => (ORATEURS[qui] ? ORATEURS[qui].nom : qui) };
+    return { visage, parler, valider, revenir, passer, figer, cacher, ouvert, parleEncore: () => performance.now() < parleJusque, nom: qui => (ORATEURS[qui] ? ORATEURS[qui].nom : qui) };
 })();
 
-// Nom d'une commande pour les consignes : la touche choisie, ou le bouton tactile
-const tactile = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+// Nom d'une commande pour les consignes : la touche choisie
 function commande(action) {
-    if (tactile()) return T({ haut: 'le joystick', bas: 'le joystick', tir: 'le bouton TIR', pouvoir: 'le bouton ★', vie: 'le bouton V' }[action]);
     return `[${Touches.libelle(action)}]`;
 }
 
@@ -343,6 +340,7 @@ const Conseils = (() => {
         if (options.tutoPropose) return false;
         options.tutoPropose = true;
         Sauvegarde.sauver();
+        Instructeur.visage($p('proposition-visage'), false);   // (ici et pas au chargement : son image est arrivée)
         $p('tuto-proposition').classList.remove('hidden');
         return true;
     };

@@ -1010,7 +1010,7 @@ const LootUI = (() => {
         const nouveaux = lot.filter(r => r.objet.type === 'skin' && !r.doublon).length;
         const doublons = lot.filter(r => r.doublon).length;
         const detail = document.createElement('span');
-        detail.textContent = T(nouveaux ? '{n} nouveau(x) : touche pour équiper · {d} doublon(s) : +{c} 💀' : '{n} nouveau(x) skin(s) · {d} doublon(s), remboursé(s) {c} 💀',
+        detail.textContent = T(nouveaux ? '{n} nouveau(x) : clique pour équiper · {d} doublon(s) : +{c} 💀' : '{n} nouveau(x) skin(s) · {d} doublon(s), remboursé(s) {c} 💀',
             { n: nouveaux, d: doublons, c: doublons * LOOT.compensationDoublon });
         const grille = document.createElement('div');
         grille.className = 'loot-lot';

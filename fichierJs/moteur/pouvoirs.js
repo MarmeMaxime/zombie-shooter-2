@@ -6,7 +6,7 @@
      chaque zombie traversé perd un PV
    - Mira, Tapis de bombes : des obus tombent sur les zombies les plus proches
    - Lassie, Orage : la foudre frappe chaque zombie à l'écran
-   La jauge se remplit en tuant des zombies ; touche E (ou Maj) ou bouton ★.
+   La jauge se remplit en tuant des zombies ; touche E (ou Maj).
    ========================================================================= */
 const pouvoir = {
     id: 'rafale',
@@ -220,21 +220,16 @@ function draw_flash_pouvoir(ctx) {
     ctx.restore();
 }
 
-/* ---------- Interface : bouton ★ (rempli selon la charge) et touche E ---------- */
-const bouton_pouvoir = document.getElementById('btn-pouvoir');
+/* ---------- Interface : la jauge ★ et la touche E ---------- */
 const texte_pouvoir = document.getElementById('pouvoir-hud');
 
 function maj_hud_pouvoir() {
     const p = Math.min(1, pouvoir.charge / kills_requis());
     const pm = pouvoir_mission(), pret = p >= 1 && !(pm && !pm.peut());   // (« Mèche courte » : plus de charge à poser)
-    bouton_pouvoir.style.setProperty('--charge', (p * 100).toFixed(0) + '%');
-    bouton_pouvoir.classList.toggle('pret', pret);
     texte_pouvoir.textContent = pret ? T('★ PRÊT') : `★ ${Math.floor(p * 100)}%`;   // court : la barre doit tenir entre les boutons
     texte_pouvoir.classList.toggle('pret', pret);
-    bouton_pouvoir.title = `${cfg_pouvoir().nom} (${Touches.libelle('pouvoir')}) : ${pouvoir.charge}/${kills_requis()}`;
 }
 
-bouton_pouvoir.addEventListener('pointerdown', e => { e.preventDefault(); activer_pouvoir(); });
 document.addEventListener('keydown', e => {
     if (Touches.action(e.code) === 'pouvoir' && !e.repeat && partie_en_cours()) {
         e.preventDefault();

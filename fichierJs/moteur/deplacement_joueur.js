@@ -39,7 +39,7 @@ const joueur = {
     gachetteRelachee: true
 };
 
-// État des commandes (clavier et tactile écrivent au même endroit)
+// État des commandes (clavier et manette écrivent au même endroit)
 // avancer : les missions où l'on avance (chapitre 4), en même temps que monter ou descendre
 const commandes = { haut: false, bas: false, tir: false, avancer: false };
 
@@ -63,12 +63,10 @@ function reset_joueur(mode, perso) {
 function relacher_commandes() {
     commandes.haut = commandes.bas = commandes.tir = commandes.tirAuto = commandes.avancer = false;
     commandes.axe = 0;
-    commandes.avancerAxe = false;   // (le joystick tactile poussé vers la droite)
-    if (typeof Joystick !== 'undefined') Joystick.relacher();
 }
 
 function update_joueur(dt, hauteurCanvas) {
-    // Déplacement : joystick analogique (-1 à 1) s'il est utilisé, sinon le clavier
+    // Déplacement : stick de la manette (analogique, -1 à 1) s'il est utilisé, sinon le clavier
     // (haut + bas en même temps = immobile)
     const direction = commandes.axe || ((commandes.bas ? 1 : 0) - (commandes.haut ? 1 : 0));
     joueur.bouge = direction !== 0 || joueur.avance;
@@ -76,7 +74,7 @@ function update_joueur(dt, hauteurCanvas) {
     joueur.y = Math.max(CONFIG.margeHaut, Math.min(hauteurCanvas - CONFIG.margeBas, joueur.y));
 
     // Tir : un tir par appui au clavier, limité par la cadence.
-    // Le bouton TIR tactile maintenu (tirAuto) tire en continu à la cadence de l'arme.
+    // Le bouton de tir de la manette maintenu (tirAuto) tire en continu à la cadence de l'arme.
     joueur.rechargeTir = Math.max(0, joueur.rechargeTir - dt);
     joueur.animTir = Math.max(0, joueur.animTir - dt);
 
@@ -218,94 +216,3 @@ document.addEventListener('keyup', e => gerer_touche(e, false));
 
 // Si la fenêtre perd le focus, on relâche tout (sinon le joueur continue de bouger)
 window.addEventListener('blur', relacher_commandes);
-
-/* =========================================================================
-   COMMANDES TACTILES (pointer events : fonctionne au doigt et à la souris)
-   ========================================================================= */
-function lier_bouton_maintenu(id, action) {
-    const bouton = document.getElementById(id);
-    const relacher = () => { commandes[action] = false; };
-
-    bouton.addEventListener('pointerdown', e => {
-        e.preventDefault();
-        try { bouton.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
-        commandes[action] = true;
-    });
-    bouton.addEventListener('pointerup', relacher);
-    bouton.addEventListener('pointercancel', relacher);
-    bouton.addEventListener('lostpointercapture', relacher);
-}
-
-lier_bouton_maintenu('btn-touch-shoot', 'tir');
-// Doigt posé sur TIR : une pause (ou une réplique du Sergent) relâche les commandes,
-// mais si le doigt est toujours là à la reprise, le tir automatique repart tout seul
-let doigtSurTir = false;
-{
-    const btnTir = document.getElementById('btn-touch-shoot');
-    btnTir.addEventListener('pointerdown', () => { commandes.tirAuto = true; doigtSurTir = true; });
-    // Au relâchement, le clavier retrouve son mode « un tir par appui »
-    for (const evt of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-        btnTir.addEventListener(evt, () => { commandes.tirAuto = false; doigtSurTir = false; });
-    }
-}
-function reprendre_tir_tactile() {
-    if (doigtSurTir) commandes.tir = commandes.tirAuto = true;
-}
-
-/* ---------- Joystick virtuel ----------
-   On pose le doigt n'importe où dans sa zone, puis on glisse vers le haut ou
-   le bas : la vitesse dépend de la distance au centre (analogique). */
-const Joystick = (() => {
-    const zone = document.getElementById('joystick');
-    const bouton = document.getElementById('joystick-bouton');
-    const ZONE_MORTE = 0.15;
-    // Mesures en pixels d'écran ; « facteur » convertit vers les pixels CSS de la zone
-    // (l'interface est agrandie avec zoom, voir --ui dans styles.css)
-    let doigt = null, centreX = 0, centreY = 0, rayon = 1, facteur = 1;
-
-    function deplacer(e) {
-        const dy = Math.max(-rayon, Math.min(rayon, e.clientY - centreY));
-        // Vers la droite : avancer (seulement dans les missions où l'on avance, sinon le bouton reste sur son rail)
-        const dx = joueur.peutAvancer ? Math.max(0, Math.min(rayon, e.clientX - centreX)) : 0;
-        bouton.style.transform = `translate(calc(-50% + ${dx / facteur}px), calc(-50% + ${dy / facteur}px))`;
-        const axe = dy / rayon;
-        commandes.axe = Math.abs(axe) < ZONE_MORTE ? 0 : axe;
-        commandes.avancerAxe = dx / rayon > 0.4;
-    }
-
-    function recentrer() {
-        doigt = null;
-        relacher();
-        zone.classList.remove('actif');
-    }
-    // Pause, dialogue : la commande est relâchée, mais le doigt resté posé continue de piloter à la reprise
-    function relacher() {
-        commandes.axe = 0;
-        commandes.avancerAxe = false;
-        bouton.style.transform = 'translate(-50%, -50%)';
-    }
-
-    zone.addEventListener('pointerdown', e => {
-        e.preventDefault();
-        doigt = e.pointerId;
-        try { zone.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
-        const r = zone.getBoundingClientRect();
-        centreY = r.top + r.height / 2;
-        centreX = r.left + r.width / 2;
-        rayon = r.height / 2;
-        facteur = r.height / (zone.offsetHeight || r.height);
-        zone.classList.add('actif');
-        deplacer(e);
-    });
-    zone.addEventListener('pointermove', e => { if (e.pointerId === doigt) deplacer(e); });
-    zone.addEventListener('pointerup', recentrer);
-    zone.addEventListener('pointercancel', recentrer);
-    zone.addEventListener('lostpointercapture', recentrer);
-
-    return { relacher };
-})();
-
-document.getElementById('btn-touch-buy').addEventListener('pointerdown', e => {
-    e.preventDefault();
-    acheter_vie();
-});

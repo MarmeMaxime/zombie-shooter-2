@@ -9,8 +9,7 @@ body {
   display: flex; justify-content: center; align-items: center; 
   overflow: hidden; 
   user-select: none;
-  -webkit-user-select: none; /* Blindage supplémentaire pour les terminaux Apple */
-  touch-action: none; /* Verrouille l'écran pour empêcher le scroll/zoom tactile */
+  -webkit-user-select: none; /* Safari */
   font-family: 'Courier New', Courier, monospace; 
 }
 
@@ -22,7 +21,6 @@ body {
   position: relative;
   width: 100vw;
   height: 100vh;
-  height: 100dvh;   /* barre d'adresse mobile */
   background-color: #000;
   overflow: hidden;
 }
@@ -30,7 +28,7 @@ body {
 /* L'interface a été pensée pour 800×400 : --ui (calculé en JS selon la taille
    de l'écran) l'agrandit d'autant, sans flou. */
 :root { --ui: 1; }
-#main-menu > *, .mission-card, #info, #btn-pause, #boss-barre, #tactical-controls,
+#main-menu > *, .mission-card, #info, #btn-pause, #boss-barre,
 #btn-options, #toast-succes {
   zoom: var(--ui);
 }
@@ -167,7 +165,13 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #bilan-vague { color: #8fc0ff; font-weight: bold; margin-top: 6px; font-size: 0.9rem; }
 #bilan-vague:empty { display: none; }
 #hud-vague.hidden { display: none; }
-#proposition-visage { width: 120px; height: 120px; image-rendering: pixelated; background: #3a2e1e; border: 2px solid #b0985c; margin-bottom: 8px; }
+/* Le Sergent à gauche, son texte à droite, les boutons côte à côte : la carte tient en hauteur */
+#tuto-proposition .mission-card { display: grid; grid-template: "visage titre" auto "visage texte" 1fr "boutons boutons" auto / auto 1fr; column-gap: 20px; max-width: 620px; }
+#tuto-proposition h2 { grid-area: titre; margin-bottom: 10px; }
+#tuto-proposition .game-over-text { grid-area: texte; font-size: 1rem; text-align: left; }
+#tuto-proposition .game-over-buttons { grid-area: boutons; flex-direction: row; }
+#tuto-proposition .game-over-buttons button { flex: 1; font-size: 1rem; }
+#proposition-visage { grid-area: visage; width: 120px; height: 120px; image-rendering: pixelated; background: #3a2e1e; border: 2px solid #b0985c; }
 #btn-entrainement { width: 100%; margin-bottom: 10px; border-color: #b0985c; color: #e8c24a; }
 
 /* =========================================================================
@@ -183,7 +187,9 @@ button.active { background: #ff3333; border-color: #ff3333; }
   z-index: 5; pointer-events: none;
 }
 #info > span { white-space: nowrap; }
-@media (pointer: coarse) { .touche-pc { display: none; } }   /* au doigt : bouton ★, pas de touche E */
+
+/* Pouvoir prêt */
+#pouvoir-hud.pret { color: #ffd23c; text-shadow: 0 0 6px rgba(255, 210, 60, 0.9); }
 
 /* Score prêt à l'achat */
 span#score.score-ready {
@@ -265,96 +271,9 @@ span#score.score-ready {
 .game-over-buttons { display: flex; gap: 15px; flex-direction: column; }
 
 /* =========================================================================
-   7. COMMANDES TACTILES ET RESPONSIVE MOBILE
+   7. FENÊTRE ÉTROITE
    ========================================================================= */
-
-/* Commandes tactiles désactivées par défaut sur les PC */
-#tactical-controls {
-  display: none;
-  position: absolute;
-  bottom: 20px;
-  left: 0;
-  width: 100%;
-  padding: 0 20px;
-  justify-content: space-between;
-  align-items: flex-end;
-  z-index: 50;
-  pointer-events: none; 
-}
-
-.action-controls {
-  display: flex;
-  gap: 15px;
-}
-
-/* Joystick : une piste verticale et un bouton qui suit le doigt */
-#joystick {
-  position: relative; width: 70px; height: 140px; pointer-events: auto; touch-action: none;
-  border-radius: 35px; border: 2px solid rgba(255, 255, 255, 0.45);
-  background: linear-gradient(rgba(255, 51, 51, 0.25), rgba(0, 0, 0, 0.25) 50%, rgba(255, 51, 51, 0.25));
-}
-#joystick::before, #joystick::after {   /* flèches indicatives */
-  position: absolute; left: 50%; transform: translateX(-50%); color: rgba(255, 255, 255, 0.5); font-size: 0.8rem;
-}
-#joystick::before { content: '▲'; top: 4px; }
-#joystick::after { content: '▼'; bottom: 4px; }
-#joystick-bouton {
-  position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle at 35% 35%, #ff7a7a, #b01818);
-  border: 2px solid rgba(255, 255, 255, 0.8); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-  pointer-events: none;
-}
-#joystick.actif { border-color: #fff; }
-#joystick.actif #joystick-bouton { box-shadow: 0 0 14px rgba(255, 80, 80, 0.9); }
-
-.touch-btn {
-  background: rgba(255, 51, 51, 0.3);
-  border: 2px solid rgba(255, 255, 255, 0.6);
-  border-radius: 50%;
-  width: 55px;
-  height: 55px;
-  color: white;
-  font-weight: bold;
-  font-size: 1.2rem;
-  pointer-events: auto; 
-  -webkit-user-select: none;
-  user-select: none;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 0;
-}
-
-.touch-btn:active {
-  background: rgba(255, 51, 51, 0.9);
-  transform: scale(0.95);
-}
-
-/* Bouton du pouvoir spécial : se remplit avec la charge, brille quand il est prêt */
-#btn-pouvoir {
-  --charge: 0%;
-  background: linear-gradient(to top, rgba(255, 210, 60, 0.75) var(--charge), rgba(40, 40, 40, 0.45) var(--charge));
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 1.5rem;
-}
-#pouvoir-hud.pret { color: #ffd23c; text-shadow: 0 0 6px rgba(255, 210, 60, 0.9); }
-#btn-pouvoir.pret {
-  color: #fff;
-  border-color: #ffe680;
-  animation: pouvoir-pret 0.8s ease-in-out infinite alternate;
-}
-@keyframes pouvoir-pret {
-  from { box-shadow: 0 0 6px rgba(255, 210, 60, 0.6); }
-  to { box-shadow: 0 0 22px rgba(255, 230, 120, 1); }
-}
-
-/* responsive petits écrans ou interfaces tactiles */
-@media (max-width: 850px), (pointer: coarse) {
-  #tactical-controls {
-    display: flex; 
-  }
-  
+@media (max-width: 850px) {
   #info {
     font-size: 16px;
     top: 5px;
@@ -376,8 +295,8 @@ span#score.score-ready {
 #btn-perso:hover { background: #888; color: #fff; }
 #nom-perso { color: #ff3333; font-weight: bold; }
 
-.mission-card.perso-card { max-width: 720px; padding: 14px 20px; }
-.perso-card h2 { margin-bottom: 10px; }
+.mission-card.perso-card { max-width: 720px; padding: 4px 20px 5px; }
+.perso-card h2 { margin-bottom: 5px; padding-bottom: 4px; }
 
 #liste-persos { display: flex; gap: 10px; margin-bottom: 12px; }
 
@@ -391,8 +310,8 @@ span#score.score-ready {
 .carte-perso img { width: 64px; height: 64px; image-rendering: pixelated; }
 .carte-perso .nom { font-size: 1rem; font-weight: bold; color: #fff; text-transform: uppercase; }
 .carte-perso .arme { color: #ff3333; font-weight: bold; }
-.carte-perso .description { color: #bbb; line-height: 1.3; }
-.carte-perso .pouvoir { color: #ffd23c; line-height: 1.3; }
+.carte-perso .description { color: #bbb; line-height: 1.2; }
+.carte-perso .pouvoir { color: #ffd23c; line-height: 1.2; }
 /* Perso pas encore débloqué : grisé, silhouette sombre, condition affichée */
 .carte-perso .verrou { color: #ffb347; font-weight: bold; line-height: 1.3; }
 .carte-perso .verrou:empty { display: none; }
@@ -400,17 +319,6 @@ span#score.score-ready {
 .carte-perso.verrouille:hover { transform: none; background: transparent; }
 .carte-perso.verrouille img { filter: brightness(0) opacity(0.6) !important; }
 .carte-perso.verrouille .arme, .carte-perso.verrouille .description, .carte-perso.verrouille .pouvoir { opacity: 0.45; }
-
-@media (max-width: 600px) {
-  .carte-perso img { width: 48px; height: 48px; }
-  .carte-perso .description, .carte-perso .pouvoir { display: none; }
-}
-/* Téléphone à l'horizontale (peu de hauteur) : on garde le bouton VALIDER à l'écran */
-@media (max-height: 450px) {
-  .carte-perso img { width: 48px; height: 48px; }
-  .carte-perso .description, .carte-perso .pouvoir { display: none; }
-  .mission-card.perso-card { max-height: 96vh; overflow-y: auto; padding: 8px 16px; }
-}
 
 /* =========================================================================
    9. LOOTBOX ET VESTIAIRE
@@ -537,16 +445,12 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 #btn-close-premium { font-size: 0.9rem; padding: 6px 14px; margin-bottom: 4px; }
 #premium-refus { font-size: 0.7rem; color: #999; }
 .premium-mention { font-size: 0.6rem; color: #777; }
-/* Écran large ou téléphone couché : les quatre offres sur une ligne */
-@media (min-aspect-ratio: 3/2), (max-height: 450px) {
+/* Écran large : les quatre offres sur une ligne */
+@media (min-aspect-ratio: 3/2) {
   #premium-offres { grid-template-columns: repeat(4, 1fr); }
   .premium-icone { font-size: 1.1rem; }
   .premium-ticket { position: static; }
   #premium-message { height: 58px; }
-}
-@media (max-width: 600px) and (min-height: 451px) {
-  #premium-message { height: 96px; }
-  .premium-ticket { position: static; }
 }
 
 #loot-stats { font-size: 0.7rem; color: #999; }
@@ -570,7 +474,7 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 #vestiaire-dechets span { flex: 0 0 100%; }
 .vestiaire-dechet { font-size: 0.7rem; padding: 2px 6px; border: 1px solid #666; }
 .vestiaire-dechet.inconnue { border-style: dashed; color: #777; cursor: default; }
-/* La fiche garde la même hauteur d'une tenue à l'autre : rien ne bouge sous le doigt */
+/* La fiche garde la même hauteur d'une tenue à l'autre : rien ne bouge sous la souris */
 #vestiaire-fiche { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 62px; padding: 4px 10px; margin-bottom: 8px; box-sizing: border-box; background: #151515; border: 1px solid #444; border-radius: 6px; color: #ccc; font-size: 0.75rem; line-height: 1.25; }
 #vestiaire-fiche strong { font-size: 0.85rem; }
 
@@ -579,26 +483,6 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 @keyframes arcenciel {
   from { filter: hue-rotate(0deg) saturate(1.8); }
   to { filter: hue-rotate(360deg) saturate(1.8); }
-}
-
-@media (max-width: 600px) {
-  .menu-row { flex-direction: column; }
-  .vestiaire-corps { flex-direction: column; align-items: center; }
-  #vestiaire-cabine { width: 166px; height: 160px; }
-  #vestiaire-choix { width: 100%; }
-  #vestiaire-persos, #stats-persos { flex-wrap: wrap; }
-  #vestiaire-persos .missions-onglet { flex: 1 0 45%; }
-  #stats-persos .missions-onglet { flex: 1 0 28%; }
-  #vestiaire-tenues { gap: 4px; }
-  .vestiaire-tenue { height: 62px; }
-  .vestiaire-tenue img { height: 54px; }
-  #vestiaire-fiche { height: 84px; }
-  .loot-onglets { flex-wrap: wrap; }
-  .loot-onglets .loot-solde { flex: 1 0 100%; order: -1; text-align: center; }
-  .loot-onglet { flex: 1; font-size: 0.65rem; padding: 5px 4px; }
-  #cafe-scene { height: 150px; }
-  .au-cafe #loot-resultat { height: 96px; }
-  #loot-taux, #loot-stats { display: none; }
 }
 
 /* =========================================================================
@@ -719,10 +603,6 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 .stats-victime strong { font-size: 0.8rem; color: #fff; }
 @media (min-aspect-ratio: 3/2) { .stats-corps { max-height: 240px; } }
 @media (min-aspect-ratio: 19/10) { .stats-corps { max-height: 225px; } }
-@media (max-width: 600px) and (min-height: 451px) {
-  #stats-chiffres { grid-template-columns: 1fr 1fr; }
-  .stats-corps { max-height: 380px; }
-}
 
 #succes-compte { color: #aaa; font-size: 0.72rem; margin-bottom: 6px; }
 #succes-liste { display: flex; flex-direction: column; gap: 4px; max-height: 250px; overflow-y: auto; margin-bottom: 10px; }
@@ -793,18 +673,6 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
 #game-container.titre-actif #main-menu { visibility: hidden; }
 #main-menu { transition: opacity 0.5s; }
 #game-container.titre-actif #main-menu { opacity: 0; }
-
-/* Conseil « paysage » : seulement sur mobile tenu en portrait */
-#conseil-paysage { display: none; }
-@media (orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 600px) {
-  #conseil-paysage {
-    display: block; position: absolute; top: 18%; left: 50%; transform: translateX(-50%); z-index: 6;
-    background: rgba(0, 0, 0, 0.7); color: #ffe14d; padding: 8px 14px; border-radius: 20px;
-    font-size: 0.9rem; white-space: nowrap; pointer-events: none; zoom: var(--ui);
-  }
-  #info { top: 50px; }   /* sous le bouton pause */
-  #boss-barre { top: 100px; }   /* sous la barre d'infos, qui tient sur deux lignes */
-}
 
 /* =========================================================================
    14. MISSIONS
@@ -914,7 +782,7 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
 .game-over-buttons:has(#btn-mission-suivante:not(.hidden)) #btn-retry .raccourci { display: none; }
 .campagne-ligne small.campagne-record { color: #ffd23c; }
 /* Pendant une intro de campagne : pas de commandes de jeu ni de barre d'infos */
-#game-container.en-scene #tactical-controls, #game-container.en-scene #info { display: none !important; }
+#game-container.en-scene #info { display: none !important; }
 /* Le bouton pause reste accessible : par-dessus la scène, et par-dessus quelqu'un qui parle */
 #game-container.en-scene #btn-pause, #game-container:has(#instructeur:not(.hidden)) #btn-pause { z-index: 31; }
 #instructeur-boutons .instructeur-passer { background: none; border: 1px solid #777; color: #ccc; }
@@ -930,7 +798,7 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
 .mission-card.game-over.secrete h2 { color: #d08aff; border-color: #d08aff; }
 
 /* Combat de boxe (boxe.js) : pas de score, de vies ni d'achat de vie, les barres du ring les remplacent */
-#game-container.en-boxe #info, #game-container.en-boxe #btn-touch-buy { display: none !important; }
+#game-container.en-boxe #info { display: none !important; }
 
 /* Plusieurs caisses d'un coup (lootbox.js) : tout le butin en petites cases */
 #btn-ouvrir-5:disabled, #btn-ouvrir-10:disabled { opacity: 0.4; cursor: default; }
@@ -942,11 +810,6 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
 .loot-lot .portee::after { content: '✓'; position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; border-radius: 50%; background: #fff; color: #151515; font-size: 10px; line-height: 14px; font-weight: bold; }
 .loot-lot .loot-emoji { font-size: 1.3rem; }
 .loot-lot .loot-doublon { opacity: 0.55; }
-@media (max-width: 600px) {
-  .loot-lot .loot-case { flex-basis: 30px; height: 30px; }
-  .loot-lot .loot-case img { width: 26px; height: 26px; }
-  .loot-lot .loot-emoji { font-size: 1rem; }
-}
 
 /* Caisses sur un écran large (ordinateur) : l'interface y est agrandie, il reste peu de hauteur */
 @media (min-aspect-ratio: 3/2) {
@@ -972,31 +835,4 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
   #loot-stats, #loot-taux { display: none; }
   #loot-overlay h2, #vestiaire-overlay h2 { font-size: 1.1rem; padding-bottom: 2px; }
   #vestiaire-overlay .loot-card { padding: 4px 18px; }
-}
-
-/* Caisses sur un écran bas (téléphone en paysage) : tout en plus petit pour tenir sans défiler */
-@media (max-height: 450px) {
-  .mission-card.loot-card { padding: 6px 14px; }
-  .loot-card h2 { font-size: 1rem; margin-bottom: 2px; }
-  .loot-onglets { margin-bottom: 4px; }
-  .loot-onglet { padding: 3px 8px; }
-  #cafe-scene { height: 106px; }
-  #cafe-chances { margin: 4px 0 2px; font-size: 0.65rem; }
-  .au-cafe #loot-resultat { height: 50px; }
-  #loot-fenetre { margin-bottom: 4px; }
-  #vestiaire-persos, .vestiaire-corps, #vestiaire-fiche { margin-bottom: 5px; }
-  #vestiaire-cabine { width: 156px; height: 150px; }
-  .vestiaire-tenue { height: 56px; }
-  .vestiaire-tenue img { height: 48px; }
-  #vestiaire-overlay .loot-card { padding: 4px 14px; }
-  #vestiaire-overlay h2 { font-size: 1rem; padding-bottom: 2px; margin-bottom: 3px; }
-  #btn-close-vestiaire { padding: 6px; }
-  #vestiaire-fiche { font-size: 0.7rem; }
-  #loot-resultat { height: 74px; font-size: 0.75rem; margin-bottom: 4px; }
-  #loot-resultat strong { font-size: 0.85rem; }
-  .loot-lot .loot-case { flex-basis: 30px; height: 30px; }
-  .loot-lot .loot-case img { width: 26px; height: 26px; }
-  .loot-boutons { margin-bottom: 4px; }
-  .loot-boutons button { padding: 5px 6px; font-size: 0.8rem; }
-  #loot-taux, #loot-stats { display: none; }
 }

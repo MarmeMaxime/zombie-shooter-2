@@ -1,8 +1,7 @@
 /* =========================================================================
    LA ROUTE DE LA CENTRALE (chapitre 4, mission 1) : on avance.
-   - La touche Avancer (→ ou D, le stick ou la croix vers la droite, le
-     joystick tactile poussé à droite), en même temps que monter et descendre :
-     elle ne sert que quand la mission le permet (joueur.peutAvancer).
+   - La touche Avancer (→ ou D, le stick ou la croix vers la droite), en même temps
+     que monter et descendre : elle ne sert que quand la mission le permet (joueur.peutAvancer).
    - Quand on avance, le décor défile (decor_ligne, centrale_decor.js) et les
      zombies arrivent plus vite : on leur fonce dessus (ils glissent vers la
      gauche avec la route).
@@ -31,7 +30,7 @@ const Centrale = (() => {
     // Une image : renvoie 'arrivee' (au portail), 'panne' (la jauge est vide) ou null
     function maj(dt) {
         if (!c) return null;
-        joueur.avance = Boolean(commandes.avancer || commandes.avancerAxe) && c.parcouru < c.distance;
+        joueur.avance = commandes.avancer && c.parcouru < c.distance;
         if (joueur.avance) {
             const pas = Math.min(c.vitesse * dt, c.distance - c.parcouru);
             c.parcouru += pas;
@@ -111,8 +110,8 @@ REGLES_MISSION.centrale = (() => {
             Centrale.demarrer(M.m.centrale, etat.mode);
         },
         arreter() { Centrale.arreter(); dits = null; },
-        // Après les premières répliques : la touche pour avancer (et le joystick, poussé vers la droite)
-        go: () => M.bandeau(T('AVANCER : {t}', { t: Touches.libelle('avancer', true) }) + '\n' + T('(joystick : vers la droite)')),
+        // Après les premières répliques : la touche pour avancer
+        go: () => M.bandeau(T('AVANCER : {t}', { t: Touches.libelle('avancer', true) })),
         maj(dt) {
             const r = Centrale.maj(dt);
             // (la barre ne change qu'à chaque % : pas à chaque image)

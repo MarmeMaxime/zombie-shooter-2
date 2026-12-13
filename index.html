@@ -2,7 +2,6 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Zombie Shooter 2</title>
     <link rel="stylesheet" href="./styles.css" />
     <link rel="icon" type="image/png" href="./assets/persos/soldat/marche2.png" />
@@ -30,13 +29,13 @@
           <p class="titre-sur">ILS ARRIVENT…</p>
           <h1 class="titre-geant" data-langue-fixe>ZOMBIE<br>SHOOTER <span>2</span></h1>
           <p class="titre-slogan">Survivez. Ouvrez des caisses. Regrettez.</p>
-          <p class="titre-version">version 1.5</p>
-          <p class="titre-invite">▶ Appuie sur une touche ou touche l'écran ◀</p>
+          <p class="titre-version">version 1.5.1</p>
+          <p class="titre-invite">▶ Appuie sur une touche ou clique ◀</p>
         </div>
       </div>
 
       <div id="main-menu">
-        <h1 data-langue-fixe>Zombie Shooter 2 <small class="version">1.5</small></h1>
+        <h1 data-langue-fixe>Zombie Shooter 2 <small class="version">1.5.1</small></h1>
         <p id="titre-joueur"></p>
         
         <div class="difficulty-selector">
@@ -255,22 +254,10 @@
           <span id="hud-prix-vie"><span>Vie</span> (<span data-touche="vie">V</span>) : <span id="prix-vie">100</span></span>
           <span id="hud-mission" class="hidden"></span>
           <span id="hud-vague" class="hidden"><span>Vague</span> <span id="vague-num">1</span> · 🧟 <span id="vague-reste">0</span></span>
-          <span><span id="pouvoir-hud">★ 0%</span><span class="touche-pc"> (<span data-touche="pouvoir">E</span>)</span></span>
+          <span><span id="pouvoir-hud">★ 0%</span> (<span data-touche="pouvoir">E</span>)</span>
         </div>
         
-        <div id="tactical-controls">
-          <div id="joystick" aria-label="Joystick : glisser vers le haut ou le bas">
-            <div id="joystick-bouton"></div>
-          </div>
-          <div class="action-controls">
-            <button class="touch-btn" id="btn-pouvoir" title="Pouvoir">★</button>
-            <button class="touch-btn" id="btn-touch-buy">V</button>
-            <button class="touch-btn" id="btn-touch-shoot">TIR</button>
-          </div>
-        </div>
-
         <button id="btn-pause" title="Pause">⏸</button>
-        <p id="conseil-paysage">📱↻ Tourne ton téléphone pour mieux jouer</p>
         <div id="boss-barre" class="hidden">
           <span id="boss-nom">LE MASTODONTE</span>
           <div class="boss-jauge"><div id="boss-vie"></div></div>
@@ -339,10 +326,10 @@
           </div>
 
           <div class="game-over-buttons">
-            <button id="btn-mission-suivante" class="hidden">MISSION SUIVANTE ▶ <small class="touche-pc raccourci">Entrée</small></button>
-            <button id="btn-retry">RÉESSAYER <small class="touche-pc raccourci">Entrée</small></button>
+            <button id="btn-mission-suivante" class="hidden">MISSION SUIVANTE ▶ <small class="raccourci">Entrée</small></button>
+            <button id="btn-retry">RÉESSAYER <small class="raccourci">Entrée</small></button>
             <button id="btn-retour-campagne" class="hidden">📖 CAMPAGNE</button>
-            <button id="btn-return-menu">RETOUR MENU <small class="touche-pc raccourci">Échap</small></button>
+            <button id="btn-return-menu">RETOUR MENU <small class="raccourci">Échap</small></button>
           </div>
         </div>
       </div>

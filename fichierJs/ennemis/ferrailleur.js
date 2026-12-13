@@ -89,7 +89,7 @@ TYPES_ZOMBIE.ferrailleur = {
         images: z => (z.fer.creuse > 0 ? SPRITES_FERRAILLEUR.creuse : SPRITES_FERRAILLEUR.marche),
 
         dessiner(ctx, z) {
-            const f = z.fer, S = SPRITES_FERRAILLEUR, e = z.taille / 128;
+            const f = z.fer, S = SPRITES_FERRAILLEUR;
             const imgs = this.images(z);
             // En colère : il rougeoie
             if (f.age >= CONFIG.ferrailleur.colere && f.creuse <= 0) {

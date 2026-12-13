@@ -258,7 +258,7 @@ const Succes = (() => {
             const v = Math.min(s.valeur(), s.objectif);
             desc.textContent = `${s.desc} · ${ok ? T('fait') : `${v}${s.unite || ''} / ${s.objectif}${s.unite || ''}`} · +${s.recompense} 💀 · ${T('titre « {titre} »', { titre: s.titre })}`;
             // Succès secret pas encore trouvé : on ne dévoile rien
-            if (s.secret && !ok) { nom.textContent = '???'; desc.textContent = T('Succès secret. Certains disent qu{q}on le trouve en désobéissant.', { q: "'" }); }
+            if (s.secret && !ok) { nom.textContent = '???'; desc.textContent = T('Succès secret. Certains disent qu\'on le trouve en désobéissant.'); }
             texte.append(nom, desc);
 
             ligne.append(icone, texte);

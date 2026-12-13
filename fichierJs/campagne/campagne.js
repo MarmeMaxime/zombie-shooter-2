@@ -143,7 +143,7 @@ const Campagne = (() => {
         appeler('demarrer', M);
         maj_hud_mission();
         if (typeof maj_hud_pouvoir === 'function') maj_hud_pouvoir();   // la jauge suit la mission (charges)
-        // Deux lignes : le numéro, puis le titre (un long titre tient même sur un petit téléphone)
+        // Deux lignes : le numéro, puis le titre (un long titre tient même sur un écran étroit)
         bandeau(T('MISSION {n}', { n: m.numero }) + '\n' + T(m.titre).toUpperCase());
         // Après les premières répliques : ce que la mission a à montrer (le nom de la rue, la cloche…)
         const p = partie;
@@ -627,7 +627,7 @@ const Campagne = (() => {
         if (!toile.width || !toile.height) return;   // fenêtre réduite ou cachée
         const cfg = scene.cfg;
         // Caméra : on se rapproche du camp (on voit 300 de haut, à partir de y = cfg.camera ou 40).
-        // Écran en hauteur (téléphone) : le camp entier tient dans la largeur, en haut de l'écran,
+        // Écran en hauteur : le camp entier tient dans la largeur, en haut de l'écran,
         // et la boîte de dialogue se met en dessous.
         const portrait = toile.height > toile.width;
         const echelle = portrait ? toile.width / (CAMP.bord + 30) : toile.height / 300;
