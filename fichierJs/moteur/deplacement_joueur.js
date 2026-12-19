@@ -54,6 +54,8 @@ function reset_joueur(mode, perso) {
     joueur.etapeMarche = 0;
     joueur.rechargeTir = 0;
     joueur.multCadence = 1;
+    joueur.critique = 0;   // Vagues : chance qu'un projectile fasse un dégât de plus
+    joueur.incendiaire = false;   // Vagues : munitions incendiaires, un dégât de plus pendant une vague
     joueur.animTir = 0;
     joueur.touche = 0;   // le flash rouge (et le recul) du coup qui a tué, dans la partie d'avant
     joueur.gachetteRelachee = true;
@@ -81,7 +83,7 @@ function update_joueur(dt, hauteurCanvas) {
     if (!commandes.tir || commandes.tirAuto) joueur.gachetteRelachee = true;
     if (commandes.tir && joueur.gachetteRelachee && joueur.rechargeTir === 0) {
         joueur.gachetteRelachee = false;
-        joueur.rechargeTir = joueur.arme.delai * joueur.multCadence;   // boutique des vagues : tir plus rapide
+        joueur.rechargeTir = joueur.arme.delai * joueur.multCadence;   // Vagues : tir plus rapide
         joueur.animTir = CONFIG.joueur.dureeAnimTir;
         tirer(joueur);
     }

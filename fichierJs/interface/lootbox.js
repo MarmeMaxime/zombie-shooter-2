@@ -10,14 +10,13 @@ const LOOT = {
     lots: [5, 10],              // on peut aussi en ouvrir 5 ou 10 d'un coup
     pointsParCrane: 10,         // 1 crâne gagné tous les 10 points de score
     compensationDoublon: 10,    // crânes rendus pour un skin déjà possédé
-    garantie: 100,              // légendaire (ou mieux) garanti au bout de N caisses sans (compteur caché au joueur)
 
     // La caisse au café : elle donne toujours un skin qu'on n'a pas encore (tant qu'il en reste)
     cafe: {
         mission: 'c1m3',        // la réserve ouvre une fois cette mission réussie : le camion livre le café du Sergent
         cranesParGrain: 1000,
         prix: 50,               // grains par ouverture
-        poids: { legendaire: 55, mythique: 30, unique: 15 },
+        poids: { legendaire: 65, mythique: 30, unique: 5 },
         compensation: 25        // grains rendus quand on possède déjà tout
     },
 
@@ -30,7 +29,7 @@ const LOOT = {
         // Unique : un seul skin par perso, qu'on n'obtient qu'une fois. Tant qu'il n'y en a
         // aucun à gagner (pas encore créé, ou déjà tous obtenus), ce rang ne tombe pas : sa
         // part revient aux objets communs (voir poids_effectifs)
-        { id: 'unique', nom: 'Unique', couleur: '#3cf0ff', poids: 0.001 }   // 0,001 %, et la garantie ne le donne jamais
+        { id: 'unique', nom: 'Unique', couleur: '#3cf0ff', poids: 0.001 }   // 0,001 %
     ],
 
     /* Skins (« texte » : sa description, à relire dans le vestiaire)
@@ -141,22 +140,20 @@ const Loot = (() => {
         const perdu = LOOT.raretes.filter(vide).reduce((s, r) => s + r.poids, 0);
         return LOOT.raretes.filter(r => !vide(r)).map(r => (r.id === 'commun' ? { ...r, poids: Math.round((r.poids + perdu) * 1000) / 1000 } : r));
     }
-    // « Légendaire ou mieux » : tomber sur l'un d'eux remet la garantie à zéro…
-    const HAUTES = ['legendaire', 'mythique', 'unique'];
-    // …mais la garantie, elle, ne donne jamais un unique : il ne tombe que par chance
-    const GARANTIS = ['legendaire', 'mythique'];
+    // Les « presque gagnés » de la roulette : un légendaire ou un mythique (jamais un unique)
+    const PRESQUE = ['legendaire', 'mythique'];
 
-    function tirer_rarete(garanti) {
+    function tirer_rarete(presque) {
         const toutes = poids_effectifs();
-        const pool = garanti ? toutes.filter(r => GARANTIS.includes(r.id)) : toutes;
+        const pool = presque ? toutes.filter(r => PRESQUE.includes(r.id)) : toutes;
         let t = Math.random() * pool.reduce((s, r) => s + r.poids, 0);
         for (const r of pool) { if ((t -= r.poids) < 0) return r; }
         return pool[pool.length - 1];
     }
 
     // Tire un objet (sans rien modifier) : sert aussi à remplir la roulette
-    function tirer_objet(garanti = false) {
-        const r = tirer_rarete(garanti);
+    function tirer_objet(presque = false) {
+        const r = tirer_rarete(presque);
         if (r.id === 'commun' && Math.random() < 0.5) {
             const id = hasard(Object.keys(LOOT.dechets));
             return { ...LOOT.dechets[id], type: 'dechet', id, rarete: r };
@@ -182,10 +179,7 @@ const Loot = (() => {
         L().cranes -= LOOT.prix;
         L().ouvertes++;
 
-        const garanti = L().depuisLegendaire >= LOOT.garantie - 1;
-        const objet = tirer_objet(garanti);
-        const haut = HAUTES.includes(objet.rarete.id);
-        L().depuisLegendaire = haut ? 0 : L().depuisLegendaire + 1;
+        const objet = tirer_objet();
 
         let doublon = false;
         if (objet.type === 'skin') {
@@ -197,7 +191,7 @@ const Loot = (() => {
         }
         noter_rang(objet);
         sauver();
-        return { objet, doublon, garanti };
+        return { objet, doublon };
     }
 
     /* ---------- Le café ---------- */
@@ -717,12 +711,6 @@ const EffetsLoot = (() => {
     const conteneur = () => document.getElementById('game-container');
     const INTENSITE = { commun: 0, rare: 1, epique: 2, legendaire: 3, mythique: 4, unique: 5 };
 
-    function relancer(el, classe) {
-        el.classList.remove(classe);
-        void el.offsetWidth;   // force le navigateur à rejouer l'animation
-        el.classList.add(classe);
-    }
-
     function trembler(niveau) {
         if (!niveau) return;
         const c = conteneur();
@@ -771,7 +759,6 @@ const EffetsLoot = (() => {
    INTERFACE : écran des caisses (roulette et café) ; le vestiaire est dans vestiaire.js
    ========================================================================= */
 const LootUI = (() => {
-    const $l = id => document.getElementById(id);
     const LARGEUR_CASE = 72;      // largeur d'une case + marge, en px
     const INDEX_GAGNANT = 34;
     let enCours = false;
@@ -802,39 +789,37 @@ const LootUI = (() => {
         return div;
     }
 
-    const nombre = n => n.toLocaleString(Langue.locale);
     function maj_soldes() {
         maj_cafe();
         if (!enCours) Nouveautes.afficher();   // (pas pendant que la roulette tourne : la pastille vendrait la mèche)
         const s = Loot.solde();
-        $l('solde-menu').textContent = s;
-        $l('solde-loot').textContent = nombre(s);
+        $('solde-menu').textContent = s;
+        $('solde-loot').textContent = nombre(s);
         const st = Loot.stats();
-        // (la garantie d'un légendaire existe, mais on ne montre pas où on en est)
-        $l('loot-stats').textContent = T('Caisses ouvertes : {n}', { n: st.ouvertes });
+        $('loot-stats').textContent = T('Caisses ouvertes : {n}', { n: st.ouvertes });
         // Taux affichés en tout petit, par souci de « transparence » : seulement ce qui peut tomber
-        $l('loot-taux').textContent = T('Taux : ') + Loot.poids_effectifs().map(r => `${r.nom} ${String(r.poids).replace('.', ',')} %`).join(' · ')
+        $('loot-taux').textContent = T('Taux : ') + Loot.poids_effectifs().map(r => `${r.nom} ${String(r.poids).replace('.', ',')} %`).join(' · ')
             + T(' · Les objets Communs ont 50 % de chances d\'être un déchet.');
-        $l('btn-ouvrir').disabled = enCours || s < LOOT.prix;
-        for (const n of LOOT.lots) $l('btn-ouvrir-' + n).disabled = enCours || s < LOOT.prix * n;
+        $('btn-ouvrir').disabled = enCours || s < LOOT.prix;
+        for (const n of LOOT.lots) $('btn-ouvrir-' + n).disabled = enCours || s < LOOT.prix * n;
     }
 
     /* ---------- La réserve du torréfacteur ---------- */
     const grains_achetables = () => Math.floor(Loot.solde() / LOOT.cafe.cranesParGrain);
     function maj_cafe() {
         const ouvert = Loot.cafe_ouvert();
-        for (const id of ['onglet-cafe', 'bloc-grains']) $l(id).classList.toggle('hidden', !ouvert);
+        for (const id of ['onglet-cafe', 'bloc-grains']) $(id).classList.toggle('hidden', !ouvert);
         const g = Loot.grains(), max = grains_achetables();
-        $l('solde-grains').textContent = nombre(g);
-        $l('btn-moudre').disabled = enCours || g < LOOT.cafe.prix;
-        $l('moudre-compte').textContent = `${nombre(g)} / ${LOOT.cafe.prix}`;
-        $l('moudre-jauge').style.width = `${Math.min(100, g / LOOT.cafe.prix * 100)}%`;
-        $l('btn-grain').disabled = enCours || max < 1;
-        $l('btn-grains-max').disabled = enCours || max < 2;
-        $l('btn-grains-max').textContent = max < 2 ? T('Tout échanger') : T('Tout échanger ({n} grains)', { n: nombre(max) });
+        $('solde-grains').textContent = nombre(g);
+        $('btn-moudre').disabled = enCours || g < LOOT.cafe.prix;
+        $('moudre-compte').textContent = `${nombre(g)} / ${LOOT.cafe.prix}`;
+        $('moudre-jauge').style.width = `${Math.min(100, g / LOOT.cafe.prix * 100)}%`;
+        $('btn-grain').disabled = enCours || max < 1;
+        $('btn-grains-max').disabled = enCours || max < 2;
+        $('btn-grains-max').textContent = max < 2 ? T('Tout échanger') : T('Tout échanger ({n} grains)', { n: nombre(max) });
         for (const b of document.querySelectorAll('.loot-onglet')) b.disabled = enCours;
         // Les vraies chances du moment : un rang complet disparaît de la liste
-        $l('cafe-chances').replaceChildren(...Loot.chances_cafe().map(c => {
+        $('cafe-chances').replaceChildren(...Loot.chances_cafe().map(c => {
             const s = document.createElement('span');
             s.style.color = s.style.borderColor = c.rarete.couleur;
             s.textContent = `${c.rarete.nom} ${Math.round(c.chance)} %`;
@@ -874,7 +859,7 @@ const LootUI = (() => {
         bloc.className = 'replique';
         visage.src = Cafe.PORTRAITS.repos;
         visage.alt = '';
-        nom.textContent = 'Monsieur Andrée' + (protip ? ' · 💡 Protip' : '');
+        nom.textContent = T('Monsieur Andrée') + (protip ? ' · 💡 ' + T('Protip') : '');
         texte.append(nom, phrase);
         bloc.append(visage, texte);
         if (clic) bloc.addEventListener('click', clic);
@@ -890,7 +875,7 @@ const LootUI = (() => {
             if (reste % 2) SonLoot.voix();
         }, 75);
     }
-    const parler = liste => dire($l('loot-resultat'), T(piocher(liste)), { protip: liste === 'protips', clic: bavarder });
+    const parler = liste => dire($('loot-resultat'), T(piocher(liste)), { protip: liste === 'protips', clic: bavarder });
     // On clique sur lui : il bavarde, et une fois sur trois il donne un protip
     let bavardages = 0;
     function bavarder() {
@@ -904,12 +889,12 @@ const LootUI = (() => {
         if (nom !== onglet) SonLoot.musique(nom, true);   // chaque onglet a la sienne
         onglet = nom;
         const cafe = nom === 'cafe';
-        $l('loot-overlay').classList.toggle('au-cafe', cafe);
-        $l('onglet-caisse').classList.toggle('actif', !cafe);
-        $l('onglet-cafe').classList.toggle('actif', cafe);
-        $l('loot-titre').textContent = T(cafe ? 'RÉSERVE DU TORRÉFACTEUR' : 'CAISSE DE RAVITAILLEMENT DOUTEUSE');
+        $('loot-overlay').classList.toggle('au-cafe', cafe);
+        $('onglet-caisse').classList.toggle('actif', !cafe);
+        $('onglet-cafe').classList.toggle('actif', cafe);
+        $('loot-titre').textContent = T(cafe ? 'RÉSERVE DU TORRÉFACTEUR' : 'CAISSE DE RAVITAILLEMENT DOUTEUSE');
         Cafe.ranger();
-        if (cafe) Cafe.montrer($l('cafe-scene'), Loot.grains);
+        if (cafe) Cafe.montrer($('cafe-scene'), Loot.grains);
         parler(nom);
     }
 
@@ -961,7 +946,7 @@ const LootUI = (() => {
 
     // Le titre à la couleur de la rareté, puis une phrase
     function ecrire_resultat(o, texte, nouveau) {
-        const zone = $l('loot-resultat'), titre = document.createElement('strong');
+        const zone = $('loot-resultat'), titre = document.createElement('strong');
         zone.style.color = o.rarete.couleur;
         titre.textContent = `${o.rarete.nom.toUpperCase()} : ${o.nom}`;
         if (nouveau) titre.append(bouton_equiper(o));
@@ -986,12 +971,10 @@ const LootUI = (() => {
 
     // Le cadre prend la couleur de la rareté, la case gagnante s'illumine, le son et les effets suivent
     function reveler(o) {
-        const fenetre = $l('loot-fenetre');
+        const fenetre = $('loot-fenetre');
         fenetre.style.setProperty('--couleur-loot', o.rarete.couleur);
-        fenetre.classList.remove('loot-revele');
-        void fenetre.offsetWidth;
-        fenetre.classList.add('loot-revele');
-        const gagnante = $l('loot-bande').children[INDEX_GAGNANT];
+        relancer(fenetre, 'loot-revele');
+        const gagnante = $('loot-bande').children[INDEX_GAGNANT];
         if (gagnante) gagnante.classList.add('loot-gagnante');
         SonLoot.revelation(o.rarete.id);
         EffetsLoot.revelation(o.rarete);
@@ -1000,7 +983,7 @@ const LootUI = (() => {
     // Plusieurs caisses d'un coup : un résumé par rareté, puis tout le butin en petites cases
     const ORDRE_RARETES = ['unique', 'mythique', 'legendaire', 'epique', 'rare', 'commun'];
     function afficher_lot(lot, meilleur) {
-        const zone = $l('loot-resultat');
+        const zone = $('loot-resultat');
         zone.replaceChildren();
         zone.style.color = meilleur.objet.rarete.couleur;
         const titre = document.createElement('strong');
@@ -1060,13 +1043,13 @@ const LootUI = (() => {
         enCours = true;
         maj_soldes();
         parler('attenteCaisse');
-        $l('loot-fenetre').classList.remove('loot-revele');
+        $('loot-fenetre').classList.remove('loot-revele');
         SonLoot.ouverture();
         SonLoot.suspense(4.2);
         EffetsLoot.trembler(1);
 
         // Bande de faux objets, avec le vrai à l'index gagnant
-        const bande = $l('loot-bande');
+        const bande = $('loot-bande');
         bande.style.transition = 'none';
         bande.style.transform = 'translateX(0)';
         const cases = [];
@@ -1082,7 +1065,7 @@ const LootUI = (() => {
 
         requestAnimationFrame(() => requestAnimationFrame(() => {
             // Mesuré ici, une fois l'écran affiché et mis en page
-            const largeurFenetre = $l('loot-fenetre').clientWidth || 600;
+            const largeurFenetre = $('loot-fenetre').clientWidth || 600;
             const cible = INDEX_GAGNANT * LARGEUR_CASE - largeurFenetre / 2 + LARGEUR_CASE / 2 + 4 + decalage;
             bande.style.transition = 'transform 4.2s cubic-bezier(0.08, 0.6, 0.12, 1)';
             bande.style.transform = `translateX(${-cible}px)`;
@@ -1100,7 +1083,7 @@ const LootUI = (() => {
                 // La musique de l'onglet revient une fois la fanfare passée (sauf si l'écran a été rouvert : elle joue déjà)
                 const ouverture = ouvertures;
                 setTimeout(() => {
-                    if (!enCours && ouverture === ouvertures && !$l('loot-overlay').classList.contains('hidden')) SonLoot.musique(onglet, true);
+                    if (!enCours && ouverture === ouvertures && !$('loot-overlay').classList.contains('hidden')) SonLoot.musique(onglet, true);
                 }, 2600);
                 if (typeof rafraichir_cartes_persos === 'function') rafraichir_cartes_persos();
             } finally {
@@ -1111,30 +1094,30 @@ const LootUI = (() => {
     }
 
     /* ---------- Branchements ---------- */
-    $l('btn-caisses').addEventListener('click', () => {
+    $('btn-caisses').addEventListener('click', () => {
         ouvertures++;
         maj_soldes();
         Son.suspendreMusique();   // la musique du jeu laisse la place à celle de la boutique
         SonLoot.musique(onglet);
-        $l('loot-overlay').classList.remove('hidden');
+        $('loot-overlay').classList.remove('hidden');
         choisir_onglet(onglet);   // (une fois l'écran visible : la scène du café ne s'anime que si on la voit)
     });
-    $l('onglet-caisse').addEventListener('click', () => choisir_onglet('caisse'));
-    $l('onglet-cafe').addEventListener('click', () => choisir_onglet('cafe'));
-    $l('btn-grain').addEventListener('click', () => echanger(1));
-    $l('btn-grains-max').addEventListener('click', () => echanger(grains_achetables()));
-    $l('btn-moudre').addEventListener('click', moudre);
-    $l('cafe-scene').addEventListener('click', bavarder);
+    $('onglet-caisse').addEventListener('click', () => choisir_onglet('caisse'));
+    $('onglet-cafe').addEventListener('click', () => choisir_onglet('cafe'));
+    $('btn-grain').addEventListener('click', () => echanger(1));
+    $('btn-grains-max').addEventListener('click', () => echanger(grains_achetables()));
+    $('btn-moudre').addEventListener('click', moudre);
+    $('cafe-scene').addEventListener('click', bavarder);
     for (const i of document.querySelectorAll('[data-dessin]')) i.src = Cafe.IMAGES[i.dataset.dessin];
-    $l('btn-close-loot').addEventListener('click', () => {
+    $('btn-close-loot').addEventListener('click', () => {
         if (enCours) return;
-        $l('loot-overlay').classList.add('hidden');
+        $('loot-overlay').classList.add('hidden');
         SonLoot.couper();
         Son.reprendreMusique();
         Sauvegarde.point_de_restauration('Après la boutique');
     });
-    $l('btn-ouvrir').addEventListener('click', () => ouvrir_caisse(1));
-    for (const n of LOOT.lots) $l('btn-ouvrir-' + n).addEventListener('click', () => ouvrir_caisse(n));
+    $('btn-ouvrir').addEventListener('click', () => ouvrir_caisse(1));
+    for (const n of LOOT.lots) $('btn-ouvrir-' + n).addEventListener('click', () => ouvrir_caisse(n));
 
     maj_soldes();
     return { maj_soldes, dire, occupe: () => enCours };   // (dire et occupe : la boutique premium, premium.js)

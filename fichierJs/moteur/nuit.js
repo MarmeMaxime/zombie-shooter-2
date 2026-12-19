@@ -101,13 +101,7 @@ const Nuit = (() => {
     const entre = ([a, b]) => a + Math.random() * (b - a);
     const actif = () => etat.enCours && !etat.tuto && (etat.variante === 'classique' || etat.variante === 'vagues');
 
-    function bandeau(texte) {
-        const b = document.getElementById('bandeau-vague');
-        b.textContent = texte;
-        b.classList.remove('hidden', 'anime', 'bandeau-mission');
-        void b.offsetWidth;   // relance l'animation
-        b.classList.add('anime');
-    }
+    function bandeau(texte) { afficher_bandeau(texte); }   // (main.js)
 
     // Un brouillon invisible : le voile de la nuit est préparé dès le début de la partie
     // (son canvas, ses dégradés), pas au moment où la nuit tombe (sinon, un à-coup possible)
@@ -162,7 +156,6 @@ const Nuit = (() => {
         demarrer, maj, regler,
         dessiner: ctx => { if (actif()) dessiner_lampe(ctx, neons, niveau); },
         // Bonus de points des victimes faites de nuit (une fois la nuit vraiment tombée)
-        bonus: () => (actif() && niveau >= 0.5 ? CONFIG.nuit.bonusPoints : 1),
-        active: () => actif() && cible === 1
+        bonus: () => (actif() && niveau >= 0.5 ? CONFIG.nuit.bonusPoints : 1)
     };
 })();

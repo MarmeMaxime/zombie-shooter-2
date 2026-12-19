@@ -5,19 +5,11 @@
    (stats, remplies par succes.js et missions.js).
    ========================================================================= */
 (() => {
-    const $t = id => document.getElementById(id);
     const PERSOS = Object.keys(CONFIG.personnages);
     let onglet = null;   // null : tous les persos
 
-    const nombre = n => (Number(n) || 0).toLocaleString(Langue.locale);
     const duree = s => T('{m} min {s}', { m: Math.floor(s / 60), s: String(s % 60).padStart(2, '0') });
     const sur = (a, b) => `${a} / ${b}`;
-    function el(balise, classe, ...contenu) {
-        const e = document.createElement(balise);
-        if (classe) e.className = classe;
-        e.append(...contenu);
-        return e;
-    }
 
     /* L'explication de chaque chiffre, en bas de la page : au survol, au clic, ou quand
        la manette ou le clavier arrive dessus. */
@@ -37,7 +29,7 @@
         classique: 'Ta plus longue survie, et ton meilleur score. Ils peuvent venir de deux parties différentes.',
         vagues: 'La plus haute vague terminée, et ton meilleur score. Mourir pendant la vague 12 donne donc « Vague 11 ».'
     };
-    const aide = texte => { $t('stats-aide').textContent = T(texte || 'Choisis un chiffre pour savoir ce qu\'il compte.'); };
+    const aide = texte => { $('stats-aide').textContent = T(texte || 'Choisis un chiffre pour savoir ce qu\'il compte.'); };
     function avec_aide(e, cle) {
         for (const quand of ['pointerenter', 'focus', 'click']) e.addEventListener(quand, () => aide(AIDE[cle]));
         return e;
@@ -83,19 +75,19 @@
     }
 
     function remplir() {
-        $t('stats-persos').replaceChildren(...[null, ...PERSOS].map(p => {
+        $('stats-persos').replaceChildren(...[null, ...PERSOS].map(p => {
             const b = el('button', 'missions-onglet' + (p === onglet ? ' active' : ''), p ? CONFIG.personnages[p].nom : T('Tous'));
-            b.addEventListener('click', () => { Son.bouton(); onglet = p; remplir(); $t('stats-persos').querySelector('.active').focus(); });
+            b.addEventListener('click', () => { Son.bouton(); onglet = p; remplir(); $('stats-persos').querySelector('.active').focus(); });
             return b;
         }));
-        $t('stats-chiffres').replaceChildren(...chiffres().map(([icone, cle, nom, valeur]) => avec_aide(el('button', 'stats-chiffre', el('strong', '', `${icone} ${valeur}`), el('small', '', nom)), cle)));
+        $('stats-chiffres').replaceChildren(...chiffres().map(([icone, cle, nom, valeur]) => avec_aide(el('button', 'stats-chiffre', el('strong', '', `${icone} ${valeur}`), el('small', '', nom)), cle)));
         aide();
-        $t('stats-records').replaceChildren(
+        $('stats-records').replaceChildren(
             el('tr', '', el('th'), avec_aide(el('th', '', T('♾ CLASSIQUE')), 'classique'), avec_aide(el('th', '', T('🌊 VAGUES')), 'vagues')),
             ...[['normal', 'Normal'], ['hardcore', 'Hardcore']].map(([mode, nom]) => el('tr', '', el('th', '', T(nom)), avec_aide(record(mode, 'classique'), 'classique'), avec_aide(record(mode, 'vagues'), 'vagues'))));
-        $t('stats-chasse').replaceChildren(...chasse());
+        $('stats-chasse').replaceChildren(...chasse());
     }
 
-    $t('btn-stats').addEventListener('click', () => { onglet = null; remplir(); $t('stats-overlay').classList.remove('hidden'); });
-    $t('btn-close-stats').addEventListener('click', () => $t('stats-overlay').classList.add('hidden'));
+    $('btn-stats').addEventListener('click', () => { onglet = null; remplir(); $('stats-overlay').classList.remove('hidden'); });
+    $('btn-close-stats').addEventListener('click', () => $('stats-overlay').classList.add('hidden'));
 })();

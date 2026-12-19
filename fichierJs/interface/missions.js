@@ -255,11 +255,10 @@ const Missions = (() => {
         .filter(id => Object.values(MISSIONS).flat().some(m => m.id === id)).length;
 
     /* ---------- Écran des missions ---------- */
-    const $m = id => document.getElementById(id);
     let onglet = 'soldat';
 
     function remplir() {
-        $m('missions-onglets').replaceChildren(...Object.keys(MISSIONS).map(perso => {
+        $('missions-onglets').replaceChildren(...Object.keys(MISSIONS).map(perso => {
             const b = document.createElement('button');
             b.className = 'missions-onglet' + (perso === onglet ? ' active' : '');
             b.textContent = `${CONFIG.personnages[perso].nom} · ${terminees(perso)}/${MISSIONS[perso].length}`;
@@ -267,7 +266,7 @@ const Missions = (() => {
             return b;
         }));
         const p = statsPerso(onglet);
-        $m('missions-liste').replaceChildren(...MISSIONS[onglet].map(m => {
+        $('missions-liste').replaceChildren(...MISSIONS[onglet].map(m => {
             const ok = faites().includes(m.id);
             const v = Math.min(m.valeur(p), m.objectif);
             const ligne = document.createElement('div');
@@ -295,12 +294,12 @@ const Missions = (() => {
         }));
     }
 
-    $m('btn-missions').addEventListener('click', () => {
+    $('btn-missions').addEventListener('click', () => {
         onglet = typeof perso_choisi !== 'undefined' ? perso_choisi : 'soldat';
         remplir();
-        $m('missions-overlay').classList.remove('hidden');
+        $('missions-overlay').classList.remove('hidden');
     });
-    $m('btn-close-missions').addEventListener('click', () => $m('missions-overlay').classList.add('hidden'));
+    $('btn-close-missions').addEventListener('click', () => $('missions-overlay').classList.add('hidden'));
 
     return { zombie_tue, fin_image, groupe, degat, debut_partie, seconde, fin_partie, terminees };
 })();

@@ -50,8 +50,7 @@ const PREMIUM = {
 };
 
 (() => {
-    const $p = id => document.getElementById(id);
-    const ecran = $p('premium-overlay');
+    const ecran = $('premium-overlay');
     const euros = n => n.toLocaleString(Langue.locale, { style: 'currency', currency: 'EUR' });
     const tickets = () => Loot.dechets().ticket || 0;
     const manque = o => tickets() < (o.tickets || 0);
@@ -65,7 +64,7 @@ const PREMIUM = {
         const autres = l.filter(x => x !== l.derniere);
         return l.derniere = autres[Math.floor(Math.random() * autres.length)] || l[0];
     }
-    const dire = liste => LootUI.dire($p('premium-message'), T(phrase(liste)));
+    const dire = liste => LootUI.dire($('premium-message'), T(phrase(liste)));
 
     /* ---------- Les offres ---------- */
     let refuses = 0, paiement = null, horloge = null;
@@ -87,11 +86,11 @@ const PREMIUM = {
         b.addEventListener('click', () => payer(o, b));
         return b;
     });
-    $p('premium-offres').replaceChildren(...boutons);
+    $('premium-offres').replaceChildren(...boutons);
 
     function rafraichir() {
-        $p('premium-tickets').textContent = tickets();
-        $p('premium-refus').textContent = T('Paiements refusés : {n}', { n: refuses });
+        $('premium-tickets').textContent = tickets();
+        $('premium-refus').textContent = T('Paiements refusés : {n}', { n: refuses });
         PREMIUM.offres.forEach((o, i) => {
             if (!o.tickets) return;
             const t = boutons[i].querySelector('.premium-ticket');
@@ -109,7 +108,7 @@ const PREMIUM = {
         if (o.tickets) etapes[0] = 'Le ticket est accepté ! Il ne reste plus qu\'à payer…';
         const texte = element('span', '', ''), barre = element('div', 'premium-barre', ''), plein = document.createElement('div');
         barre.append(plein);
-        $p('premium-message').replaceChildren(texte, barre);
+        $('premium-message').replaceChildren(texte, barre);
         ecran.classList.add('en-paiement');
         bouton.classList.add('choisie');
         let k = 0;
@@ -133,8 +132,7 @@ const PREMIUM = {
     function refuser(o, bouton) {
         liberer();
         refuses++;
-        void bouton.offsetWidth;   // force le navigateur à rejouer l'animation du tampon
-        bouton.classList.add('refusee');
+        relancer(bouton, 'refusee');   // le tampon
         SonLoot.revelation('commun');
         EffetsLoot.trembler(1);
         // Une fois sur deux, une phrase sur ce qu'il a voulu acheter
@@ -147,7 +145,7 @@ const PREMIUM = {
     function lancer_horloge() {
         let reste = COMPTE_A_REBOURS;
         const afficher = () => {
-            $p('premium-horloge').textContent = reste > 0
+            $('premium-horloge').textContent = reste > 0
                 ? T('⏳ L\'offre expire dans {s} s !', { s: reste }) : T('⏳ Offre prolongée. Comme d\'habitude.');
             reste = reste > -2 ? reste - 1 : COMPTE_A_REBOURS;
         };
@@ -156,7 +154,7 @@ const PREMIUM = {
         horloge = setInterval(afficher, 1000);
     }
 
-    $p('btn-payer').addEventListener('click', () => {
+    $('btn-payer').addEventListener('click', () => {
         if (LootUI.occupe()) return;   // (une caisse est en train de s'ouvrir)
         ecran.classList.remove('hidden');
         liberer();
@@ -164,7 +162,7 @@ const PREMIUM = {
         lancer_horloge();
         dire('accueil');
     });
-    $p('btn-close-premium').addEventListener('click', () => {
+    $('btn-close-premium').addEventListener('click', () => {
         liberer();
         clearInterval(horloge);
         ecran.classList.add('hidden');

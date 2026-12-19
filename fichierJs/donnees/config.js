@@ -46,7 +46,7 @@ const CONFIG = {
 
     /* La nuit à la lampe hors campagne (nuit.js), en secondes.
        Classique : premier soir entre 2 et 3 min, puis une nuit toutes les 2 min 30 à 4 min.
-       Vagues : à partir de la vague « premiere », une vague sur « chance » se joue de nuit. */
+       Vagues : à partir de la vague « premiere », une vague sans thème sur « chance » se joue de nuit. */
     nuit: {
         duree: 40,                 // Classique : durée d'une nuit
         transition: 3,             // la nuit tombe (et le jour se lève) en douceur
@@ -56,24 +56,62 @@ const CONFIG = {
         bonusPoints: 1.5           // une victime de nuit rapporte 50 % de points en plus
     },
 
-    /* Mode Vagues (vagues.js) : composition des vagues et boutique.
+    /* Mode Vagues (vagues.js) : composition et rythme des vagues, thèmes, améliorations.
        speciaux : espèce -> [première vague, nombre en plus par vague, maximum]. */
     vagues: {
-        pause: 2.5,                // secondes avant le premier monstre (bandeau « VAGUE n »)
-        viesDepart: 5,             // les points servent aussi à la boutique : plus de vies au départ
+        pause: 1.5,                // secondes avant le premier monstre (bandeau « VAGUE n »)
+        viesDepart: 5,             // pas d'achat de vie en pleine vague : plus de vies au départ
         bossToutesLes: 5,
         decors: ['desert', 'ville', 'metro'],   // le décor change après chaque boss (toutes les 5 vagues)
-        normaux: { base: 8, parVague: 3 },
+        normaux: { base: 8, parVague: 3, max: 40 },   // au-delà, ce sont les monstres qui changent, pas la longueur
         speciaux: {
             tank: [2, 0.5, 6], joggeur: [3, 0.4, 5], emeute: [4, 0.35, 4], pondeuse: [5, 0.35, 4],
             infirmier: [6, 0.25, 3], magicalgirl: [3, 0.4, 5], boxeur: [7, 0.3, 4],
             pourri: [2, 0.4, 5], promeneur: [4, 0.3, 3], chanteuse: [6, 0.25, 2], mineur: [5, 0.3, 3], emeutier: [4, 0.35, 4]
         },
-        intervalle: { depart: 1.6, min: 0.55, parVague: 0.07 },   // secondes entre deux monstres
-        boutique: {
-            cadence: { prix: 80, hausse: 1.7, max: 5, effet: 0.9 },
-            vitesse: { prix: 60, hausse: 1.6, max: 4, effet: 1.08 },
-            pouvoir: { prix: 70, hausse: 1.7, max: 4, effet: 0.85 }
+        // Le rythme : les monstres arrivent par groupes serrés, avec un répit entre deux (écourté dès
+        // que l'écran est vide), et la vague finit par un assaut
+        groupe: { base: 4, parVague: 0.34, max: 10 },              // monstres par groupe
+        intervalle: { depart: 1.2, min: 0.5, parVague: 0.04 },     // secondes entre deux monstres d'un groupe
+        lenteur: { normal: 1, hardcore: 1.1 },                     // en hardcore, ils courent : l'intervalle est plus long
+        repit: { depart: 1.8, min: 1, parVague: 0.05, vide: 0.3 },   // vide : répit restant quand il n'y a plus personne
+        assaut: { part: 0.3, rythme: 0.8 },                        // part de la vague, et intervalle multiplié
+        // Après cette vague, ça continue de monter : monstres un peu plus rapides, plus de spéciaux, deux thèmes à la fois
+        sansFin: { vague: 15, vitesse: 0.025, vitesseMax: 2, speciaux: 0.06 },
+        /* Les vagues à thème (la 2e et la 4e de chaque série de 5). parts : la part de chaque espèce, le
+           reste en zombies normaux ; nombre et rythme : multiplient le nombre de monstres et l'intervalle. */
+        rangsThemes: [2, 4],
+        themes: {
+            horde:     { nom: 'LA HORDE', premiere: 2, nombre: 1.5, rythme: 0.7, parts: {} },
+            footing:   { nom: 'LE FOOTING', premiere: 4, nombre: 0.9, parts: { joggeur: 0.4 } },
+            emeute:    { nom: 'L\'ÉMEUTE', premiere: 4, nombre: 0.8, parts: { emeute: 0.15, emeutier: 0.3 } },
+            revenants: { nom: 'LES REVENANTS', premiere: 4, nombre: 0.85, nuit: true, parts: { pourri: 0.5 } },
+            chantier:  { nom: 'LE CHANTIER', premiere: 7, nombre: 0.8, parts: { mineur: 0.25, tank: 0.15 } },
+            couvee:    { nom: 'LA COUVÉE', premiere: 7, nombre: 0.75, parts: { pondeuse: 0.25, infirmier: 0.1 } },
+            chenil:    { nom: 'LE CHENIL', premiere: 7, nombre: 0.75, parts: { promeneur: 0.3 } },
+            gala:      { nom: 'LE GALA', modes: ['hardcore'], premiere: 9, nombre: 0.8, parts: { magicalgirl: 0.25, boxeur: 0.15, chanteuse: 0.06 } }
+        },
+        /* Les améliorations : deux proposées après chaque vague, on en achète une avec ses points (ou aucune).
+           prix : premier niveau, multiplié par hausse à chaque niveau ; max : niveau maximum.
+           Le Butin est gratuit : c'est le lot de consolation quand on n'a pas de quoi payer. */
+        ameliorations: {
+            cadence:   { prix: 80, hausse: 1.7, max: 5, effet: 0.9 },
+            vitesse:   { prix: 60, hausse: 1.6, max: 4, effet: 1.08 },
+            pouvoir:   { prix: 70, hausse: 1.7, max: 4, effet: 0.85 },
+            critique:  { prix: 75, hausse: 1.7, max: 4, effet: 0.1 },    // chance en plus qu'un projectile fasse un dégât de plus
+            elan:      { prix: 60, hausse: 1.6, max: 3, effet: 0.2 },    // part de la jauge ★ offerte au début de chaque vague
+            barbeles:  { prix: 70, hausse: 1.7, max: 3, effet: 0.94 },   // vitesse des monstres qui arrivent
+            butin:     { prix: 0, hausse: 1, effet: 150 }
+        },
+        /* Les objets : à acheter entre deux vagues, un seul de chaque à la fois, ils servent une fois.
+           prix : le premier achat, multiplié par hausse à chaque achat (le prix repart de zéro à chaque partie).
+           barricade : pv (en secondes de coups : chaque monstre collé contre elle lui en retire 1 par seconde),
+           hauteur (de la bande qu'elle couvre, centrée sur la ligne du joueur au début de la vague), x (fraction de la largeur) */
+        objets: {
+            gilet:       { prix: 100, hausse: 1.5 },
+            trousse:     { prix: 200, hausse: 1.5 },
+            incendiaire: { prix: 120, hausse: 1.5 },
+            barricade:   { prix: 130, hausse: 1.5, pv: 25, hauteur: 120, x: 0.3 }
         }
     },
 
@@ -120,7 +158,7 @@ const CONFIG = {
     armes: {
         fusil: { nom: 'Fusil', delai: 0.47, vitesse: 1200, degats: 1 },
         // (éventail de Brutus et souffle de Mira resserrés : ils étaient trop forts)
-        pompe: { nom: 'Fusil à pompe', delai: 0.7, vitesse: 900, degats: 1, plombs: 5, ecartDegres: 5, portee: 460 },
+        pompe: { nom: 'Fusil à pompe', delai: 1, vitesse: 900, degats: 1, plombs: 5, ecartDegres: 5, portee: 460 },
         grenade: { nom: 'Lance-grenades', delai: 0.7, vitesse: 750, degats: 2, rayon: 75, portee: 650 },
         // L'éclair touche un zombie, puis saute vers le plus proche dans le rayon (2 sauts = 3 zombies)
         foudre: { nom: 'Fusil électrique', delai: 0.6, vitesse: 1600, degats: 1, sauts: 2, rayonSaut: 110 }

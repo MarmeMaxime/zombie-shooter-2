@@ -29,13 +29,13 @@
           <p class="titre-sur">ILS ARRIVENT…</p>
           <h1 class="titre-geant" data-langue-fixe>ZOMBIE<br>SHOOTER <span>2</span></h1>
           <p class="titre-slogan">Survivez. Ouvrez des caisses. Regrettez.</p>
-          <p class="titre-version">version 1.5.1</p>
+          <p class="titre-version">version 1.5.2</p>
           <p class="titre-invite">▶ Appuie sur une touche ou clique ◀</p>
         </div>
       </div>
 
-      <div id="main-menu">
-        <h1 data-langue-fixe>Zombie Shooter 2 <small class="version">1.5.1</small></h1>
+      <div id="main-menu" class="ecran">
+        <h1 data-langue-fixe>Zombie Shooter 2 <small class="version">1.5.2</small></h1>
         <p id="titre-joueur"></p>
         
         <div class="difficulty-selector">
@@ -58,7 +58,7 @@
         <button id="btn-continuer" class="hidden">📖 CONTINUER · <span id="continuer-mission" data-langue-fixe></span></button>
       </div>
 
-      <div id="perso-overlay" class="hidden">
+      <div id="perso-overlay" class="ecran modale hidden">
         <div class="mission-card perso-card">
           <h2>CHOIX DU PERSONNAGE</h2>
           <div id="liste-persos"></div>
@@ -66,7 +66,7 @@
         </div>
       </div>
 
-      <div id="loot-overlay" class="hidden">
+      <div id="loot-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card">
           <h2 id="loot-titre">CAISSE DE RAVITAILLEMENT DOUTEUSE</h2>
           <div class="loot-onglets">
@@ -106,7 +106,7 @@
       </div>
 
       <!-- La boutique premium : une fausse boutique, où l'on ne paie jamais rien (premium.js) -->
-      <div id="premium-overlay" class="hidden">
+      <div id="premium-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card">
           <h2>BOUTIQUE PREMIUM</h2>
           <p class="premium-entete"><span id="premium-horloge"></span> <span>🎟️ <span id="premium-tickets">0</span></span></p>
@@ -118,7 +118,7 @@
         </div>
       </div>
 
-      <div id="vestiaire-overlay" class="hidden">
+      <div id="vestiaire-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card">
           <h2>VESTIAIRE</h2>
           <div id="vestiaire-persos"></div>
@@ -134,7 +134,7 @@
         </div>
       </div>
 
-      <div id="missions-overlay" class="hidden">
+      <div id="missions-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card">
           <h2>DÉFIS</h2>
           <div id="missions-onglets"></div>
@@ -143,19 +143,19 @@
         </div>
       </div>
 
-      <div id="choix-variante" class="hidden">
+      <div id="choix-variante" class="ecran hidden">
         <div class="mission-card">
           <h2>MODE DE JEU</h2>
           <div class="choix-variantes">
             <button id="btn-classique"><strong>♾ CLASSIQUE</strong><small>Les zombies arrivent sans fin, de plus en plus nombreux.</small><em class="record-variante" id="record-classique"></em></button>
-            <button id="btn-vagues"><strong>🌊 VAGUES</strong><small>Une vague à la fois, une boutique entre chaque vague, un boss toutes les 5 vagues.</small><em class="record-variante" id="record-vagues"></em></button>
+            <button id="btn-vagues"><strong>🌊 VAGUES</strong><small>Une vague à la fois, une amélioration à acheter entre chaque vague, un boss toutes les 5 vagues.</small><em class="record-variante" id="record-vagues"></em></button>
             <button id="btn-campagne"><strong>📖 CAMPAGNE</strong><small>L'histoire du camp. Chapitre 1 : La Recrue.</small></button>
           </div>
           <button id="btn-close-variante">RETOUR</button>
         </div>
       </div>
 
-      <div id="campagne-overlay" class="hidden">
+      <div id="campagne-overlay" class="ecran hidden">
         <div class="mission-card campagne-card">
           <h2>CAMPAGNE</h2>
           <div id="campagne-liste"></div>
@@ -163,7 +163,7 @@
         </div>
       </div>
 
-      <div id="choix-perso-mission" class="hidden">
+      <div id="choix-perso-mission" class="ecran hidden">
         <div class="mission-card perso-card">
           <h2>QUI Y VA ?</h2>
           <p id="choix-perso-titre"></p>
@@ -172,16 +172,20 @@
         </div>
       </div>
 
-      <div id="boutique-overlay" class="hidden">
+      <div id="boutique-overlay" class="ecran hidden">
         <div class="mission-card loot-card boutique-card">
           <h2 id="boutique-titre">VAGUE TERMINÉE</h2>
-          <p class="boutique-solde">Points : <span id="boutique-points">0</span></p>
+          <p class="boutique-consigne">Achète une amélioration, si tu en as les moyens</p>
           <div id="boutique-liste"></div>
+          <p class="boutique-consigne">Objets : ils servent une fois</p>
+          <div id="boutique-objets"></div>
+          <button id="btn-acheter-vie"><span>❤️ <span>Acheter une vie</span> (<span id="boutique-vies">0</span>)</span><span class="boutique-solde"><span>Points :</span> <span id="boutique-points">0</span></span><strong id="boutique-prix-vie"></strong></button>
+          <p id="boutique-suite"></p>
           <button id="btn-vague-suivante">VAGUE SUIVANTE ▶</button>
         </div>
       </div>
 
-      <div id="tuto-proposition" class="hidden">
+      <div id="tuto-proposition" class="ecran modale hidden">
         <div class="mission-card">
           <canvas id="proposition-visage" width="120" height="120"></canvas>
           <h2>Sergent</h2>
@@ -193,7 +197,7 @@
         </div>
       </div>
 
-      <div id="bestiaire-overlay" class="hidden">
+      <div id="bestiaire-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card">
           <h2>BESTIAIRE</h2>
           <p id="bestiaire-compte"></p>
@@ -202,7 +206,7 @@
         </div>
       </div>
 
-      <div id="succes-overlay" class="hidden">
+      <div id="succes-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card">
           <h2>SUCCÈS</h2>
           <p id="succes-compte"></p>
@@ -211,7 +215,7 @@
         </div>
       </div>
 
-      <div id="stats-overlay" class="hidden">
+      <div id="stats-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card">
           <h2>STATISTIQUES</h2>
           <div id="stats-persos"></div>
@@ -227,7 +231,7 @@
         </div>
       </div>
 
-      <div id="save-overlay" class="hidden">
+      <div id="save-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card">
           <h2>SAUVEGARDE</h2>
           <p id="save-resume"></p>
@@ -253,7 +257,7 @@
           <span>Temps : <span id="temps">0</span></span>
           <span id="hud-prix-vie"><span>Vie</span> (<span data-touche="vie">V</span>) : <span id="prix-vie">100</span></span>
           <span id="hud-mission" class="hidden"></span>
-          <span id="hud-vague" class="hidden"><span>Vague</span> <span id="vague-num">1</span> · 🧟 <span id="vague-reste">0</span></span>
+          <span id="hud-vague" class="hidden"><span>Vague</span> <span id="vague-num">1</span> · 🧟 <span id="vague-reste">0</span><span id="vague-objets"></span></span>
           <span><span id="pouvoir-hud">★ 0%</span> (<span data-touche="pouvoir">E</span>)</span>
         </div>
         
@@ -284,7 +288,7 @@
         <canvas id="jeu" width="800" height="400"></canvas>
       </div>
 
-      <div id="pause-overlay" class="hidden">
+      <div id="pause-overlay" class="ecran modale hidden">
         <div class="mission-card">
           <h2>PAUSE</h2>
           <p class="game-over-text">Les zombies attendent. Poliment.</p>
@@ -296,7 +300,7 @@
         </div>
       </div>
 
-      <div id="game-over-overlay" class="hidden">
+      <div id="game-over-overlay" class="ecran modale hidden">
         <div class="mission-card game-over"> 
           <h2>VOUS ÊTES MORT</h2>
           <p class="game-over-text">
@@ -334,7 +338,7 @@
         </div>
       </div>
 
-      <div id="tutorial-overlay" class="hidden">
+      <div id="tutorial-overlay" class="ecran modale hidden">
         <div class="mission-card">
           <h2>MISSION BRIEFING</h2>
           
@@ -387,7 +391,7 @@
       <div id="loot-flash"></div>
 
       <button id="btn-options" title="Options">⚙️</button>
-      <div id="options-overlay" class="hidden">
+      <div id="options-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card options-card">
           <h2>OPTIONS</h2>
           <h3>Son</h3>
@@ -411,6 +415,7 @@
 
     </div> 
     
+    <script src="./fichierJs/moteur/commun.js"></script>
     <script src="./fichierJs/donnees/config.js"></script>
     <script src="./fichierJs/donnees/sauvegarde.js"></script>
     <script src="./fichierJs/donnees/traductions.js"></script>

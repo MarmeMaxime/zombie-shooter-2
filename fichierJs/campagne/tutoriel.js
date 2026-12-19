@@ -21,8 +21,7 @@ function raccourci_passer() {
 }
 
 const Instructeur = (() => {
-    const $i = id => document.getElementById(id);
-    const boite = $i('instructeur'), texte = $i('instructeur-texte'), boutons = $i('instructeur-boutons');
+    const boite = $('instructeur'), texte = $('instructeur-texte'), boutons = $('instructeur-boutons');
     let parleJusque = 0, animation = null, suite = null, aFige = false;
 
     /* Qui parle : le Sergent (par défaut), Albert, du labo (tant qu'il est sous
@@ -74,7 +73,7 @@ const Instructeur = (() => {
     function parler(message, bouton, ensuite, qui = 'sergent', bloque = 0, passer = false, avant = null) {
         orateur = qui;
         bloqueJusque = performance.now() + bloque;
-        $i('instructeur-nom').textContent = T(ORATEURS[qui].nom);
+        $('instructeur-nom').textContent = T(ORATEURS[qui].nom);
         // Une réplique qui en remplace une autre encore ouverte garde la pause posée par la première
         if (!(aFige && !boite.classList.contains('hidden'))) {
             aFige = etat.enCours && !etat.pause;
@@ -108,13 +107,14 @@ const Instructeur = (() => {
         parleJusque = performance.now() + Math.min(2600, 400 + message.length * 30);
         clearInterval(animation);
         let ouvert = false;
+        visage($('instructeur-visage'), false, qui);   // tout de suite : sinon le visage d'avant reste un instant
         const VOIX = { sergent: 'voixSergent', sergentPyjama: 'voixSergent', labo: 'voixLabo', radio: 'voixRadio', brutus: 'voixBrutus', albert: 'voixLabo', gorilleInconnu: 'voixBrutus', gorille: 'voixBrutus', mira: 'voixMira', commandant: 'voixCommandant', sergentRadio: 'voixRadio', odette: 'voixOdette', lassie: 'voixLassie', miraRadio: 'voixMira', brutusRadio: 'voixBrutus', odetteRadio: 'voixOdette', megaphone: 'voixRadio', sono: 'voixCommandant' };   // le Soldat ne dit rien
         if (qui === 'radio' || qui === 'sergentRadio' || qui === 'miraRadio' || qui === 'brutusRadio' || qui === 'odetteRadio') Son.effet('radio');
         animation = setInterval(() => {
             if (figeDepuis !== null) return;   // l'écran PAUSE est par-dessus
             ouvert = performance.now() < parleJusque && !ouvert;
             if (ouvert && VOIX[orateur]) Son.effet(VOIX[orateur]);
-            visage($i('instructeur-visage'), ouvert, orateur);
+            visage($('instructeur-visage'), ouvert, orateur);
             if (performance.now() >= parleJusque) clearInterval(animation);
         }, 130);
     }
@@ -124,7 +124,7 @@ const Instructeur = (() => {
         const ensuite = suite;
         cacher();
         // (la boutique des Vagues a pu s'ouvrir pendant qu'il parlait : la partie reste alors en pause)
-        if (aFige && !(typeof Vagues !== 'undefined' && Vagues.enBoutique())) mettre_en_pause(false);
+        if (aFige && !Vagues.enBoutique()) mettre_en_pause(false);
         aFige = false;
         if (ensuite) ensuite();
     }
@@ -172,7 +172,7 @@ const Instructeur = (() => {
         if (arriere) revenir(); else valider();
     }, true);
 
-    visage($i('instructeur-visage'), false);
+    visage($('instructeur-visage'), false);
     return { visage, parler, valider, revenir, passer, figer, cacher, ouvert, parleEncore: () => performance.now() < parleJusque, nom: qui => (ORATEURS[qui] ? ORATEURS[qui].nom : qui) };
 })();
 
@@ -333,18 +333,17 @@ const Conseils = (() => {
 
 /* ---------- Proposition à la première partie, bouton de l'écran « ? » ---------- */
 (() => {
-    const $p = id => document.getElementById(id);
     const options = Sauvegarde.donnees.options;
     // Renvoie true si la proposition s'affiche (la partie attend la réponse)
     window.proposer_entrainement = () => {
         if (options.tutoPropose) return false;
         options.tutoPropose = true;
         Sauvegarde.sauver();
-        Instructeur.visage($p('proposition-visage'), false);   // (ici et pas au chargement : son image est arrivée)
-        $p('tuto-proposition').classList.remove('hidden');
+        Instructeur.visage($('proposition-visage'), false);   // (ici et pas au chargement : son image est arrivée)
+        $('tuto-proposition').classList.remove('hidden');
         return true;
     };
-    $p('btn-proposition-oui').addEventListener('click', () => { $p('tuto-proposition').classList.add('hidden'); Tutoriel.demarrer(); });
-    $p('btn-proposition-non').addEventListener('click', () => { $p('tuto-proposition').classList.add('hidden'); $p('btn-start').click(); });
-    $p('btn-entrainement').addEventListener('click', () => Tutoriel.demarrer());
+    $('btn-proposition-oui').addEventListener('click', () => { $('tuto-proposition').classList.add('hidden'); Tutoriel.demarrer(); });
+    $('btn-proposition-non').addEventListener('click', () => { $('tuto-proposition').classList.add('hidden'); $('btn-start').click(); });
+    $('btn-entrainement').addEventListener('click', () => Tutoriel.demarrer());
 })();

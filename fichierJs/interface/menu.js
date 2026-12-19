@@ -1,7 +1,6 @@
 /* =========================================================================
    MENU, TUTORIEL ET SON
    ========================================================================= */
-const $ = id => document.getElementById(id);
 
 const ecrans = {
     menu: $('main-menu'),
@@ -41,12 +40,7 @@ for (const [id, perso] of Object.entries(CONFIG.personnages)) {
     img.src = SPRITES_PERSO[id].arret.src;
     img.alt = '';
 
-    const ligne = (classe, texte) => {
-        const el = document.createElement('span');
-        el.className = classe;
-        el.textContent = texte;
-        return el;
-    };
+    const ligne = (classe, texte) => el('span', classe, texte);
 
     carte.append(img, ligne('nom', perso.nom), ligne('arme', CONFIG.armes[perso.arme].nom), ligne('description', perso.description),
         ligne('pouvoir', '★ ' + CONFIG.pouvoirs[perso.pouvoir].nom + ' : ' + CONFIG.pouvoirs[perso.pouvoir].description));

@@ -127,7 +127,6 @@ const Bestiaire = (() => {
     }
 
     /* ---------- Écran ---------- */
-    const $b = id => document.getElementById(id);
 
     // Sprite (image ou canvas) recadré dans une petite vignette
     function vignette(type, connu) {
@@ -146,8 +145,8 @@ const Bestiaire = (() => {
 
     function remplir() {
         const connus = FICHES.filter(f => decouverts().includes(f.type)).length;
-        $b('bestiaire-compte').textContent = T('{a} / {b} monstres découverts', { a: connus, b: FICHES.length });
-        $b('bestiaire-liste').replaceChildren(...FICHES.map(f => {
+        $('bestiaire-compte').textContent = T('{a} / {b} monstres découverts', { a: connus, b: FICHES.length });
+        $('bestiaire-liste').replaceChildren(...FICHES.map(f => {
             const connu = decouverts().includes(f.type);
             const ligne = document.createElement('div');
             ligne.className = 'bestiaire-fiche' + (connu ? '' : ' inconnu') + (f.boss ? ' boss' : '');
@@ -181,15 +180,15 @@ const Bestiaire = (() => {
         }));
     }
 
-    $b('btn-bestiaire').addEventListener('click', () => {
+    $('btn-bestiaire').addEventListener('click', () => {
         remplir();
-        $b('bestiaire-overlay').classList.remove('hidden');
+        $('bestiaire-overlay').classList.remove('hidden');
         // On arrive sur le premier nouveau ; une fois l'écran ouvert, ils sont vus
-        const liste = $b('bestiaire-liste'), nouveau = liste.querySelector('.nouveau');
+        const liste = $('bestiaire-liste'), nouveau = liste.querySelector('.nouveau');
         liste.scrollTop = nouveau ? nouveau.closest('.bestiaire-fiche').offsetTop - liste.offsetTop : 0;
         Nouveautes.voir(...FICHES.map(f => 'monstre:' + f.type));
     });
-    $b('btn-close-bestiaire').addEventListener('click', () => $b('bestiaire-overlay').classList.add('hidden'));
+    $('btn-close-bestiaire').addEventListener('click', () => $('bestiaire-overlay').classList.add('hidden'));
 
     return { rencontre, vignette };   // (vignette : aussi pour les statistiques)
 })();

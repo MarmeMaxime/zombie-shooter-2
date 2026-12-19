@@ -49,7 +49,6 @@ const Campagne = (() => {
     // Chaque réplique de la campagne reste à l'écran au moins 1 s avant de pouvoir être passée :
     // on tire avec Espace, on ne doit pas zapper un texte sans l'avoir vu
     const LECTURE = 1000;
-    const $c = id => document.getElementById(id);
     const S = () => Sauvegarde.donnees.campagne;
     const mission = id => MISSIONS_CAMPAGNE.find(m => m.id === id);
     // Une valeur qui change selon le perso joué ({ soldat: …, brute: …, grenadier: … }), sinon la valeur elle-même
@@ -137,7 +136,7 @@ const Campagne = (() => {
         soins = 0;
         sousTitre = null;
         raison = null;
-        $c('hud-mission').classList.remove('hidden', 'alerte');
+        $('hud-mission').classList.remove('hidden', 'alerte');
         regles = regles_de(m);
         crochets = {};
         appeler('demarrer', M);
@@ -168,14 +167,7 @@ const Campagne = (() => {
     }
 
     // Bandeau animé au centre de l'écran (le même que pour les vagues, en plus petit)
-    function bandeau(texte) {
-        const b = $c('bandeau-vague');
-        b.textContent = texte;
-        b.classList.remove('hidden', 'anime');
-        b.classList.add('bandeau-mission');
-        void b.offsetWidth;   // relance l'animation
-        b.classList.add('anime');
-    }
+    function bandeau(texte) { afficher_bandeau(texte, true); }   // (main.js)
 
     function arreter() {
         m = null;
@@ -184,15 +176,15 @@ const Campagne = (() => {
         regles = [];
         crochets = {};
         sousTitre = null;
-        $c('hud-mission').classList.add('hidden');
-        $c('hud-mission').classList.remove('alerte');
-        $c('bandeau-vague').classList.remove('bandeau-mission');
+        $('hud-mission').classList.add('hidden');
+        $('hud-mission').classList.remove('alerte');
+        $('bandeau-vague').classList.remove('bandeau-mission');
     }
 
     const objectif = () => (m.boss ? m.boss.avant[etat.mode] : m.objectif[etat.mode]);
     function maj_hud_mission() {
         if (!m) return;
-        const hud = $c('hud-mission');
+        const hud = $('hud-mission');
         const propre = premiere('hud');
         if (propre !== null) { if (hud.textContent !== propre) hud.textContent = propre; return; }
         if (m.boss) {
@@ -402,7 +394,7 @@ const Campagne = (() => {
             if (cafeOuvre) Succes.notifier(T('☕ Le café est arrivé : Monsieur Andrée ouvre sa réserve, dans la boutique !'));
             cafeOuvre = false;
         }
-        $c('bilan-records').textContent = records.length ? T('🏅 Record de la mission : {liste} !', { liste: records.join(T(' et ')) }) : '';
+        $('bilan-records').textContent = records.length ? T('🏅 Record de la mission : {liste} !', { liste: records.join(T(' et ')) }) : '';
         const carte = document.querySelector('#game-over-overlay .mission-card');
         carte.querySelector('h2').textContent = etat.finChapitre ? T('CHAPITRE {n} TERMINÉ', { n: mi.chapitre })
             : etat.victoire ? T('MISSION ACCOMPLIE') : T('MISSION ÉCHOUÉE');
@@ -424,16 +416,15 @@ const Campagne = (() => {
             carte.querySelector('h2').textContent = T('FIN SECRÈTE : TIR AMI');
             carte.querySelector('.game-over-text').textContent = T('Ça ne compte pas : Brutus va bien. Enfin, il ira bien.');
         }
-        $c('btn-retry').firstChild.textContent = etat.victoire ? T('REJOUER') + ' ' : T('RÉESSAYER') + ' ';
+        $('btn-retry').firstChild.textContent = etat.victoire ? T('REJOUER') + ' ' : T('RÉESSAYER') + ' ';
         // Victoire : on enchaîne directement sur la mission suivante (avec son intro la première fois)
         const suivante = MISSIONS_CAMPAGNE[MISSIONS_CAMPAGNE.findIndex(x => x.id === id) + 1];
-        $c('btn-mission-suivante').classList.toggle('hidden', !(etat.victoire && suivante));
-        $c('btn-mission-suivante').dataset.mission = suivante ? suivante.id : '';
-        $c('btn-retour-campagne').classList.remove('hidden');   // retour direct à la liste des missions
+        $('btn-mission-suivante').classList.toggle('hidden', !(etat.victoire && suivante));
+        $('btn-mission-suivante').dataset.mission = suivante ? suivante.id : '';
+        $('btn-retour-campagne').classList.remove('hidden');   // retour direct à la liste des missions
     }
 
     // Un élément de l'interface, avec sa classe et son texte
-    const el = (tag, classe, texte) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texte !== undefined) e.textContent = texte; return e; };
 
     /* ---------- Lancer une mission (avec son intro la première fois) ---------- */
     // perso : celui qu'on a choisi, pour une mission qui se joue au choix (m.persos)
@@ -449,13 +440,13 @@ const Campagne = (() => {
     }
 
     function cacher_ecrans() {
-        for (const e of ['choix-variante', 'campagne-overlay', 'choix-perso-mission']) $c(e).classList.add('hidden');
+        for (const e of ['choix-variante', 'campagne-overlay', 'choix-perso-mission']) $(e).classList.add('hidden');
     }
 
     /* Le choix du perso, au lancement d'une mission qui se joue au choix : une carte par perso
        (sa tenue, son arme, son record sur la mission). Celui de la dernière fois a le focus. */
     function choisir_perso(id) {
-        const mi = mission(id), liste = $c('choix-perso-liste');
+        const mi = mission(id), liste = $('choix-perso-liste');
         const cartes = mi.persos.map(perso => {
             const p = CONFIG.personnages[perso], carte = el('button', 'carte-perso');
             const img = el('img');
@@ -470,10 +461,10 @@ const Campagne = (() => {
             return carte;
         });
         liste.replaceChildren(...cartes);
-        $c('choix-perso-titre').textContent = T('Mission {n} — {titre}', { n: mi.numero, titre: T(mi.titre) });
+        $('choix-perso-titre').textContent = T('Mission {n} — {titre}', { n: mi.numero, titre: T(mi.titre) });
         afficher(ecrans.menu, false);
         afficher(ecrans.jeu, true);
-        $c('choix-perso-mission').classList.remove('hidden');
+        $('choix-perso-mission').classList.remove('hidden');
         const avant = S().persoMission && S().persoMission[id];
         (cartes[Math.max(0, mi.persos.indexOf(avant))] || cartes[0]).focus();
     }
@@ -488,10 +479,10 @@ const Campagne = (() => {
         if (scene.son) scene.son.arreter(fonduSon);
         scene = null;
         Instructeur.cacher();
-        $c('scene-campagne').classList.add('hidden');
-        $c('btn-passer-intro').classList.add('hidden');
-        $c('instructeur').classList.remove('dans-scene');
-        $c('game-container').classList.remove('en-scene');
+        $('scene-campagne').classList.add('hidden');
+        $('btn-passer-intro').classList.add('hidden');
+        $('instructeur').classList.remove('dans-scene');
+        $('game-container').classList.remove('en-scene');
     }
 
     // lignes : d'autres répliques que celles de l'intro, dans le même décor (l'outro)
@@ -500,19 +491,19 @@ const Campagne = (() => {
         cacher_ecrans();
         afficher(ecrans.menu, false);
         afficher(ecrans.jeu, true);
-        $c('scene-campagne').classList.remove('hidden');
-        $c('btn-passer-intro').replaceChildren(T(lignes ? 'Passer ▶' : 'Passer l\'intro ▶'), raccourci_passer());
-        $c('btn-passer-intro').classList.remove('hidden');
+        $('scene-campagne').classList.remove('hidden');
+        $('btn-passer-intro').replaceChildren(T(lignes ? 'Passer ▶' : 'Passer l\'intro ▶'), raccourci_passer());
+        $('btn-passer-intro').classList.remove('hidden');
         Son.jouerAmbiance('menu');   // la musique du camp, même en enchaînant depuis l'écran de fin
-        $c('instructeur').classList.add('dans-scene');
-        $c('game-container').classList.add('en-scene');   // pas de commandes de jeu pendant l'intro
+        $('instructeur').classList.add('dans-scene');
+        $('game-container').classList.add('en-scene');   // pas de commandes de jeu pendant l'intro
         // (une mission peut changer de décor pour son outro : decorOutro, « Mèche courte » finit sur la route)
         const cfg = { ...(lignes ? { ...SCENES_CAMPAGNE[id], ...((SCENES_CAMPAGNE[id] || {}).decorOutro || {}), lignes, outro: true } : SCENES_CAMPAGNE[id]), ...(perso ? { perso } : {}) };
         const jeton = ++jetonScene;
         scene = { id, cfg, debut: performance.now(), ligne: -1, vue: -1, ensuite, jeton, fige: null, rejouer: () => intro(id, ensuite, lignes, perso), parle: qui => { const l = cfg.lignes[scene.ligne]; return Boolean(l && l.qui === qui && Instructeur.parleEncore()); } };
         // La jeep qui arrive : on entend son moteur, qui s'arrête quand elle se gare
         if (cfg.jeep) { scene.moteur = Son.moteur(0.8); apres_scene(jeton, () => { if (scene.moteur) scene.moteur.arreter(0.6); }, 2300); }
-        requestAnimationFrame(t => dessiner_scene(t, jeton));
+        dessiner_scene(performance.now(), jeton);   // tout de suite : sinon la scène d'avant s'affiche un instant
         apres_scene(jeton, () => dire(0), cfg.attente);
     }
 
@@ -621,7 +612,7 @@ const Campagne = (() => {
         if (!scene || scene.jeton !== jeton) return;   // la scène a changé : cette boucle-ci s'arrête
         requestAnimationFrame(t => dessiner_scene(t, jeton));   // en premier : une image ratée n'arrête pas la scène
         if (scene.fige !== null) return;
-        const toile = $c('scene-toile'), c = toile.getContext('2d', { alpha: false });   // (opaque : moins de travail pour l'affichage)
+        const toile = $('scene-toile'), c = toile.getContext('2d', { alpha: false });   // (opaque : moins de travail pour l'affichage)
         const dpr = window.devicePixelRatio || 1;
         if (toile.width !== Math.round(toile.clientWidth * dpr)) { toile.width = Math.round(toile.clientWidth * dpr); toile.height = Math.round(toile.clientHeight * dpr); }
         if (!toile.width || !toile.height) return;   // fenêtre réduite ou cachée
@@ -750,15 +741,15 @@ const Campagne = (() => {
         cacher_ecrans();
         if (!introVue('c1m1')) return lancer('c1m1');   // toute première fois : on plonge dans l'histoire
         remplir_ecran();
-        $c('campagne-overlay').classList.remove('hidden');
+        $('campagne-overlay').classList.remove('hidden');
     }
 
     // Le bouton CONTINUER du menu : la première mission pas encore réussie (une fois l'histoire commencée)
     const prochaine = () => (introVue('c1m1') ? MISSIONS_CAMPAGNE.find(x => !reussieUneFois(x.id)) : null);
     function maj_continuer() {
         const mi = prochaine();
-        $c('btn-continuer').classList.toggle('hidden', !mi);
-        if (mi) $c('continuer-mission').textContent = T(mi.titre);
+        $('btn-continuer').classList.toggle('hidden', !mi);
+        if (mi) $('continuer-mission').textContent = T(mi.titre);
     }
 
     function revenir_ecran() { maj_continuer(); afficher(ecrans.jeu, false); afficher(ecrans.menu, true); ouvrir(); }
@@ -781,7 +772,7 @@ const Campagne = (() => {
     const perso_outro = mi => (mi.persos ? (S().persoMission && S().persoMission[mi.id]) || mi.persos[0] : mi.perso);
 
     function remplir_ecran() {
-        const liste = $c('campagne-liste');
+        const liste = $('campagne-liste');
         // La difficulté une seule fois, en haut (les boutons restent courts)
         const lignes = [el('p', 'campagne-difficulte', T('Difficulté : {d}', { d: T(difficulte_choisie === 'normal' ? 'Normal' : 'Hardcore') }))];
         let derniere = null;
@@ -845,23 +836,23 @@ const Campagne = (() => {
     }
 
     // Boutons (absents du simulateur : on vérifie qu'ils existent)
-    if ($c('btn-campagne') && $c('btn-campagne').addEventListener) {
+    if ($('btn-campagne') && $('btn-campagne').addEventListener) {
         // (le son de clic est déjà joué pour tous les boutons : menu.js)
-        $c('btn-campagne').addEventListener('click', () => ouvrir());
-        $c('btn-continuer').addEventListener('click', () => { const mi = prochaine(); if (mi && !ecran_ouvert()) lancer(mi.id); });
+        $('btn-campagne').addEventListener('click', () => ouvrir());
+        $('btn-continuer').addEventListener('click', () => { const mi = prochaine(); if (mi && !ecran_ouvert()) lancer(mi.id); });
         maj_continuer();
-        $c('btn-close-campagne').addEventListener('click', () => $c('campagne-overlay').classList.add('hidden'));
-        $c('btn-close-choix-perso').addEventListener('click', () => { $c('choix-perso-mission').classList.add('hidden'); revenir_ecran(); });
-        $c('btn-passer-intro').addEventListener('click', () => terminer_intro());
-        $c('btn-retour-campagne').addEventListener('click', () => {
+        $('btn-close-campagne').addEventListener('click', () => $('campagne-overlay').classList.add('hidden'));
+        $('btn-close-choix-perso').addEventListener('click', () => { $('choix-perso-mission').classList.add('hidden'); revenir_ecran(); });
+        $('btn-passer-intro').addEventListener('click', () => terminer_intro());
+        $('btn-retour-campagne').addEventListener('click', () => {
             quitter_partie();
             if (Langue.appliquer('btn-campagne')) return;
             retour_menu_principal();
             ouvrir();
         });
-        $c('btn-mission-suivante').addEventListener('click', () => {
+        $('btn-mission-suivante').addEventListener('click', () => {
             ui.gameOver.classList.add('hidden');
-            lancer($c('btn-mission-suivante').dataset.mission);
+            lancer($('btn-mission-suivante').dataset.mission);
         });
     }
 

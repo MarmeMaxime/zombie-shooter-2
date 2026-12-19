@@ -15,13 +15,13 @@ const pouvoir = {
     obus: [],           // obus du tapis de bombes : { x, y, chrono }
     ondes: [],          // anneaux de l'onde de choc : { x, y, age }
     eclair: 0,          // flash blanc de l'orage
-    reduction: 1        // multiplicateur des victimes à faire (boutique des vagues)
+    reduction: 1        // multiplicateur des victimes à faire (améliorations des Vagues)
 };
 
 const cfg_pouvoir = () => CONFIG.pouvoirs[pouvoir.id];
 // Une mission de la campagne peut remplacer le spécial (« Mèche courte » : il pose des charges sur le pont)
-const pouvoir_mission = () => (etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.pouvoir ? Campagne.pouvoir() : null);
-// Victimes nécessaires pour remplir la jauge (moins avec la boutique des vagues)
+const pouvoir_mission = () => du_mode('pouvoir') || null;
+// Victimes nécessaires pour remplir la jauge (moins avec les améliorations des Vagues)
 const kills_requis = () => { const pm = pouvoir_mission(); return pm ? pm.kills : Math.max(5, Math.round(cfg_pouvoir().kills * pouvoir.reduction)); };
 const pouvoir_pret = () => pouvoir.charge >= kills_requis();
 

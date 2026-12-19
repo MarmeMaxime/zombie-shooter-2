@@ -1,4 +1,4 @@
-# Zombie Shooter 2 — version 1.5.1
+# Zombie Shooter 2 — version 1.5.2
 
 Jeu de tir en pixel art dans le navigateur : les zombies arrivent, tu les retiens
 le plus longtemps possible. Sur PC, au clavier ou à la manette, en Normal ou en Hardcore.
@@ -9,7 +9,7 @@ Ouvre `index.html` dans un navigateur récent : aucune installation, aucun serve
 La progression est gardée dans le navigateur ; le menu 💾 permet de l'exporter et de la réimporter.
 
 - **♾ Classique** : les zombies arrivent sans fin, de plus en plus nombreux.
-- **🌊 Vagues** : une boutique entre chaque vague, un boss toutes les 5 vagues.
+- **🌊 Vagues** : des vagues à thème, une amélioration à choisir parmi deux après chacune, un boss toutes les 5 vagues.
 - **📖 Campagne** : l'histoire du camp, en 4 chapitres de 5 missions.
 
 ## Commandes

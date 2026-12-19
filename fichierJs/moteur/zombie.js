@@ -48,7 +48,8 @@ const TYPES_ZOMBIE = {
 
 // Effets propres à certains ennemis (soins, éclaboussures…), ajoutés par leur fichier
 const EXTENSIONS = [];
-const comportement = z => TYPES_ZOMBIE[z.type].comportement || {};
+const SANS_COMPORTEMENT = Object.freeze({});   // (un seul objet vide : rien à créer à chaque appel)
+const comportement = z => TYPES_ZOMBIE[z.type].comportement || SANS_COMPORTEMENT;
 // Images de l'animation en cours (certains ennemis en ont plusieurs séries)
 const images_zombie = z => (comportement(z).images ? comportement(z).images(z) : TYPES_ZOMBIE[z.type].images);
 
@@ -242,7 +243,7 @@ function toucher_zombie(z, degats = 1, tir) {
         Son.effet('bossMort');
     }
     if (typeof Succes !== 'undefined' && !etat.tuto) Succes.zombie_tue(z.type, tir);
-    if (etat.variante === 'campagne' && typeof Campagne !== 'undefined') Campagne.tue(z);
+    du_mode('tue', z);
 }
 
 /* ---------- Mise à jour ---------- */
@@ -260,8 +261,7 @@ function grogner(dt) {
 // Qui fait venir les monstres : le mode Vagues, la mission de campagne, ou les apparitions classiques
 function piloter_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     // Entraînement : seuls les zombies placés par le sergent ; pendant un boss, seules ses invocations
-    if (etat.variante === 'vagues' && !etat.tuto) Vagues.maj(dt);
-    else if (etat.variante === 'campagne' && !etat.tuto) Campagne.maj(dt);
+    if (MODES[etat.variante]) du_mode('maj', dt);   // Vagues et Campagne font venir leurs monstres eux-mêmes
     else if (!boss && !etat.tuto) gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu);
     if (!etat.tuto) gerer_boss(dt, largeurCanvas, hauteurCanvas, tempsJeu);
 }
@@ -293,7 +293,7 @@ function maj_zombie(z, dt, hauteurCanvas) {
 
 // Un monstre a atteint le joueur ou est sorti de l'écran : ça coûte une vie
 function zombie_passe(z) {
-    if (etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.finale()) return;   // la vague est finie : Brutus arrive
+    if (du_mode('finale')) return;   // la vague est finie : Brutus arrive
     if (z !== boss) { perdre_vie(); return; }
     // Le boss passe : grosse perte, mais la partie continue
     fin_boss();
@@ -398,8 +398,9 @@ function draw_zombies(ctx) {
     for (const z of zombies) {
         if (z.teleport && z.teleport.annonce) dessiner_annonce(ctx, z);
 
-        if (comportement(z).dessiner) comportement(z).dessiner(ctx, z);
-        else ctx.drawImage(images_zombie(z)[z.etape % images_zombie(z).length], z.x, z.y, z.taille, z.taille);
+        const comp = comportement(z);
+        if (comp.dessiner) comp.dessiner(ctx, z);
+        else { const imgs = images_zombie(z); ctx.drawImage(imgs[z.etape % imgs.length], z.x, z.y, z.taille, z.taille); }
 
         if (z === boss) continue;   // la barre de vie d'un boss est en haut de l'écran
 

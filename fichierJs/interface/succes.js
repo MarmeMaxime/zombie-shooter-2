@@ -119,8 +119,86 @@ const SUCCES = [
         valeur: () => ['normal', 'tank', 'magicalgirl', 'joggeur', 'emeute', 'pondeuse', 'larve', 'infirmier', 'boxeur', 'boss', 'fossoyeur'].filter(t => (SV().stats.tues[t] || 0) > 0).length }
 ];
 
-// Noms, descriptions et titres dans la langue du joueur (l'original reste dans _fr)
-Langue.traduire_objets(SUCCES, ['nom', 'desc', 'titre']);
+// Un petit commentaire pour chaque succès (affiché sous sa description)
+const COMMENTAIRES_SUCCES = {
+    premier_sang: 'Le premier d\'une longue, très longue liste.',
+    centurion: 'Cent. Tu peux arrêter de compter sur tes doigts.',
+    exterminateur: 'À ce stade, ce sont eux qui devraient avoir peur.',
+    ouvre_boite: 'Plus dure est la carapace, plus douce est la victoire.',
+    chasseur_mg: 'Le pouvoir de l\'amitié n\'arrête pas les balles.',
+    tueur_geant: 'Plus c\'est gros, plus ça fait de bruit en tombant.',
+    fleau: 'Les boss se racontent ton nom pour se faire peur.',
+    survivant: 'Cinq minutes. Le camp a eu le temps de faire du café.',
+    increvable: 'Dix minutes en hardcore. Tu as signé un pacte avec quelqu\'un ?',
+    machine: 'Les points ne font pas le bonheur. Mais presque.',
+    polyvalent: 'Toute l\'équipe a eu son tour. Personne n\'a boudé.',
+    pigeon: 'Monsieur Andrée t\'a envoyé une carte de vœux.',
+    baleine: 'Monsieur Andrée a fait encadrer ta photo derrière le comptoir.',
+    geologue: 'Ils ne valent rien. Mais ils sont à toi.',
+    fashion: 'L\'apocalypse, oui. Le mauvais goût, jamais.',
+    elu: 'La chance sourit aux audacieux. Et aux acharnés.',
+    veteran_soldat: 'Le Sergent a hoché la tête. Venant de lui, c\'est énorme.',
+    veteran_brute: 'Brutus t\'a tapé dans le dos. Ton dos s\'en souvient encore.',
+    veteran_mira: 'Mira t\'a présenté Ginette. C\'est un honneur.',
+    veteran_lassie: 'Lassie a remué la queue. Ne lui dis pas que tu l\'as vu.',
+    legende: 'Le camp chantera ton nom. Faux, mais avec cœur.',
+    premier_footing: 'Il n\'a pas battu son record personnel.',
+    marathon: 'Cinquante coureurs. Aucun n\'a passé la ligne d\'arrivée.',
+    carton_rouge: 'Faute grave en pleine course. Expulsé.',
+    torero: 'Olé.',
+    dispersion: 'Circulez, il n\'y a plus rien à voir.',
+    casseur: 'Les boucliers, c\'est comme les promesses : ça se brise.',
+    maintien_ordre: 'L\'ordre public n\'a jamais été aussi désordonné.',
+    super_pouvoir: 'Ça fait du bien, hein ?',
+    ultime: 'Cinquante fois. Tu ne sais plus t\'en passer.',
+    desinsectisation: 'Cent larves. Tu peux te laver les mains, maintenant.',
+    pas_de_soin: 'L\'ordre des médecins a été prévenu. Il s\'en fiche.',
+    ko: 'Le gong a sonné. Pour lui, définitivement.',
+    fossoyeur: 'Il a creusé sa propre tombe. Littéralement.',
+    profanateur: 'Personne ne sortira de ces tombes. Promis.',
+    recruteur: 'Le camp a enfin une vraie équipe.',
+    naturaliste: 'Ton carnet est plein de croquis. Et de taches de sang.',
+    coeur_brise: 'Alana ne t\'écrira plus. Ça vaut mieux.',
+    perpetuite: 'Le cimetière affiche complet.',
+    naissances: 'La maternité est fermée jusqu\'à nouvel ordre.',
+    securite_sociale: 'Le trou de la Sécu, c\'est toi.',
+    sparring: 'Il te dit merci pour l\'entraînement.',
+    inarretable: 'Quinze minutes. Les zombies commencent à douter.',
+    rentier: 'Monsieur Andrée te fait les yeux doux.',
+    pouvoir_100: 'Le détecteur vient d\'exploser.',
+    second_service: 'Ils rampent, tu vises bas. Tout le monde y gagne.',
+    laisse: 'Personne ne viendra les chercher à la fourrière.',
+    fausse_note: 'Le public est debout. Pour partir.',
+    fond_mine: 'Trente Mineurs. Le syndicat va en entendre parler.',
+    gaz: 'Tu as les yeux qui piquent. C\'est l\'émotion.',
+    controle_technique: 'Recalé. Définitivement.',
+    resultat: 'Il avait promis de revenir. Il a menti.',
+    micro: 'Silence dans la salle.',
+    grand_chelem: 'Quatre boss, quatre trophées. Il va falloir une étagère.',
+    campagne_c1: 'Bienvenue au camp. Pour de vrai, cette fois.',
+    campagne_c1_hc: 'Le Sergent a presque souri.',
+    nuit_blanche: 'Pas une égratignure, pas une minute de sommeil.',
+    campagne_c2: 'Brutus a retrouvé un ami. Et le camp, un déménageur.',
+    campagne_c2_hc: 'Même le cigare du Sergent est impressionné.',
+    gege_intouchable: 'Gégé n\'a toujours pas compris ce qui s\'est passé.',
+    esquives_parfaites: 'Un vrai ballet. Le gorille a moins aimé.',
+    terminus_sans_soin: 'Tous les Infirmiers sont en grève. Illimitée.',
+    campagne_c3: 'Mira a dit « pas mal ». C\'est son plus beau compliment.',
+    campagne_c3_hc: 'Ginette voudrait un autographe.',
+    entre_les_gouttes: 'Pas une goutte, pas une vie perdue.',
+    campagne_c4: 'La lumière revient. Lassie aussi.',
+    campagne_c4_hc: 'Même le Candidat n\'aurait pas promis mieux.',
+    service_ordre: 'La foule s\'est dispersée. Pas toi.',
+    fragile: 'Le transporteur te recommande à tous ses clients.',
+    tir_ami: 'Oups.',
+    vague_10: 'La mer est calme. Pour l\'instant.',
+    vague_25: 'Vingt-cinq vagues. Tu as encore pied ?',
+    bestiaire: 'Tu les as tous vus. Et tous tués.'
+};
+for (const s of SUCCES) s.commentaire = COMMENTAIRES_SUCCES[s.id] || '';
+
+// Noms, descriptions, commentaires et titres dans la langue du joueur (l'original reste dans _fr)
+Langue.traduire_objets(SUCCES, ['nom', 'desc', 'titre', 'commentaire']);
 
 /* Ordre d'affichage : progression d'un joueur, du premier zombie aux défis
    de fin (le code au-dessus reste rangé par thème). Un succès absent de la
@@ -139,7 +217,6 @@ SUCCES.sort((a, b) => {
 });
 
 const Succes = (() => {
-    const $s = id => document.getElementById(id);
     let secondes = 0;
 
     // Bandeau « Succès débloqué » en haut de l'écran
@@ -233,14 +310,14 @@ const Succes = (() => {
 
     function maj_titre() {
         const t = titre_actuel();
-        $s('titre-joueur').textContent = t ? T('« {titre} »', { titre: t }) : '';
+        $('titre-joueur').textContent = t ? T('« {titre} »', { titre: t }) : '';
     }
 
     /* ---------- Écran des succès ---------- */
     function remplir() {
         const debloques = SV().succes;
-        $s('succes-compte').textContent = T('{a} / {b} succès · clique sur un succès débloqué pour porter son titre', { a: debloques.filter(id => SUCCES.some(s => s.id === id)).length, b: SUCCES.length });
-        $s('succes-liste').replaceChildren(...SUCCES.map(s => {
+        $('succes-compte').textContent = T('{a} / {b} succès · clique sur un succès débloqué pour porter son titre', { a: debloques.filter(id => SUCCES.some(s => s.id === id)).length, b: SUCCES.length });
+        $('succes-liste').replaceChildren(...SUCCES.map(s => {
             const ok = debloques.includes(s.id);
             const ligne = document.createElement('button');
             ligne.className = 'succes-ligne' + (ok ? ' ok' : '') + (ok && SV().titre === s.id ? ' porte' : '');
@@ -259,7 +336,11 @@ const Succes = (() => {
             desc.textContent = `${s.desc} · ${ok ? T('fait') : `${v}${s.unite || ''} / ${s.objectif}${s.unite || ''}`} · +${s.recompense} 💀 · ${T('titre « {titre} »', { titre: s.titre })}`;
             // Succès secret pas encore trouvé : on ne dévoile rien
             if (s.secret && !ok) { nom.textContent = '???'; desc.textContent = T('Succès secret. Certains disent qu\'on le trouve en désobéissant.'); }
+            const commentaire = document.createElement('em');
+            commentaire.className = 'succes-commentaire';
+            commentaire.textContent = s.secret && !ok ? '' : s.commentaire;
             texte.append(nom, desc);
+            if (commentaire.textContent) texte.append(commentaire);
 
             ligne.append(icone, texte);
             ligne.addEventListener('click', () => {
@@ -272,8 +353,8 @@ const Succes = (() => {
         }));
     }
 
-    $s('btn-succes').addEventListener('click', () => { remplir(); $s('succes-overlay').classList.remove('hidden'); });
-    $s('btn-close-succes').addEventListener('click', () => $s('succes-overlay').classList.add('hidden'));
+    $('btn-succes').addEventListener('click', () => { remplir(); $('succes-overlay').classList.remove('hidden'); });
+    $('btn-close-succes').addEventListener('click', () => $('succes-overlay').classList.add('hidden'));
 
     maj_titre();
     verifier();   // succès déjà mérités avec une ancienne sauvegarde (caisses, skins…)

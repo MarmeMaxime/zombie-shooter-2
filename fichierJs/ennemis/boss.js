@@ -84,6 +84,9 @@ function placer_barre_boss() {
     ui_boss.barre.style.top = Math.round(bas / zoom + 4) + 'px';   // la barre du boss est agrandie par --ui
 }
 window.addEventListener('resize', placer_barre_boss);
+// La barre d'infos change de taille (un chiffre de plus, une ligne de plus) : la barre du boss suit.
+// (le navigateur prévient tout seul, sans qu'on remesure la page à chaque victime)
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (boss) placer_barre_boss(); }).observe(document.getElementById('info'));
 
 function fin_boss() {
     boss = null;

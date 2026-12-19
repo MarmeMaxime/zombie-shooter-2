@@ -77,7 +77,7 @@
 
     function dessiner() {
         // Le camp et le désert, dans le même pixel art que les parties
-        const dx = decalage(), etapeCamp = typeof Campagne !== 'undefined' ? Campagne.etape() : 0;
+        const dx = decalage(), etapeCamp = typeof Campagne !== 'undefined' ? Campagne.etape() : 0;   // (le titre s'anime pendant que la page charge encore les scripts)
         c.setTransform(echelle, 0, 0, echelle, dx * echelle, 0);
         c.imageSmoothingEnabled = false;
         c.drawImage(decor_camp(L - dx, H, etapeCamp), 0, 0);

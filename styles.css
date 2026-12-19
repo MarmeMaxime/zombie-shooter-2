@@ -35,13 +35,9 @@ body {
 #main-menu { gap: calc(20px * var(--ui)); }
 
 /* Gestion des couches (Z-Index) */
-#main-menu, #game-view, #tutorial-overlay, #perso-overlay, #loot-overlay, #premium-overlay, #vestiaire-overlay, #save-overlay, #succes-overlay, #stats-overlay, #missions-overlay, #bestiaire-overlay, #options-overlay, #tuto-proposition, #pause-overlay, #game-over-overlay {
-  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-}
-#main-menu, #tutorial-overlay, #perso-overlay, #loot-overlay, #premium-overlay, #vestiaire-overlay, #save-overlay, #succes-overlay, #stats-overlay, #missions-overlay, #bestiaire-overlay, #options-overlay, #tuto-proposition, #pause-overlay, #game-over-overlay {
-  display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; 
-}
-#game-view { display: block; z-index: 1; }
+/* Tous les écrans par-dessus le jeu (class="ecran" dans index.html) ; les fenêtres en plus « modale » */
+.ecran { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
+#game-view { position: absolute; inset: 0; display: block; z-index: 1; }
 
 canvas {
   display: block;
@@ -122,7 +118,6 @@ button.active { background: #ff3333; border-color: #ff3333; }
   padding: 10px 12px 10px 10px; background: rgba(15, 15, 15, 0.96); border: 2px solid #b0985c; border-radius: 6px;
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);   /* assombrit le terrain derrière */
 }
-#instructeur.hidden { display: none; }
 #instructeur-visage { width: 80px; height: 80px; flex: none; image-rendering: pixelated; background: #3a2e1e; border: 1px solid #b0985c; }
 .instructeur-bulle strong { color: #e8c24a; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
 #instructeur-texte { margin: 4px 0 8px; color: #fff; font-size: 0.9rem; line-height: 1.4; }
@@ -130,14 +125,12 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #instructeur-boutons button { font-size: 0.8rem; padding: 5px 12px; }
 /* « Passer l'entraînement » : toujours dans le coin droit pendant l'entraînement */
 #btn-passer-tuto { position: absolute; top: 66px; right: 20px; z-index: 31; zoom: var(--ui); font-size: 0.75rem; padding: 4px 10px; background: rgba(0, 0, 0, 0.6); }
-#btn-passer-tuto.hidden { display: none; }
 /* Écran « ? » : défile s'il est trop haut, pour toujours atteindre « À L'ATTAQUE ! » */
 #tutorial-overlay .mission-card { max-height: 94vh; overflow-y: auto; }
 #tuto-proposition { background: rgba(0, 0, 0, 0.8); z-index: 220; }
 
-/* Mode Vagues : choix au lancement, bandeau « VAGUE n », boutique */
-#choix-variante, #boutique-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; background: rgba(0, 0, 0, 0.8); z-index: 220; }
-#choix-variante.hidden, #boutique-overlay.hidden { display: none; }
+/* Mode Vagues : choix au lancement, bandeau « VAGUE n », choix entre deux vagues */
+#choix-variante, #boutique-overlay { background: rgba(0, 0, 0, 0.8); z-index: 220; }
 .choix-variantes { display: flex; gap: 10px; margin-bottom: 12px; }
 .choix-variantes button { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 12px; text-align: left; }
 .choix-variantes strong { font-size: 1rem; color: #fff; }
@@ -146,7 +139,6 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #btn-vague-suivante { background: #ff3333; color: #fff; border: none; font-weight: bold; padding: 10px; }
 #bandeau-vague { position: absolute; top: 38%; left: 0; width: 100%; text-align: center; z-index: 7; margin: 0; pointer-events: none; zoom: var(--ui);
   color: #ffd23c; font-size: 2.4rem; font-weight: bold; letter-spacing: 6px; text-shadow: 0 0 12px #000, 3px 3px 0 #8a0000; }
-#bandeau-vague.hidden { display: none; }
 #bandeau-vague.anime { animation: bandeau-vague 2.4s ease-out forwards; }
 @keyframes bandeau-vague { 0% { opacity: 0; transform: scale(1.6); } 15% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 /* 3, 2, 1 : on sort de la pause (main.js) */
@@ -154,17 +146,32 @@ button.active { background: #ff3333; border-color: #ff3333; }
   color: #fff; font-size: 5rem; font-weight: bold; text-shadow: 0 0 14px #000, 4px 4px 0 #8a0000; }
 #decompte.anime { animation: decompte 0.5s ease-out; }
 @keyframes decompte { 0% { opacity: 0; transform: scale(1.5); } 30% { opacity: 1; transform: scale(1); } }
-.boutique-solde { color: #ffd23c; font-weight: bold; margin: 0 0 10px; }
-#boutique-liste { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-.article { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; text-align: left; }
-.article-texte { display: flex; flex-direction: column; gap: 3px; }
-.article-texte strong { color: #fff; font-size: 0.85rem; }
-.article-texte small { color: #aaa; font-size: 0.7rem; }
-.article-prix { color: #ffd23c; font-weight: bold; white-space: nowrap; }
-.article.indisponible { opacity: 0.45; cursor: not-allowed; }
+.boutique-consigne { color: #ffd23c; font-weight: bold; margin: 0 0 8px; }
+#boutique-liste { display: flex; gap: 10px; margin-bottom: 10px; }
+.carte-choix { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 10px; text-align: center; text-transform: none; border: 2px solid #6a5a2c; }
+.carte-choix:not(:disabled):hover, .carte-choix:not(:disabled):focus-visible { border-color: #ffd23c; background: #33290f; }
+.carte-choix strong { color: #fff; font-size: 0.95rem; }
+.carte-choix small { color: #bbb; font-size: 0.72rem; line-height: 1.35; }
+.carte-icone { font-size: 1.7rem; line-height: 1.2; }
+.carte-niveau { color: #ffd23c; font-size: 0.75rem; min-height: 1em; letter-spacing: 2px; }
+.carte-choix.choisie { border-color: #ffd23c; background: #33290f; opacity: 1; }
+.carte-choix.ecartee { opacity: 0.3; }
+.carte-prix { color: #ffd23c; font-weight: bold; font-size: 0.8rem; margin-top: 2px; }
+.carte-choix.indisponible, .objet.indisponible, #btn-acheter-vie.indisponible { opacity: 0.45; cursor: not-allowed; }
+.carte-choix.indisponible .carte-prix { color: #ff6b6b; }
+#boutique-objets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.objet { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 6px 8px; text-align: left; text-transform: none; font-size: 0.75rem; }
+.objet-icone { grid-row: 1 / 3; font-size: 1.3rem; }
+.objet-nom { color: #fff; font-weight: bold; }
+.objet-desc { grid-row: 2; grid-column: 2 / 4; color: #aaa; font-size: 0.65rem; line-height: 1.3; }
+.objet-prix { grid-row: 1; grid-column: 3; color: #ffd23c; white-space: nowrap; }
+.objet.en-reserve { border-color: #6fbf4a; cursor: default; }
+.objet.en-reserve .objet-prix { color: #6fbf4a; }
+#btn-acheter-vie { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; font-size: 0.8rem; text-transform: none; }
+#btn-acheter-vie strong, .boutique-solde { color: #ffd23c; white-space: nowrap; }
+#boutique-suite { color: #8fc0ff; font-weight: bold; font-size: 0.85rem; margin: 10px 0; }
 #bilan-vague { color: #8fc0ff; font-weight: bold; margin-top: 6px; font-size: 0.9rem; }
 #bilan-vague:empty { display: none; }
-#hud-vague.hidden { display: none; }
 /* Le Sergent à gauche, son texte à droite, les boutons côte à côte : la carte tient en hauteur */
 #tuto-proposition .mission-card { display: grid; grid-template: "visage titre" auto "visage texte" 1fr "boutons boutons" auto / auto 1fr; column-gap: 20px; max-width: 620px; }
 #tuto-proposition h2 { grid-area: titre; margin-bottom: 10px; }
@@ -201,7 +208,7 @@ span#score.score-ready {
 /* =========================================================================
    6. MODALES (TUTO & GAME OVER)
    ========================================================================= */
-#tutorial-overlay, #perso-overlay, #loot-overlay, #premium-overlay, #vestiaire-overlay, #save-overlay, #succes-overlay, #stats-overlay, #missions-overlay, #bestiaire-overlay, #options-overlay, #tuto-proposition, #pause-overlay, #game-over-overlay {
+.ecran.modale {
   background: rgba(0, 0, 0, 0.9); backdrop-filter: blur(5px); z-index: 100; 
 }
 #game-over-overlay { background: rgba(50, 0, 0, 0.9); z-index: 200; }
@@ -618,6 +625,8 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 .succes-texte { display: flex; flex-direction: column; }
 .succes-texte small { color: #999; }
 .succes-ligne.ok .succes-texte small { color: #c9b26a; }
+.succes-commentaire { color: #777; font-size: 0.7rem; margin-top: 1px; }
+.succes-ligne.ok .succes-commentaire { color: #a89a78; }
 .tuto-astuce { color: #bbb; font-size: 0.75rem; line-height: 1.4; margin-bottom: 14px; }
 
 /* =========================================================================
@@ -731,10 +740,9 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
 
 /* ---------- Campagne (campagne.js) ---------- */
 #choix-variante .mission-card { max-width: 660px; }
-#campagne-overlay { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; background: rgba(0, 0, 0, 0.8); z-index: 220; }
+#campagne-overlay { background: rgba(0, 0, 0, 0.8); z-index: 220; }
 /* Le choix du perso d'une mission qui se joue au choix (chapitre 4) */
-#choix-perso-mission { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; background: rgba(0, 0, 0, 0.85); z-index: 220; }
-#choix-perso-mission.hidden { display: none; }
+#choix-perso-mission { background: rgba(0, 0, 0, 0.85); z-index: 220; }
 #choix-perso-titre { color: #bbb; margin: 0 0 10px; font-size: 0.85rem; }
 #choix-perso-liste { display: flex; gap: 10px; margin-bottom: 12px; }
 #choix-perso-liste .carte-perso:focus { border-color: #ff3333; background: rgba(255, 51, 51, 0.15); outline: none; }

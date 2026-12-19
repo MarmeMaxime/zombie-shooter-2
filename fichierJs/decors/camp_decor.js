@@ -20,11 +20,13 @@ const CAMP = {
     guirlandes: [[[158, 64], [46, 144], 16], [[46, 144], [136, 218], 14], [[134, 218], [122, 350], 10], [[122, 350], [180, 350], 8]]
 };
 
-// Les ampoules des guirlandes (aussi des lumières dans les scènes de nuit : campagne.js)
-const ampoules_camp = () => CAMP.guirlandes.flatMap(([a, b, creux]) => Array.from({ length: 7 }, (_, k) => {
+// Les ampoules des guirlandes (aussi des lumières dans les scènes de nuit : campagne.js).
+// Calculées une fois : les guirlandes ne bougent pas, et les scènes de nuit les lisent à chaque image.
+const AMPOULES_CAMP = CAMP.guirlandes.flatMap(([a, b, creux]) => Array.from({ length: 7 }, (_, k) => {
     const p = (k + 0.5) / 7;
     return { x: Math.round(a[0] + (b[0] - a[0]) * p), y: Math.round(a[1] + (b[1] - a[1]) * p + Math.sin(p * Math.PI) * creux) + 1 };
 }));
+const ampoules_camp = () => AMPOULES_CAMP;
 
 const decor_camp = (() => {
     const caches = new Map();

@@ -8,7 +8,7 @@
    au menu, Y pour continuer la campagne.
    Vibrations de la manette : Son.vibrer (audio.js).
    ========================================================================= */
-const Manette = (() => {
+(() => {
     const ZONE_MORTE = 0.3;
     // Boutons « standard » (Xbox / PlayStation) : numéros de la Gamepad API
     const BOUTONS = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, rt: 7, start: 9, haut: 12, bas: 13, gauche: 14, droite: 15 };
@@ -84,7 +84,8 @@ const Manette = (() => {
         else if (!boutiqueDepuis) boutiqueDepuis = performance.now();
         if (visible('boutique-overlay')) {   // boutique des vagues (la partie y est en pause, donc avant la pause)
             if (performance.now() - boutiqueDepuis < 600) return;   // le temps de lâcher A
-            // La croix choisit un article et A l'achète ; Start (ou A sans choix) lance la vague suivante
+            // La croix passe d'une carte à l'autre et A la prend ; une fois l'amélioration choisie,
+            // Start (ou A) lance la vague suivante
             if (naviguer('boutique-overlay', b, appui)) return;
             if (appui('a') || appui('start')) Vagues.vague_suivante();
             return;
@@ -136,6 +137,4 @@ const Manette = (() => {
         if (!boucleLancee) { boucleLancee = true; requestAnimationFrame(boucle); }
     });
     window.addEventListener('gamepaddisconnected', () => { relacher_commandes(); axeManette = tirManette = false; });
-
-    return {};
 })();

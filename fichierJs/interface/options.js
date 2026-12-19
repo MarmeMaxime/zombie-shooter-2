@@ -92,22 +92,21 @@ const Touches = (() => {
 
 /* ---------- Écran des options ---------- */
 const Options = (() => {
-    const $o = id => document.getElementById(id);
-    const ecran = $o('options-overlay');
-    const curseurs = { musique: $o('vol-musique'), effets: $o('vol-effets') };
+    const ecran = $('options-overlay');
+    const curseurs = { musique: $('vol-musique'), effets: $('vol-effets') };
     let attente = null;   // action dont on attend la nouvelle touche
 
     function maj_son() {
         const muet = !Son.estActif() || (Son.volume('musique') === 0 && Son.volume('effets') === 0);
-        $o('btn-options').classList.toggle('muet', muet);
-        $o('btn-son-actif').textContent = Son.estActif() ? T('Son : activé') : T('Son : coupé');
-        $o('btn-vibrations').textContent = Son.vibrations() ? T('Vibrations : activées') : T('Vibrations : coupées');
-        $o('btn-conseils').textContent = Sauvegarde.donnees.options.conseils ? T('Conseils du sergent : activés') : T('Conseils du sergent : coupés');
+        $('btn-options').classList.toggle('muet', muet);
+        $('btn-son-actif').textContent = Son.estActif() ? T('Son : activé') : T('Son : coupé');
+        $('btn-vibrations').textContent = Son.vibrations() ? T('Vibrations : activées') : T('Vibrations : coupées');
+        $('btn-conseils').textContent = Sauvegarde.donnees.options.conseils ? T('Conseils du sergent : activés') : T('Conseils du sergent : coupés');
         for (const quoi in curseurs) curseurs[quoi].value = Math.round(Son.volume(quoi) * 100);
     }
 
     function remplir_touches() {
-        $o('liste-touches').replaceChildren(...ACTIONS_TOUCHES.map(([a, nom]) => {
+        $('liste-touches').replaceChildren(...ACTIONS_TOUCHES.map(([a, nom]) => {
             const ligne = document.createElement('button');
             ligne.className = 'ligne-touche' + (attente === a ? ' attente' : '');
             const n = document.createElement('span');
@@ -121,12 +120,12 @@ const Options = (() => {
         }));
     }
 
-    const en_partie = () => !$o('game-view').classList.contains('hidden');
+    const en_partie = () => !$('game-view').classList.contains('hidden');
     function remplir_langues() {
         const choisie = Langue.en_attente() ? Sauvegarde.donnees.options.langue : Langue.code;
-        $o('langue-attente').classList.toggle('hidden', !Langue.en_attente());
+        $('langue-attente').classList.toggle('hidden', !Langue.en_attente());
         // (une langue pas encore apprise n'apparaît pas du tout : c'est une surprise)
-        $o('liste-langues').replaceChildren(...Object.entries(LANGUES).filter(([code]) => Langue.connue(code)).map(([code, l]) => {
+        $('liste-langues').replaceChildren(...Object.entries(LANGUES).filter(([code]) => Langue.connue(code)).map(([code, l]) => {
             const b = document.createElement('button');
             b.className = 'bouton-langue' + (code === choisie ? ' active' : '');
             b.textContent = l.nom;
@@ -161,17 +160,17 @@ const Options = (() => {
         remplir_touches();
     }, true);
 
-    $o('btn-options').addEventListener('click', ouvrir);
-    $o('btn-close-options').addEventListener('click', fermer);
-    $o('btn-touches-defaut').addEventListener('click', () => { attente = null; Touches.par_defaut(); });
-    $o('btn-son-actif').addEventListener('click', () => { Son.setActif(!Son.estActif()); maj_son(); });
-    $o('btn-conseils').addEventListener('click', () => {
+    $('btn-options').addEventListener('click', ouvrir);
+    $('btn-close-options').addEventListener('click', fermer);
+    $('btn-touches-defaut').addEventListener('click', () => { attente = null; Touches.par_defaut(); });
+    $('btn-son-actif').addEventListener('click', () => { Son.setActif(!Son.estActif()); maj_son(); });
+    $('btn-conseils').addEventListener('click', () => {
         const o = Sauvegarde.donnees.options;
         o.conseils = !o.conseils;
         Sauvegarde.sauver();
         maj_son();
     });
-    $o('btn-vibrations').addEventListener('click', () => { Son.setVibrations(!Son.vibrations()); maj_son(); Son.vibrer(0.5, 120); });
+    $('btn-vibrations').addEventListener('click', () => { Son.setVibrations(!Son.vibrations()); maj_son(); Son.vibrer(0.5, 120); });
     for (const [quoi, curseur] of Object.entries(curseurs)) {
         curseur.addEventListener('input', () => { Son.setVolume(quoi, curseur.value / 100); maj_son(); });
         // Un petit son pour entendre le nouveau volume des effets ; puis on rend le clavier au jeu

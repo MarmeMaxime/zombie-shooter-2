@@ -7,14 +7,13 @@
    Les tenues et leurs descriptions : LOOT.skins (lootbox.js).
    ========================================================================= */
 (() => {
-    const $v = id => document.getElementById(id);
     const RANGS = LOOT.raretes.map(r => r.id);
     let perso = 'soldat';
     // Ce que montre la cabine : { skin } (null : la tenue d'origine), avec inconnue si on ne l'a pas ; ou { emoji }
     let essai = null;
 
     /* ---------- La cabine ---------- */
-    const toile = $v('vestiaire-cabine'), ctx = toile.getContext('2d');
+    const toile = $('vestiaire-cabine'), ctx = toile.getContext('2d');
     const L = toile.width = 104, H = toile.height = 100, SOL = H - 14;
     // Le décor, dessiné une fois : la toile de tente, un miroir éteint et le plancher
     const decor = document.createElement('canvas');
@@ -31,7 +30,7 @@
 
     const MARCHE = 2.4, ARRET = 1.2, TIR = 0.3;   // secondes : il marche, souffle, tire, et recommence
     let debut = 0, animation = null;
-    const visible = () => !$v('vestiaire-overlay').classList.contains('hidden');
+    const visible = () => !$('vestiaire-overlay').classList.contains('hidden');
 
     function dessiner(t) {
         ctx.imageSmoothingEnabled = false;
@@ -80,7 +79,7 @@
         nom.textContent = titre;
         nom.style.color = nouvel.couleur;
         detail.textContent = texte;
-        $v('vestiaire-fiche').replaceChildren(nom, detail);
+        $('vestiaire-fiche').replaceChildren(nom, detail);
     }
     function essayer(skin) {
         const def = LOOT.skins[skin], portee = Loot.equipe(perso) === skin ? ' · ✓ ' + T('portée') : '', cle = perso + skin;
@@ -115,7 +114,7 @@
         if (a_moi) b.addEventListener('click', () => {
             Loot.equiper(perso, skin);
             Son.bouton();
-            for (const autre of $v('vestiaire-tenues').children) autre.classList.toggle('portee', autre === b);
+            for (const autre of $('vestiaire-tenues').children) autre.classList.toggle('portee', autre === b);
             rafraichir_cartes_persos();
         });
         regarder(b, () => { essayer(skin); if (b.classList.contains('nouveau')) { b.classList.remove('nouveau'); Nouveautes.voir(cle); pastilles(); } });
@@ -134,19 +133,19 @@
 
     // Un onglet garde sa pastille tant qu'il reste une nouvelle tenue à regarder
     function pastilles() {
-        for (const b of $v('vestiaire-persos').children) b.classList.toggle('nouveau', Nouveautes.combien(id => id.startsWith(b.dataset.perso + ':')) > 0);
+        for (const b of $('vestiaire-persos').children) b.classList.toggle('nouveau', Nouveautes.combien(id => id.startsWith(b.dataset.perso + ':')) > 0);
     }
 
     const compte = p => `${Loot.skinsDe(p).length} / ${tenues(p).length}`;
     function choisir(p) {
         perso = p;
-        for (const b of $v('vestiaire-persos').children) b.classList.toggle('active', b.dataset.perso === p);
-        $v('vestiaire-tenues').replaceChildren(...[null, ...tenues(p)].map(case_tenue));
+        for (const b of $('vestiaire-persos').children) b.classList.toggle('active', b.dataset.perso === p);
+        $('vestiaire-tenues').replaceChildren(...[null, ...tenues(p)].map(case_tenue));
         essayer(Loot.equipe(p));
     }
 
     function ouvrir() {
-        $v('vestiaire-persos').replaceChildren(...Object.entries(CONFIG.personnages).map(([id, info]) => {
+        $('vestiaire-persos').replaceChildren(...Object.entries(CONFIG.personnages).map(([id, info]) => {
             const b = document.createElement('button'), n = document.createElement('small');
             b.className = 'missions-onglet';
             b.dataset.perso = id;
@@ -158,14 +157,14 @@
         pastilles();
         const d = Loot.dechets(), ids = Object.keys(LOOT.dechets), titre = document.createElement('span');
         titre.textContent = T('Collection inutile : {a} / {b}', { a: ids.filter(id => d[id]).length, b: ids.length });
-        $v('vestiaire-dechets').replaceChildren(titre, ...ids.map(id => case_dechet(id, d[id] || 0)));
+        $('vestiaire-dechets').replaceChildren(titre, ...ids.map(id => case_dechet(id, d[id] || 0)));
         choisir(perso_choisi);
-        $v('vestiaire-overlay').classList.remove('hidden');
+        $('vestiaire-overlay').classList.remove('hidden');
         if (!animation) animation = requestAnimationFrame(boucle);
     }
 
     // La souris s'en va : il remet la tenue qu'il porte vraiment
-    $v('vestiaire-choix').addEventListener('mouseleave', () => essayer(Loot.equipe(perso)));
-    $v('btn-vestiaire').addEventListener('click', ouvrir);
-    $v('btn-close-vestiaire').addEventListener('click', () => $v('vestiaire-overlay').classList.add('hidden'));
+    $('vestiaire-choix').addEventListener('mouseleave', () => essayer(Loot.equipe(perso)));
+    $('btn-vestiaire').addEventListener('click', ouvrir);
+    $('btn-close-vestiaire').addEventListener('click', () => $('vestiaire-overlay').classList.add('hidden'));
 })();

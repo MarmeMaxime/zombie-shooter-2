@@ -24,7 +24,8 @@ function creer_projectile(tireur, arme, props) {
         vy: 0,
         largeur: 25,
         hauteur: 10,
-        degats: arme.degats,
+        degats: arme.degats + (Math.random() < tireur.critique ? 1 : 0) + (tireur.incendiaire ? 1 : 0),   // (critique et munitions incendiaires : mode Vagues)
+        feu: Boolean(tireur.incendiaire),
         portee: arme.portee || Infinity,  // distance restante avant disparition
         tir: compteurTirs,                // les plombs d'une même salve partagent ce numéro
         ...props
@@ -158,19 +159,17 @@ function update_balles(dt, largeurCanvas, hauteurCanvas) {
         if (p.rotation !== undefined) p.rotation += dt * 12;
 
         let cible = trouver_cible(trajet);
-        // Un muret de pierre (murets.js) avant le monstre : la grenade explose contre lui
-        const mur = p.type === 'grenade' && typeof Murets !== 'undefined' ? Murets.touche(trajet) : null;
-        if (mur && (!cible || hitbox_zombie(cible).x > Math.round(mur.fx * MONDE.largeur))) {
-            p.x = Math.round(mur.fx * MONDE.largeur) - p.largeur;
-            exploser(p);
-            return false;
-        }
-        // Une voiture abandonnée (voitures.js) avant le monstre : la grenade explose contre elle
-        const auto = p.type === 'grenade' && typeof Voitures !== 'undefined' ? Voitures.touche(trajet) : null;
-        if (auto && (!cible || hitbox_zombie(cible).x > Math.round(auto.fx * MONDE.largeur))) {
-            p.x = Math.round(auto.fx * MONDE.largeur) - p.largeur;
-            exploser(p);
-            return false;
+        // Un muret de pierre (murets.js) ou une voiture abandonnée (voitures.js) avant le monstre :
+        // la grenade explose contre lui
+        if (p.type === 'grenade') {
+            for (const obstacle of [typeof Murets !== 'undefined' && Murets, typeof Voitures !== 'undefined' && Voitures]) {
+                const o = obstacle ? obstacle.touche(trajet) : null;
+                if (o && (!cible || hitbox_zombie(cible).x > Math.round(o.fx * MONDE.largeur))) {
+                    p.x = Math.round(o.fx * MONDE.largeur) - p.largeur;
+                    exploser(p);
+                    return false;
+                }
+            }
         }
         if (cible) {
             if (p.type === 'grenade') exploser(p);
@@ -179,7 +178,7 @@ function update_balles(dt, largeurCanvas, hauteurCanvas) {
             return false;
         }
         // Ce que la mission met sur le chemin d'un tir : Brutus qui arrive (« La Débandade »), une caisse (« Retour à l'envoyeur »)
-        if (etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.balle(trajet)) return false;
+        if (du_mode('balle', trajet)) return false;
         if (p.portee <= 0) {
             if (p.type === 'grenade') exploser(p);
             return false;
@@ -236,6 +235,16 @@ function draw_arcs(ctx) {
 /* ---------- Dessin ---------- */
 function draw_balles(ctx) {
     for (const p of projectiles) {
+        // Munitions incendiaires (mode Vagues) : une traînée de feu derrière le projectile
+        if (p.feu) {
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = '#ff7a1a';
+            ctx.fillRect(p.x - 10, p.y - 2, p.largeur + 10, p.hauteur + 4);
+            ctx.globalAlpha = 0.8;
+            ctx.fillStyle = '#ffd23c';
+            ctx.fillRect(p.x - 4, p.y, p.largeur + 4, p.hauteur);
+            ctx.globalAlpha = 1;
+        }
         if (p.type === 'balle') {
             ctx.drawImage(img_balle, p.x, p.y, p.largeur, p.hauteur);
         } else if (p.type === 'plomb') {

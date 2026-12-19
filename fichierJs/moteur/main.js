@@ -2,6 +2,17 @@
    BOUCLE DE JEU, SCORE, VIES ET FIN DE PARTIE
    ========================================================================= */
 const canvas = document.getElementById('jeu');
+
+/* ---------- Le mode de jeu en cours ----------
+   Classique n'a pas de module ; Vagues (vagues.js) et Campagne (campagne.js) en ont un.
+   Le moteur demande au mode ce qui change chez lui (son décor, son miroir, sa fin de mission…)
+   par du_mode('decor'), sans tester le mode lui-même : un mode qui n'a pas la fonction ne fait rien.
+   (Vagues et Campagne sont chargés après ce fichier : on ne les lit qu'au moment de l'appel.) */
+const MODES = { vagues: () => Vagues, campagne: () => Campagne };
+function du_mode(nom, ...args) {
+    const module = MODES[etat.variante] && MODES[etat.variante]();
+    return module && module[nom] ? module[nom](...args) : undefined;
+}
 const ctx = canvas.getContext('2d', { alpha: false });   // opaque (le décor couvre tout) : moins de travail pour l'affichage
 
 
@@ -41,8 +52,7 @@ function dessiner() {
     // Décor en pixel art : la zone de combat (combat_decor.js), ou le camp d'entraînement pendant le tutoriel
     // (une mission de la campagne peut avoir son propre décor : la ville, le métro…)
     // (et en mode Vagues, le décor change après chaque boss)
-    const decorMission = etat.variante === 'campagne' && typeof Campagne !== 'undefined' ? Campagne.decor()
-        : etat.variante === 'vagues' && !etat.tuto && typeof Vagues !== 'undefined' ? Vagues.decor() : null;
+    const decorMission = du_mode('decor');
     const fond = decorMission || (etat.tuto && typeof decor_entrainement === 'function' ? decor_entrainement() : decor_combat());
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (MONDE.decalageY > 0) {
@@ -53,20 +63,20 @@ function dessiner() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     // Mission « à l'ouest » : on dessine le monde en miroir (le jeu, lui, ne change pas)
-    const miroir = etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.miroir();
+    const miroir = du_mode('miroir');
     if (miroir) ctx.setTransform(-MONDE.echelle, 0, 0, MONDE.echelle, canvas.width, MONDE.decalageY);
     else ctx.setTransform(MONDE.echelle, 0, 0, MONDE.echelle, 0, MONDE.decalageY);
 
     ctx.imageSmoothingEnabled = false;    // tout est en pixel art : net, sans flou
     ctx.drawImage(fond, 0, 0, MONDE.largeur, MONDE.hauteur);
     if (typeof Boxe !== 'undefined' && Boxe.actif()) return Boxe.dessiner(ctx);   // le ring, la foule, les deux boxeurs
-    if (etat.variante === 'campagne' && typeof Campagne !== 'undefined') Campagne.dessiner_sol(ctx);   // camion à escorter
+    du_mode('dessiner_sol', ctx);   // le camion à escorter…
     draw_zombies(ctx);
     draw_balles(ctx);
     draw_pouvoir(ctx);
     if (!joueur_enfume()) draw_joueur(ctx);   // (dans la fumée, il est déjà dessiné, dessous : emeutier.js)
-    if (etat.variante === 'campagne' && typeof Campagne !== 'undefined') Campagne.dessiner_nuit(ctx);   // mission de nuit
-    if (etat.variante === 'campagne' && typeof Campagne !== 'undefined') Campagne.dessiner_dessus(ctx);   // charges en vol, sous-titres
+    du_mode('dessiner_nuit', ctx);   // une mission de nuit
+    du_mode('dessiner_dessus', ctx);   // les charges en vol, les sous-titres…
     Nuit.dessiner(ctx);   // Classique et Vagues : la nuit qui tombe de temps en temps
     draw_flash_pouvoir(ctx);
 }
@@ -132,7 +142,7 @@ function mettre_discussion_en_pause(valeur) {
     pauseDiscussion = valeur;
     ecran_pause.classList.toggle('hidden', !valeur);
     Instructeur.figer(valeur);
-    if (typeof Campagne !== 'undefined') Campagne.figer_scene(valeur);
+    Campagne.figer_scene(valeur);
     if (valeur) Son.suspendreMusique(); else Son.reprendreMusique();
     Son.pauseBoucles(valeur);
 }
@@ -151,9 +161,8 @@ function reprendre_partie() {
     const compter = n => {
         if (!n) { arreter_decompte(); mettre_en_pause(false); return; }
         affichage.textContent = n;
-        affichage.classList.remove('hidden', 'anime');
-        void affichage.offsetWidth;     // (relance l'animation)
-        affichage.classList.add('anime');
+        affichage.classList.remove('hidden');
+        relancer(affichage, 'anime');
         Son.ton(n === 1 ? 660 : 440, 0, 0.08, { type: 'square', vol: 0.04 });
         reprise = setTimeout(() => compter(n - 1), DECOMPTE.pas);
     };
@@ -187,7 +196,7 @@ window.addEventListener('keydown', e => {
 }, true);
 
 document.addEventListener('keydown', e => {
-    if (typeof Vagues !== 'undefined' && Vagues.enBoutique()) return;        // la boutique est ouverte
+    if (etat.enCours && Vagues.enBoutique()) return;        // la boutique est ouverte (etat.enCours d'abord : une touche pendant le chargement)
     // Les réglages sont ouverts (la partie reste en pause dessous)
     if (!document.getElementById('options-overlay').classList.contains('hidden')) return;
     if (Touches.action(e.code) === 'pause' && (etat.enCours || scene_en_cours()) && !e.repeat) {
@@ -214,7 +223,7 @@ document.getElementById('btn-pause').addEventListener('click', ouvrir_pause);
 document.getElementById('btn-reprendre').addEventListener('click', fermer_pause);
 // Mission déjà finie (on écoutait le débriefing ou sa scène de fin) : on ne la quitte pas sans faire
 // le bilan, sinon ses crânes seraient perdus
-const mission_finie = () => etat.enCours && etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.termine();
+const mission_finie = () => etat.enCours && Boolean(du_mode('termine'));
 /* RECOMMENCER et ABANDONNER sont juste sous REPRENDRE : en pleine partie, il faut cliquer deux fois
    (rien à perdre à l'entraînement, dans une scène ou une fois la mission finie : un clic suffit) */
 const confirmations = [];   // de quoi oublier le premier clic de chaque bouton
@@ -259,6 +268,15 @@ avec_confirmation('btn-pause-menu', () => {
 });
 
 /* ---------- HUD ---------- */
+// Bandeau animé au centre de l'écran (vagues, nuit, objets ; mission : en plus petit)
+function afficher_bandeau(texte, mission = false) {
+    const b = document.getElementById('bandeau-vague');
+    b.textContent = texte;
+    b.classList.remove('hidden');
+    b.classList.toggle('bandeau-mission', mission);
+    relancer(b, 'anime');
+}
+
 function maj_hud() {
     ui.score.textContent = etat.score;
     ui.vies.textContent = etat.vies;
@@ -267,8 +285,6 @@ function maj_hud() {
     const achatPossible = etat.variante !== 'vagues' && etat.score >= etat.prixVie;
     ui.score.classList.toggle('score-ready', achatPossible);
     if (achatPossible && typeof Conseils !== 'undefined') Conseils.score_vert();
-    // La barre d'infos a pu changer de hauteur (un chiffre de plus) : la barre du boss suit
-    if (typeof boss !== 'undefined' && boss) placer_barre_boss();
 }
 
 function ajouter_score(points) {
@@ -277,24 +293,31 @@ function ajouter_score(points) {
     maj_hud();
 }
 
-function acheter_vie() {
-    // Mode Vagues : les vies s'achètent uniquement à la boutique
-    if (!etat.enCours || etat.variante === 'vagues' || etat.score < etat.prixVie) return;
+// Une vie payée, et la suivante plus chère (jusqu'au plafond)
+function payer_vie(plafond) {
     etat.score -= etat.prixVie;
     etat.vies++;
-    etat.prixVie = Math.min(CONFIG.prixVieMax, Math.floor(etat.prixVie * CONFIG.multiplicateurPrixVie));
+    etat.prixVie = Math.min(plafond, Math.floor(etat.prixVie * CONFIG.multiplicateurPrixVie));
+}
+
+function acheter_vie() {
+    // Mode Vagues : les vies s'achètent uniquement entre deux vagues (vagues.js)
+    if (!etat.enCours || etat.variante === 'vagues' || etat.score < etat.prixVie) return;
+    payer_vie(CONFIG.prixVieMax);
     maj_hud();
 }
 
 function perdre_vie() {
     if (!etat.enCours) return;
     // Mission de campagne déjà finie (camion détruit, boss passé) : son débriefing s'ouvre, on ne meurt plus
-    if (etat.variante === 'campagne' && typeof Campagne !== 'undefined' && Campagne.termine()) return;
+    if (du_mode('termine')) return;
     if (etat.tuto) {   // entraînement : on montre le coup, sans retirer de vie
         Son.effet('degat');
         joueur_touche();
         return;
     }
+    // Mode Vagues : le gilet pare-balles encaisse le coup à sa place
+    if (du_mode('gilet')) return;
     etat.vies--;
     etat.viesPerdues = (etat.viesPerdues || 0) + 1;
     maj_hud();
@@ -302,7 +325,8 @@ function perdre_vie() {
     Son.vibrer(1, 200);
     Missions.degat();
     joueur_touche();
-    if (etat.vies <= 0) game_over();
+    // (mode Vagues : la trousse de secours relève le joueur une fois)
+    if (etat.vies <= 0 && !du_mode('trousse')) game_over();
 }
 
 /* ---------- Boucle principale ---------- */
@@ -392,9 +416,11 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
     Son.reprendreMusique();
     Son.jouerAmbiance(tuto ? 'entrainement' : mode);
 
-    if (typeof Vagues !== 'undefined') { Vagues.arreter(); if (etat.variante === 'vagues') Vagues.demarrer(); }
-    if (typeof Campagne !== 'undefined') { Campagne.arreter(); if (etat.variante === 'campagne') Campagne.demarrer(); }
+    Vagues.arreter();
+    Campagne.arreter();
+    du_mode('demarrer');
     redimensionner();   // le canvas vient de s'afficher : on prend la taille de l'écran
+    dessiner();   // tout de suite : sinon la dernière image de la partie d'avant (ses restes) s'affiche un instant
     dernierInstant = performance.now();
     idAnimation = requestAnimationFrame(boucle);
 }
@@ -406,8 +432,8 @@ function quitter_partie() {
     Sauvegarde.sauver();   // les dernières secondes de la partie (victimes, temps…) ne sont pas perdues
     Son.pauseBoucles(false);
     if (typeof couper_voix_diva === 'function') couper_voix_diva();
-    if (typeof Vagues !== 'undefined') Vagues.arreter();
-    if (typeof Campagne !== 'undefined') { Campagne.fermer_scene(); Campagne.arreter(); }   // (une scène de fin de mission en cours se ferme)
+    Vagues.arreter();
+    Campagne.fermer_scene(); Campagne.arreter();   // (une scène de fin de mission en cours se ferme)
     if (typeof Tutoriel !== 'undefined') Tutoriel.arreter();
     if (typeof Instructeur !== 'undefined') Instructeur.cacher();
     relacher_commandes();
@@ -443,27 +469,25 @@ function habiller_fin() {
     document.getElementById('btn-mission-suivante').classList.add('hidden');
     document.getElementById('btn-retour-campagne').classList.add('hidden');
     document.getElementById('btn-retry').firstChild.textContent = T('RÉESSAYER') + ' ';
-    if (etat.variante === 'campagne' && typeof Campagne !== 'undefined') Campagne.fin();
+    du_mode('fin');
 }
 
 /* ---------- Bilan de la partie (écran de fin) ---------- */
 function remplir_bilan() {
-    const $b = id => document.getElementById(id);
-    const el = (tag, classe, texte) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texte !== undefined) e.textContent = texte; return e; };
 
     // Records du perso battus (seulement s'il y avait déjà un record à battre)
     const avant = etat.recordAvant, apres = etat.variante === 'campagne' ? {} : Records.lire(etat.perso, etat.mode, etat.variante), records = [];
     if (avant.vague > 0 && apres.vague > avant.vague) records.push(T('vague (avant : {n})', { n: avant.vague }));
     if (avant.temps > 0 && apres.temps > avant.temps) records.push(T('temps (avant : {n} s)', { n: avant.temps }));
     if (avant.score > 0 && apres.score > avant.score) records.push(T('score (avant : {n})', { n: avant.score }));
-    $b('bilan-vague').textContent = etat.variante === 'vagues' ? T('🌊 Vague atteinte : {n}', { n: etat.vague }) : '';
+    $('bilan-vague').textContent = etat.variante === 'vagues' ? T('🌊 Vague atteinte : {n}', { n: etat.vague }) : '';
     // (en campagne, la ligne est celle du record de la mission : Campagne.fin l'a déjà écrite)
-    if (etat.variante !== 'campagne') $b('bilan-records').textContent = records.length ? T('🏅 Nouveau record de {perso} : {liste} !', { perso: CONFIG.personnages[etat.perso].nom, liste: records.join(T(' et ')) }) : '';
+    if (etat.variante !== 'campagne') $('bilan-records').textContent = records.length ? T('🏅 Nouveau record de {perso} : {liste} !', { perso: CONFIG.personnages[etat.perso].nom, liste: records.join(T(' et ')) }) : '';
 
     // Victimes par espèce, avec la vignette du monstre (boss en premier, puis les plus nombreux)
     const especes = Object.entries(etat.tues).filter(([type]) => TYPES_ZOMBIE[type])
         .sort(([a, na], [b, nb]) => (est_boss(b) - est_boss(a)) || nb - na);
-    $b('bilan-tues').replaceChildren(...especes.map(([type, n]) => {
+    $('bilan-tues').replaceChildren(...especes.map(([type, n]) => {
         const case_ = el('span', 'bilan-espece' + (est_boss(type) ? ' boss' : ''));
         const c = el('canvas');
         c.width = c.height = 32;
@@ -475,12 +499,12 @@ function remplir_bilan() {
         case_.append(c, el('span', '', `×${n}`));
         return case_;
     }));
-    $b('bilan-tues-titre').textContent = especes.length ? T('Victimes : {n}', { n: especes.reduce((s, [, n]) => s + n, 0) }) : T('Aucune victime… les zombies te remercient.');
+    $('bilan-tues-titre').textContent = especes.length ? T('Victimes : {n}', { n: especes.reduce((s, [, n]) => s + n, 0) }) : T('Aucune victime… les zombies te remercient.');
 
     // Missions et succès obtenus pendant la partie
     const liste = (titre, noms) => (noms.length ? `${titre} (${noms.length}) : ${noms.join(', ')}` : '');
-    $b('bilan-missions').textContent = liste(T('🎯 Défis réussis'), etat.missions);
-    $b('bilan-succes').textContent = liste(T('🏆 Succès débloqués'), etat.succes);
+    $('bilan-missions').textContent = liste(T('🎯 Défis réussis'), etat.missions);
+    $('bilan-succes').textContent = liste(T('🏆 Succès débloqués'), etat.succes);
 }
 
 // La même partie, depuis le début (écran de fin, ou RECOMMENCER dans la pause)
