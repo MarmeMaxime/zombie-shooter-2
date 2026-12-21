@@ -2,8 +2,8 @@
    LE CHANTIER (chapitre 1, la réparation du mur) : tenir pendant que les
    réparateurs travaillent. Le mur avance tant qu'aucun zombie n'est près de
    lui ; sinon ils se mettent à l'abri et tout s'arrête. Mur fini : gagné.
-   Réglages de la mission (m.chantier) : seuil (à quelle distance un zombie
-   les fait fuir, en x du monde de référence), duree { normal, hardcore }.
+   Réglages de la mission (m.chantier), chacun { normal, hardcore } : seuil (à quelle
+   distance un zombie les fait fuir, en x du monde de référence), duree (secondes de travail).
    Une règle de mission : le moteur (campagne.js) l'appelle quand la mission
    a un champ « chantier » (REGLES_MISSION, histoire.js).
    ========================================================================= */
@@ -19,7 +19,7 @@ REGLES_MISSION.chantier = (() => {
     /* Le chantier avance tant qu'aucun zombie n'est près du mur ; sinon les
        réparateurs se mettent à l'abri et tout s'arrête. */
     function maj_chantier(dt) {
-        const seuil = m.chantier.seuil * MONDE.echelleX;
+        const seuil = m.chantier.seuil[etat.mode] * MONDE.echelleX;
         const arret = zombies.some(z => z.x < seuil);
         if (arret !== chantier.arret) { chantier.arret = arret; M.hud(); }
         if (arret) return;

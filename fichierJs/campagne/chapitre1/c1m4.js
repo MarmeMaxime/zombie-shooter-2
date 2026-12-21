@@ -9,7 +9,7 @@ MISSIONS_CAMPAGNE.push({
     // Arrivée des Joggeurs (le marathon de charité), et quelques videuses.
     chantier: {
         duree: { normal: 70, hardcore: 80 },         // secondes de travail pour réparer le mur
-        seuil: 250                                   // un zombie plus à gauche que ça : tout le monde se met à l'abri
+        seuil: { normal: 500, hardcore: 540 }        // un zombie plus à gauche que ça : tout le monde se met à l'abri
     },
     apparition: {
         normal: { depart: 1.43, min: 0.95, acceleration: 0.006, groupe: 0.1, joggeur: 0.2, tank: 0.06 },
