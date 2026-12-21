@@ -66,7 +66,7 @@ const Campagne = (() => {
     // 2 : la tente de Brutus, après « La Débandade » ; 3 : celle de Mira, après « La Casse » ;
     // 4 : celle de Lassie, après « Le Courant » ; 5 : le courant de la centrale, après « Dispersez-vous »)
     const ETAPES_CAMP = ['c1m4', 'c2m1', 'c3m5', 'c4m1', 'c4m3'];
-    const etape = () => ETAPES_CAMP.findLastIndex(reussieUneFois) + 1;
+    const etape = () => TRICHES.camp ?? ETAPES_CAMP.findLastIndex(reussieUneFois) + 1;
 
     /* ---------- Mission en cours ----------
        Les buts du moteur : « objectif » (nombre de zombies à repousser) et
@@ -224,7 +224,7 @@ const Campagne = (() => {
         // Les types spéciaux (part de chaque apparition), sinon un zombie normal
         let cumul = 0, type = 'normal';
         for (const t of ['tank', 'joggeur', 'infirmier', 'emeute', 'pondeuse', 'pourri', 'promeneur', 'mineur', 'emeutier', 'chanteuse']) { cumul += a[t] || 0; if (r < cumul) { type = t; break; } }
-        const z = creer_zombie(type, MONDE.largeur, MONDE.hauteur);
+        const z = creer_zombie(espece_voulue(type), MONDE.largeur, MONDE.hauteur);
         if (a.panique) z.vitesse *= a.panique;   // ils fuient quelque chose : ils courent plus vite
         appeler('apparu', z, a);
     }
@@ -355,6 +355,7 @@ const Campagne = (() => {
     // Renvoie ce qui a été battu (rien la toute première fois : il n'y avait pas de record à battre).
     const duree = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     function noter_record(id) {
+        if (etat.triche) return [];
         S().meilleurs ??= {};
         const tous = S().meilleurs[id] ??= {};
         const temps = Math.floor(etat.temps), vies = etat.vies, battus = [];
@@ -758,7 +759,7 @@ const Campagne = (() => {
        retrouvailles (« La Débandade »), le débriefing (dans une difficulté déjà réussie,
        celle choisie de préférence), et l'épilogue si c'est la fin d'un chapitre. */
     function lignes_outro(mi, perso = perso_outro(mi)) {
-        const mode = reussie(mi.id, difficulte_choisie) ? difficulte_choisie : reussie(mi.id, 'normal') ? 'normal' : 'hardcore';
+        const mode = [difficulte_choisie, 'normal', 'hardcore'].find(d => reussie(mi.id, d)) || difficulte_choisie;
         const lignes = [...(mi.brutus || [])];
         if (mi.debrief) lignes.push({ qui: par_perso(mi.debriefQui, perso) || 'sergent', texte: par_perso(mi.debrief, perso)[mode] });
         if (mi.sortie) lignes.push(...par_perso(mi.sortie, perso));
@@ -771,10 +772,27 @@ const Campagne = (() => {
     // Le perso de l'outro d'une mission qui se joue au choix : le dernier choisi
     const perso_outro = mi => (mi.persos ? (S().persoMission && S().persoMission[mi.id]) || mi.persos[0] : mi.perso);
 
+    // Joue l'outro d'une mission (puis son retour au camp et l'épilogue du chapitre, s'il y en a), sans jouer la mission
+    function revoir_outro(mi, ensuite, perso = perso_outro(mi)) {
+        // (un épilogue qui a sa scène se joue ensuite, dans son décor)
+        const ep = derniere_du_chapitre(mi) && EPILOGUES[mi.chapitre] && SCENES_CAMPAGNE['epilogue' + mi.chapitre] ? 'epilogue' + mi.chapitre : null;
+        const apresRetour = ep ? () => intro(ep, ensuite, EPILOGUES[mi.chapitre]) : ensuite;
+        // (et le retour au camp d'une mission qui en a un : m.retour)
+        const apresOutro = mi.retour && SCENES_CAMPAGNE[mi.id + 'retour'] ? () => intro(mi.id + 'retour', apresRetour, par_perso(mi.retour, perso)) : apresRetour;
+        intro(mi.id, apresOutro, lignes_outro(mi, perso), perso);
+    }
+
+    // L'intro ou l'outro d'une mission, même jamais jouée (la console de triche)
+    function voir_scene(id, outro, perso) {
+        // (la campagne pas encore commencée : retour au menu, ouvrir sa liste lancerait la première mission)
+        const ensuite = () => (introVue('c1m1') ? revenir_ecran() : retour_menu_principal());
+        if (outro) revoir_outro(mission(id), ensuite, perso || undefined); else intro(id, ensuite);
+    }
+
     function remplir_ecran() {
         const liste = $('campagne-liste');
         // La difficulté une seule fois, en haut (les boutons restent courts)
-        const lignes = [el('p', 'campagne-difficulte', T('Difficulté : {d}', { d: T(difficulte_choisie === 'normal' ? 'Normal' : 'Hardcore') }))];
+        const lignes = [el('p', 'campagne-difficulte', T('Difficulté : {d}', { d: T(Sauvegarde.donnees.sousCafe ? 'Sous café' : difficulte_choisie === 'normal' ? 'Normal' : 'Hardcore') }))];
         let derniere = null;
         for (const ch of CHAPITRES) {
             lignes.push(el('p', 'campagne-chapitre', T('Chapitre {n} — {titre}', { n: ch.numero, titre: T(ch.titre) })));
@@ -800,12 +818,7 @@ const Campagne = (() => {
                 if (ouverte && reussieUneFois(mi.id)) {
                     const outro = el('button', '', '🏁');
                     outro.title = T('Revoir l\'outro');
-                    // (un épilogue qui a sa scène se joue ensuite, dans son décor)
-                    const ep = derniere_du_chapitre(mi) && EPILOGUES[mi.chapitre] && SCENES_CAMPAGNE['epilogue' + mi.chapitre] ? 'epilogue' + mi.chapitre : null;
-                    const apresRetour = ep ? () => intro(ep, revenir_ecran, EPILOGUES[mi.chapitre]) : revenir_ecran;
-                    // (et le retour au camp d'une mission qui en a un : m.retour)
-                    const apresOutro = mi.retour && SCENES_CAMPAGNE[mi.id + 'retour'] ? () => intro(mi.id + 'retour', apresRetour, par_perso(mi.retour, perso_outro(mi))) : apresRetour;
-                    outro.addEventListener('click', () => { Son.bouton(); intro(mi.id, apresOutro, lignes_outro(mi), perso_outro(mi)); });
+                    outro.addEventListener('click', () => { Son.bouton(); revoir_outro(mi, revenir_ecran); });
                     boutons.append(outro);
                 }
                 const jouer = el('button', ouverte ? 'campagne-jouer' : '', T('JOUER'));
@@ -864,5 +877,7 @@ const Campagne = (() => {
         miroir: () => Boolean(m && m.miroir),
         decor: () => (!m ? null : premiere('fond') || (DECORS[m.decor] ? DECORS[m.decor]() : null)),
         pouvoir: () => (m ? premiere('pouvoir') : null),
+        cible: () => (m ? premiere('cible') : null),   // où la mission veut le perso (sa hauteur), ou null
+        finir: victoire => { if (m && !fini) terminer(victoire); }, voir_scene,   // la console de triche
         soin: () => { soins++; } };
 })();

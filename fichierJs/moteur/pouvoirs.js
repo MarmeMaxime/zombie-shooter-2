@@ -23,7 +23,7 @@ const cfg_pouvoir = () => CONFIG.pouvoirs[pouvoir.id];
 const pouvoir_mission = () => du_mode('pouvoir') || null;
 // Victimes nécessaires pour remplir la jauge (moins avec les améliorations des Vagues)
 const kills_requis = () => { const pm = pouvoir_mission(); return pm ? pm.kills : Math.max(5, Math.round(cfg_pouvoir().kills * pouvoir.reduction)); };
-const pouvoir_pret = () => pouvoir.charge >= kills_requis();
+const pouvoir_pret = () => TRICHES.pouvoir || pouvoir.charge >= kills_requis();
 
 function reset_pouvoir(perso) {
     Object.assign(pouvoir, { id: CONFIG.personnages[perso].pouvoir, charge: 0, rafale: 0, obus: [], ondes: [], eclair: 0, reduction: 1 });
@@ -224,7 +224,7 @@ function draw_flash_pouvoir(ctx) {
 const texte_pouvoir = document.getElementById('pouvoir-hud');
 
 function maj_hud_pouvoir() {
-    const p = Math.min(1, pouvoir.charge / kills_requis());
+    const p = pouvoir_pret() ? 1 : pouvoir.charge / kills_requis();
     const pm = pouvoir_mission(), pret = p >= 1 && !(pm && !pm.peut());   // (« Mèche courte » : plus de charge à poser)
     texte_pouvoir.textContent = pret ? T('★ PRÊT') : `★ ${Math.floor(p * 100)}%`;   // court : la barre doit tenir entre les boutons
     texte_pouvoir.classList.toggle('pret', pret);

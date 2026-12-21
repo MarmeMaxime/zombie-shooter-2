@@ -53,6 +53,9 @@
         ];
     }
 
+    // La ligne « Sous café » : seulement pour qui en a déjà bu
+    const connait_cafe = () => Sauvegarde.donnees.sousCafe || PERSOS.some(p => ['classique', 'vagues'].some(v => { const r = Records.lire(p, 'cafe', v); return r.temps || r.vague; }));
+
     // Le record d'un mode : celui du perso, ou le meilleur de tous (avec le nom de son auteur)
     function record(mode, variante) {
         const cle = variante === 'vagues' ? 'vague' : 'temps';
@@ -84,7 +87,7 @@
         aide();
         $('stats-records').replaceChildren(
             el('tr', '', el('th'), avec_aide(el('th', '', T('♾ CLASSIQUE')), 'classique'), avec_aide(el('th', '', T('🌊 VAGUES')), 'vagues')),
-            ...[['normal', 'Normal'], ['hardcore', 'Hardcore']].map(([mode, nom]) => el('tr', '', el('th', '', T(nom)), avec_aide(record(mode, 'classique'), 'classique'), avec_aide(record(mode, 'vagues'), 'vagues'))));
+            ...[['normal', 'Normal'], ['hardcore', 'Hardcore'], ...(connait_cafe() ? [['cafe', 'Sous café']] : [])].map(([mode, nom]) => el('tr', '', el('th', '', T(nom)), avec_aide(record(mode, 'classique'), 'classique'), avec_aide(record(mode, 'vagues'), 'vagues'))));
         $('stats-chasse').replaceChildren(...chasse());
     }
 

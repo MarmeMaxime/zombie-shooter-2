@@ -16,9 +16,11 @@ const statsPerso = perso => {
 
 /* Records de chaque perso, par difficulté et par mode :
    stats.persos[perso].records['normal-classique'] = { temps, score },
-   stats.persos[perso].records['hardcore-vagues'] = { vague, score }, etc.
+   stats.persos[perso].records['hardcore-vagues'] = { vague, score }, etc. (et 'cafe-…' : cafe_bizarre.js)
    Une ancienne sauvegarde reprend le meilleur temps déjà connu du perso. */
 const Records = {
+    // Le nom sous lequel ranger un record : sous café, ils sont à part
+    mode: (mode = etat.mode, cafe = etat.sousCafe) => (cafe ? 'cafe' : mode),
     // Sauvegarde d'avant les records : son meilleur temps était celui du Classique (une seule fois).
     // Appelé aussi au lancement d'une mission : ensuite, le meilleur temps compte la campagne
     migrer(perso) {
@@ -37,8 +39,8 @@ const Records = {
     },
     // Garde le meilleur de chaque valeur pour la partie en cours (pas pendant l'entraînement)
     maj(valeurs) {
-        if (etat.tuto || etat.variante === 'campagne') return;
-        const r = Records.lire(etat.perso, etat.mode, etat.variante);
+        if (etat.tuto || etat.triche || etat.variante === 'campagne') return;
+        const r = Records.lire(etat.perso, Records.mode(), etat.variante);
         for (const [cle, v] of Object.entries(valeurs)) r[cle] = Math.max(r[cle] || 0, v);
     }
 };

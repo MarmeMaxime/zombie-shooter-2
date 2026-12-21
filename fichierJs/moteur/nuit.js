@@ -40,6 +40,7 @@ function yeux(z) {
         case 'promeneur': return [[28, 8]];
         case 'emeutier': return [[28, 8]];    // (son œil dépasse du bandana)
         case 'chien': return [[10, 24]];
+        case 'danseur': return z.danseur.etat === 'tour' ? [] : image(OEIL_ZOMBIE).map(([x, y]) => [62 - x, y]);   // (il regarde à droite)
         case 'chanteuse': return [[29, 10]];  // tirée du Tank
         case 'mineur': return z.mineur.etat === 'marche' ? image(SPRITES_MINEUR.oeil) : [];
         case 'ferrailleur': return z.fer && z.fer.creuse > 0 ? [[31, 59]] : [[27, 39]];   // sprite de 128 px
@@ -81,7 +82,13 @@ function dessiner_lampe(ctx, neons, intensite = 1) {
     ctx.save();
     ctx.globalAlpha = intensite;
     ctx.fillStyle = '#ffe070';
-    for (const z of zombies) for (const [ex, ey] of yeux(z)) if (!dans_la_fumee(z.x + ex, z.y + ey)) ctx.fillRect(Math.round(z.x + ex), Math.round(z.y + ey), 2, 2);
+    for (const z of zombies) {
+        const e = z.taille / TYPES_ZOMBIE[z.type].config.taille;   // (géant ou mini : la console de triche)
+        for (const [ex, ey] of yeux(z)) {
+            const x = a_l_envers(z) ? z.x + z.taille - ex * e - 2 : z.x + ex * e, y = z.y + ey * e;
+            if (!dans_la_fumee(x, y)) ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+        }
+    }
     // La croix rouge de l'Infirmier (sur sa coiffe) se voit dans le noir : on sait qui viser en premier
     ctx.fillStyle = '#ff4040';
     for (const z of zombies) if (z.type === 'infirmier') {
@@ -152,8 +159,14 @@ const Nuit = (() => {
         else if (!deNuit && cible === 1) lever(false);
     }
 
+    // La nuit tombe, ou le jour se lève (la console de triche) ; rend true s'il fait maintenant nuit
+    function basculer() {
+        if (cible) lever(); else tomber();
+        return cible === 1;
+    }
+
     return {
-        demarrer, maj, regler,
+        demarrer, maj, regler, actif, basculer,
         dessiner: ctx => { if (actif()) dessiner_lampe(ctx, neons, niveau); },
         // Bonus de points des victimes faites de nuit (une fois la nuit vraiment tombée)
         bonus: () => (actif() && niveau >= 0.5 ? CONFIG.nuit.bonusPoints : 1)

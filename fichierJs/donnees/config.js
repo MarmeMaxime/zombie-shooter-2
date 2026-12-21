@@ -399,6 +399,22 @@ const CONFIG = {
         zigzag: 150                // lâché : vitesse verticale de ses zigzags
     },
 
+    // Le Danseur (seulement avec le disco : le café bizarre, ou la console) : il glisse à reculons,
+    // tourne et prend la pose ; les zombies autour dansent alors sur place (danseur.js)
+    danseur: {
+        invoque: true,             // les apparitions ordinaires l'ignorent : il a son propre rythme
+        taille: 64,
+        points: 40,
+        pv: 2,
+        vitesseMin: 80,
+        vitesseAleatoire: 15,
+        dureeImage: 0.16,          // 6 images par pas (assets/monstres/danseur/, tirées du Zombie)
+        glisse: 3.2, tour: 0.8, pose: 2,   // secondes de chaque moment
+        rayon: 230,                // jusqu'où la pose fait danser les autres (px du monde)
+        premier: 15, attente: 35,  // secondes avant le premier, puis entre deux (environ)
+        chapeau: 12                // secondes pendant lesquelles son chapeau reste par terre
+    },
+
     // La Diva (hardcore seulement) : elle s'arrête et chante ; si elle va au bout de son
     // air, une horde accourt (chanteuse.js).
     chanteuse: {

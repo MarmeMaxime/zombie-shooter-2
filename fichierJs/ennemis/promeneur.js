@@ -70,7 +70,8 @@ TYPES_ZOMBIE.chien = {
             // La laisse, de la main du maître au collier, un peu détendue
             const [mx, my] = SPRITES_PROMENEUR.main[m.etape % SPRITES_PROMENEUR.main.length];
             const [cx, cy] = SPRITES_PROMENEUR.collier[c.etape % SPRITES_PROMENEUR.collier.length];
-            const x0 = m.x + mx * m.taille / 64, y0 = m.y + my * m.taille / 64;
+            // (l'un ou l'autre peut être dessiné retourné : le dessin en cours suit le chien, pas le maître)
+            const x0 = retourner(c, retourner(m, m.x + mx * m.taille / 64)), y0 = m.y + my * m.taille / 64;
             const x1 = c.x + cx * c.taille / 48, y1 = c.y + cy * c.taille / 48;
             ctx.save();
             ctx.strokeStyle = '#b8282a';

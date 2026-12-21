@@ -258,7 +258,9 @@ const Succes = (() => {
         }
     }
 
+    // (une partie trichée ne compte pas : etat.triche, triche.js)
     function zombie_tue(type, tir) {
+        if (etat.triche) return;
         const t = SV().stats.tues;
         t[type] = (Number(t[type]) || 0) + 1;
         if (est_boss(type)) SV().stats.bossTues++;
@@ -268,6 +270,7 @@ const Succes = (() => {
 
     // Appelé une fois par seconde pendant la partie
     function seconde() {
+        if (etat.triche) return;
         const st = SV().stats;
         st.meilleurTemps[etat.mode] = Math.max(Number(st.meilleurTemps[etat.mode]) || 0, Math.floor(etat.temps));
         st.meilleurScore[etat.mode] = Math.max(Number(st.meilleurScore[etat.mode]) || 0, etat.gagnes);
@@ -277,6 +280,7 @@ const Succes = (() => {
     }
 
     function fin_partie() {
+        if (etat.triche) return;
         const st = SV().stats;
         st.parties++;
         if (!st.persosJoues.includes(etat.perso)) st.persosJoues.push(etat.perso);
@@ -287,6 +291,7 @@ const Succes = (() => {
 
     // Compteur générique de la sauvegarde (esquives, sprints stoppés…)
     function compter(stat, combien = 1) {
+        if (etat.triche) return;
         SV().stats[stat] = (Number(SV().stats[stat]) || 0) + combien;
         verifier();
     }

@@ -167,7 +167,7 @@ const Vagues = (() => {
 
     function apparaitre(type) {
         if (type === 'boss') faire_apparaitre_boss(MONDE.largeur, MONDE.hauteur);
-        else creer_zombie(type, MONDE.largeur, MONDE.hauteur).vitesse *= vitesse_monstres();
+        else creer_zombie(espece_voulue(type), MONDE.largeur, MONDE.hauteur).vitesse *= vitesse_monstres();
     }
 
     let restantAffiche = -1;
@@ -183,7 +183,7 @@ const Vagues = (() => {
         boutique = true;
         joueur.incendiaire = false;   // (les munitions incendiaires ne durent qu'une vague)
         const st = Sauvegarde.donnees.stats;
-        st.meilleureVague = Math.max(st.meilleureVague || 0, numero);
+        if (!etat.triche) st.meilleureVague = Math.max(st.meilleureVague || 0, numero);
         Records.maj({ vague: numero });
         if (typeof Succes !== 'undefined') Succes.verifier();
         Son.effet('succes');
@@ -367,6 +367,19 @@ const Vagues = (() => {
         mettre_en_pause(false);
         suivante();
     }
+    // Les quatre objets d'un coup (la console de triche) : en pleine vague, ils servent tout de suite
+    function tout_donner() {
+        for (const o of OBJETS) sac[o.id] = true;
+        if (boutique) { remplir(); maj_hud_objets(); } else sortir_objets();
+    }
+    // Va tout de suite à la vague n (la console de triche)
+    function aller(n) {
+        plan = preparer(n);
+        if (boutique) return vague_suivante();
+        zombies.length = 0;
+        if (boss) fin_boss();
+        suivante();
+    }
     $('btn-vague-suivante').addEventListener('click', vague_suivante);
     $('btn-acheter-vie').addEventListener('click', acheter_une_vie);
 
@@ -382,7 +395,7 @@ const Vagues = (() => {
     }
 
     return {
-        demarrer, maj, arreter, vague_suivante, decor, gilet, trousse,
+        demarrer, maj, arreter, vague_suivante, aller, tout_donner, rafraichir: remplir, decor, gilet, trousse,
         enBoutique: () => boutique,
         // Pour le simulateur (outils/simulation.js) : la boutique, comme un joueur la voit
         propositions: () => propositions.map(a => a.id),

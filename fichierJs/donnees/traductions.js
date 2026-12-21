@@ -5,6 +5,25 @@
    Les langues « zombie » et « renard » n'ont pas de dictionnaire : elles sont générées (i18n.js).
    ========================================================================= */
 const TRADUCTIONS = {
+    // ---------- Le café bizarre (cafe_bizarre.js) ----------
+    '☕ SOUS CAFÉ · demander l\'antidote': ['☕ ON COFFEE · ask for the antidote', '☕ BAJO CAFÉ · pedir el antídoto'],
+    'Sous café': ['On coffee', 'Bajo café'],
+    '🧪 L\'antidote, vite': ['🧪 The antidote, quick', '🧪 El antídoto, rápido'],
+    '☕ Et ce café bizarre ?': ['☕ What about that weird coffee?', '☕ ¿Y ese café raro?'],
+    'LE CAFÉ BIZARRE': ['THE WEIRD COFFEE', 'EL CAFÉ RARO'],
+    '⚠ L\'écran tangue et ondule, et des lumières de toutes les couleurs bougent sans arrêt. Cela peut donner la nausée. À éviter si tu es sensible aux lumières ou si tu as vite le mal des transports.': ['⚠ The screen sways and ripples, and lights of every colour never stop moving. It can make you feel sick. Best avoided if you are sensitive to lights or prone to motion sickness.', '⚠ La pantalla se balancea y ondula, y luces de todos los colores se mueven sin parar. Puede dar náuseas. Evítalo si eres sensible a las luces o te mareas con facilidad.'],
+    'Toutes tes parties se joueront ainsi, avec les règles du Hardcore. Pour que ça s\'arrête : demande l\'antidote à Monsieur Andrée.': ['All your games will be played like this, with Hardcore rules. To make it stop: ask Monsieur Andrée for the antidote.', 'Todas tus partidas se jugarán así, con las reglas del Hardcore. Para que pare: pídele el antídoto a Monsieur Andrée.'],
+    'BOIRE QUAND MÊME': ['DRINK IT ANYWAY', 'BEBERLO IGUALMENTE'],
+    'NON, MERCI': ['NO, THANKS', 'NO, GRACIAS'],
+    'Cul sec. Cela a un goût de chaussette, mais les murs vont se rasseoir.': ['Bottoms up. It tastes of sock, but the walls will sit back down.', 'De un trago. Sabe a calcetín, pero las paredes volverán a sentarse.'],
+    'Celui-là ? Il était déjà périmé avant la fin du monde. Croyez-moi, ce n\'est pas une bonne idée.': ['That one? It had already expired before the end of the world. Believe me, it is not a good idea.', '¿Ese? Ya estaba caducado antes del fin del mundo. Créame, no es buena idea.'],
+    'Vous l\'aurez voulu. J\'ai l\'antidote derrière le comptoir : il suffira de me le demander.': ['You asked for it. I keep the antidote behind the counter: you need only ask.', 'Usted lo ha querido. Tengo el antídoto detrás del mostrador: bastará con pedírmelo.'],
+    'Voilà une décision raisonnable. On en prend peu, dans ma boutique.': ['A sensible decision. Few are made in my shop.', 'Una decisión sensata. En mi tienda se toman pocas.'],
+    'L\'antidote est derrière moi. Il suffit de demander.': ['The antidote is right behind me. You need only ask.', 'El antídoto está detrás de mí. Basta con pedirlo.'],
+    'Non, je n\'ai qu\'un seul nez. Vous devriez vous asseoir.': ['No, I have only the one nose. You should sit down.', 'No, solo tengo una nariz. Debería sentarse.'],
+    'Le monsieur au chapeau ? Je ne vois personne. Buvez de l\'eau.': ['The gentleman in the hat? I see no one. Drink some water.', '¿El señor del sombrero? No veo a nadie. Beba agua.'],
+    'Le sol ne bouge pas. J\'ai vérifié ce matin.': ['The floor is not moving. I checked this morning.', 'El suelo no se mueve. Lo comprobé esta mañana.'],
+    'Vous saluez mon moulin. Il apprécie.': ['You are greeting my grinder. It is touched.', 'Está saludando a mi molinillo. Lo agradece.'],
     // ---------- Écran titre, menu ----------
     'ILS ARRIVENT…': ['THEY\'RE COMING…', 'YA VIENEN…'],
     'Survivez. Ouvrez des caisses. Regrettez.': ['Survive. Open crates. Regret it.', 'Sobrevive. Abre cajas. Arrepiéntete.'],

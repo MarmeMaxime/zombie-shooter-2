@@ -553,6 +553,11 @@ const Son = (() => {
 
         // Le chien du Promeneur : lâché, il aboie ; touché, il couine
         aboiement: () => [0, 0.16].forEach(d => { ton(420, d, 0.09, { type: 'square', vol: 0.06, f2: 260 }); bruit(d, 0.07, { vol: 0.08, filtre: 1400, type: 'bandpass' }); }),
+        // Le Danseur : quelques notes de basse funk à son arrivée, une cymbale quand il prend la pose
+        danseur: () => [[82.4, 0], [82.4, 0.25], [98, 0.38], [110, 0.63], [123.5, 0.88], [110, 1.01], [146.8, 1.26], [82.4, 1.51]].forEach(([f, d]) => {
+            ton(f, d, 0.13, { type: 'sawtooth', vol: 0.09, f2: f * 0.97 }); ton(f * 2, d, 0.06, { type: 'square', vol: 0.03 });
+        }),
+        pose: () => { bruit(0, 0.5, { vol: 0.09, filtre: 7000, type: 'highpass' }); ton(1318, 0, 0.12, { type: 'triangle', vol: 0.07 }); ton(1760, 0.1, 0.25, { type: 'triangle', vol: 0.07 }); },
         couinement: () => ton(1100, 0, 0.22, { type: 'triangle', vol: 0.06, f2: 1600 }),
         // Le Ferrailleur : une pièce d'armure arrachée, la ferraille qui roule, il creuse, il se rhabille
         clang: () => { ton(820 + Math.random() * 300, 0, 0.35, { type: 'square', vol: 0.04, f2: 610 }); ton(1930, 0, 0.25, { type: 'sine', vol: 0.05 }); bruit(0, 0.08, { vol: 0.12, filtre: 4000, type: 'highpass' }); },

@@ -29,6 +29,7 @@ REGLES_MISSION.monteCharge = (() => {
             c = { charge: 0, max: cfg().duree[etat.mode], perte: cfg().perte[etat.mode], dits: new Set(), affiche: -1, loin: 0, rappel: 0, pret: false, orage: false };
         },
         arreter() { c = null; },
+        cible: () => (c ? cfg().zone[etat.mode] : null),   // (pour la console de triche : où se mettre)
         part,   // (la charge, de 0 à 1 : le simulateur la note)
         maj(dt) {
             if (!c) return false;

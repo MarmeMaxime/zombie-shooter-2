@@ -120,6 +120,9 @@ function y_aleatoire(hauteurCanvas) {
     return yMin + Math.random() * (yMax - yMin);
 }
 
+// Le type d'un monstre qui arrive de lui-même : une seule espèce, si la console de triche l'a demandé
+const espece_voulue = type => TRICHES.seul || type;
+
 function creer_zombie(type, largeurCanvas, hauteurCanvas) {
     const cfg = TYPES_ZOMBIE[type].config;
     const z = {
@@ -134,9 +137,17 @@ function creer_zombie(type, largeurCanvas, hauteurCanvas) {
         etape: 0
     };
     if (cfg.delaiTeleport) z.teleport = { chrono: cfg.delaiTeleport, annonce: false, y: z.y };
+    if (TRICHES.taille !== 1) changer_taille(z, TRICHES.taille);
     if (comportement(z).creer) comportement(z).creer(z);
     zombies.push(z);
     return z;
+}
+
+// Un monstre plus grand ou plus petit que d'habitude, les pieds sur la même ligne (la console de triche)
+function changer_taille(z, facteur) {
+    const taille = TYPES_ZOMBIE[z.type].config.taille * facteur;
+    z.y += z.taille - taille;
+    z.taille = taille;
 }
 
 function intervalle_apparition(type, tempsJeu) {
@@ -170,7 +181,7 @@ function gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
             const special = type !== 'normal';
             if (special && speciaux >= parMode(CONFIG.apparitions.maxSpeciaux)) continue;   // il attend une place
             chronos[type] = 0;
-            creer_zombie(type, largeurCanvas, hauteurCanvas);
+            creer_zombie(espece_voulue(type), largeurCanvas, hauteurCanvas);
             if (special) {
                 speciaux++;
                 // il prend la place d'un zombie normal (ou d'une partie ; plus pour ceux qui viennent à plusieurs)
@@ -303,6 +314,7 @@ function zombie_passe(z) {
 }
 
 function update_zombies(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
+    if (TRICHES.gel) { update_eclats(dt); update_cadavres(dt); return; }   // figés : seuls les corps finissent de tomber
     grogner(dt);
     piloter_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu);
     update_crachats(dt);
@@ -387,10 +399,16 @@ function decaler_monde(dx) {
     for (const z of zombies) if (!z.surCamion) decaler(z);
     for (const c of cadavres) { decaler(c); c.particules.forEach(decaler); c.poussiere.forEach(decaler); }
     for (const liste of [typeof jambesPourries !== 'undefined' && jambesPourries, typeof eclaboussures !== 'undefined' && eclaboussures, typeof eclats !== 'undefined' && eclats,
-        typeof fumigenes !== 'undefined' && fumigenes, typeof fumees !== 'undefined' && fumees, effets]) {
+        typeof fumigenes !== 'undefined' && fumigenes, typeof fumees !== 'undefined' && fumees, typeof chapeaux !== 'undefined' && chapeaux, effets]) {
         if (liste) liste.forEach(decaler);
     }
 }
+
+// Dessiné retourné : le moonwalk de la console, ou un zombie que le Danseur fait danser (il se tourne en rythme).
+// Pas le Candidat : le trait qui annonce son tir partirait du mauvais côté
+const a_l_envers = z => z.type !== 'candidat' && TRICHES.moonwalk !== (z.danse > 0 && Math.floor(etat.temps * 3) % 2 === 1);
+// Où tombe un point x de son dessin, s'il est retourné
+const retourner = (z, x) => (a_l_envers(z) ? 2 * z.x + z.taille - x : x);
 
 function draw_zombies(ctx) {
     draw_cadavres(ctx);
@@ -399,8 +417,11 @@ function draw_zombies(ctx) {
         if (z.teleport && z.teleport.annonce) dessiner_annonce(ctx, z);
 
         const comp = comportement(z);
+        const retourne = a_l_envers(z);
+        if (retourne) { ctx.save(); ctx.translate(2 * z.x + z.taille, 0); ctx.scale(-1, 1); }
         if (comp.dessiner) comp.dessiner(ctx, z);
         else { const imgs = images_zombie(z); ctx.drawImage(imgs[z.etape % imgs.length], z.x, z.y, z.taille, z.taille); }
+        if (retourne) ctx.restore();
 
         if (z === boss) continue;   // la barre de vie d'un boss est en haut de l'écran
 

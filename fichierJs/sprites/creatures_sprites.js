@@ -41,6 +41,11 @@ const SPRITES_MINEUR = {
     lampe: [[25, 3], [26, 4], [25, 4], [25, 4], [26, 4], [28, 4]],
     oeil: [[28, 8], [29, 9], [28, 9], [28, 9], [29, 9], [31, 9]]
 };
+// Le Danseur (tiré du Zombie : zombies_derives.js), tourné vers la droite ; chute : sans son chapeau
+const SPRITES_DANSEUR = {
+    marche: images('monstres/danseur/marche', 6), pose: images('monstres/danseur/pose', 1),
+    chute: images('monstres/danseur/chute', 1), chapeau: images('monstres/danseur/chapeau', 1)
+};
 // L'Émeutier (tiré du Zombie : zombies_derives.js)
 const SPRITES_EMEUTIER = { marche: images('monstres/emeutier/marche', 6) };
 // bouche : où naissent les notes de musique, pour chaque image du chant (pixels du sprite)

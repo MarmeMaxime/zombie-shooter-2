@@ -65,7 +65,7 @@ TYPES_ZOMBIE.mineur = {
             const pied = z.x + z.taille / 2, sol = z.y + z.taille - 2;
             if (m.etat === 'creuse') { dessiner_monticule(ctx, pied, sol); return; }
             if (m.etat === 'marche') {
-                if (m.trou && m.trou.age < 3) dessiner_trou(ctx, m.trou);   // (pendant la sortie, le trou est dans ses images)
+                if (m.trou && m.trou.age < 3) dessiner_trou(ctx, { ...m.trou, x: retourner(z, m.trou.x) });   // (pendant la sortie, le trou est dans ses images)
                 ctx.drawImage(img, z.x, z.y, z.taille, z.taille);
                 return;
             }

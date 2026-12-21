@@ -59,6 +59,7 @@
 
     function dans_les_ecrans(b, appui) {
         if (tirManette || axeManette || avanceManette) { relacher_commandes(); tirManette = axeManette = avanceManette = false; }
+        if (visible('triche-overlay')) { if (appui('b')) cliquer('btn-close-triche'); return; }
         // L'écran PAUSE (aussi par-dessus une discussion ; les réglages, eux, passent devant)
         if (visible('pause-overlay') && !visible('options-overlay')) {
             if (appui('start') || appui('a')) fermer_pause();

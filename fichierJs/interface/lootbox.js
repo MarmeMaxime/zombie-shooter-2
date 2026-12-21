@@ -152,8 +152,8 @@ const Loot = (() => {
     }
 
     // Tire un objet (sans rien modifier) : sert aussi à remplir la roulette
-    function tirer_objet(presque = false) {
-        const r = tirer_rarete(presque);
+    function tirer_objet(presque = false, rang = null) {
+        const r = rang ? rarete(rang) : tirer_rarete(presque);
         if (r.id === 'commun' && Math.random() < 0.5) {
             const id = hasard(Object.keys(LOOT.dechets));
             return { ...LOOT.dechets[id], type: 'dechet', id, rarete: r };
@@ -179,7 +179,7 @@ const Loot = (() => {
         L().cranes -= LOOT.prix;
         L().ouvertes++;
 
-        const objet = tirer_objet();
+        const objet = tirer_objet(false, TRICHES.rarete);   // (un rang imposé : la console de triche)
 
         let doublon = false;
         if (objet.type === 'skin') {
@@ -355,6 +355,14 @@ const REPLIQUES = {
         'Le Soldat dort en armure. Moi, en gilet. Chacun sa tenue de nuit.',
         'Le Soldat range toujours sa chaise. Les forces spéciales, cela se voit à ces choses-là.',
         'Le Soldat me rend toujours sa tasse propre. C\'est tout ce que je sais de sa vie privée.'
+    ],
+    // Le client a bu le café bizarre (cafe_bizarre.js)
+    sousCafe: [
+        'L\'antidote est derrière moi. Il suffit de demander.',
+        'Non, je n\'ai qu\'un seul nez. Vous devriez vous asseoir.',
+        'Le monsieur au chapeau ? Je ne vois personne. Buvez de l\'eau.',
+        'Le sol ne bouge pas. J\'ai vérifié ce matin.',
+        'Vous saluez mon moulin. Il apprécie.'
     ],
     attenteCaisse: [
         'Je détourne le regard. Par politesse.',
@@ -807,7 +815,9 @@ const LootUI = (() => {
     /* ---------- La réserve du torréfacteur ---------- */
     const grains_achetables = () => Math.floor(Loot.solde() / LOOT.cafe.cranesParGrain);
     function maj_cafe() {
-        const ouvert = Loot.cafe_ouvert();
+        const { sousCafe } = Sauvegarde.donnees, ouvert = Loot.cafe_ouvert() || sousCafe;   // (l'antidote reste toujours à portée)
+        $('btn-bizarre').textContent = T(sousCafe ? '🧪 L\'antidote, vite' : '☕ Et ce café bizarre ?');
+        $('btn-bizarre').disabled = enCours;
         for (const id of ['onglet-cafe', 'bloc-grains']) $(id).classList.toggle('hidden', !ouvert);
         const g = Loot.grains(), max = grains_achetables();
         $('solde-grains').textContent = nombre(g);
@@ -835,6 +845,7 @@ const LootUI = (() => {
     // Ce qu'il peut dire en ce moment : certaines phrases attendent un perso débloqué ou un monstre croisé
     function repertoire(liste) {
         const { persos, protips } = REPLIQUES, connus = (o, test) => Object.keys(o).filter(test).flatMap(k => o[k]);
+        if (liste === 'cafe' && Sauvegarde.donnees.sousCafe) return REPLIQUES.sousCafe;
         if (liste === 'cafe') return [...REPLIQUES.cafe, ...connus(persos, Deblocage.est_debloque)];
         if (liste === 'protips') return [...protips.jeu, ...connus(protips.persos, Deblocage.est_debloque), ...connus(protips.monstres, m => Sauvegarde.donnees.bestiaire.includes(m))];
         return REPLIQUES[liste];
@@ -876,6 +887,7 @@ const LootUI = (() => {
         }, 75);
     }
     const parler = liste => dire($('loot-resultat'), T(piocher(liste)), { protip: liste === 'protips', clic: bavarder });
+    const dit = phrase => dire($('loot-resultat'), phrase, { clic: bavarder });   // une phrase précise (cafe_bizarre.js)
     // On clique sur lui : il bavarde, et une fois sur trois il donne un protip
     let bavardages = 0;
     function bavarder() {
@@ -1120,5 +1132,5 @@ const LootUI = (() => {
     for (const n of LOOT.lots) $('btn-ouvrir-' + n).addEventListener('click', () => ouvrir_caisse(n));
 
     maj_soldes();
-    return { maj_soldes, dire, occupe: () => enCours };   // (dire et occupe : la boutique premium, premium.js)
+    return { maj_soldes, dire, dit, occupe: () => enCours };   // (dire et occupe : la boutique premium, premium.js)
 })();

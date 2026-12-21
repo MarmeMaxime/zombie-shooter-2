@@ -22,14 +22,16 @@
 ### [sauvegarde.js](fichierJs/donnees/sauvegarde.js)
 
 - **Sauvegarde** ([l. 16](fichierJs/donnees/sauvegarde.js#L16)) — module : SAUVEGARDE - Une seule sauvegarde, versionnée, dans le stockage du navigateur.
-  - **Sauvegarde.donnees** ([l. 153](fichierJs/donnees/sauvegarde.js#L153))
-  - **Sauvegarde.sauver** ([l. 161](fichierJs/donnees/sauvegarde.js#L161))
-  - **Sauvegarde.point_de_restauration** ([l. 184](fichierJs/donnees/sauvegarde.js#L184)) : raison : le texte en français (traduit à l'affichage, menu.js), params :
-  - **Sauvegarde.historique** ([l. 179](fichierJs/donnees/sauvegarde.js#L179))
-  - **Sauvegarde.restaurer** ([l. 200](fichierJs/donnees/sauvegarde.js#L200))
-  - **Sauvegarde.telecharger** ([l. 209](fichierJs/donnees/sauvegarde.js#L209))
-  - **Sauvegarde.analyser** ([l. 223](fichierJs/donnees/sauvegarde.js#L223)) : Renvoie { ok, message, retouche } ; n'applique rien si le fichier est invalide
-  - **Sauvegarde.importer** ([l. 233](fichierJs/donnees/sauvegarde.js#L233))
+  - **Sauvegarde.donnees** ([l. 155](fichierJs/donnees/sauvegarde.js#L155))
+  - **Sauvegarde.sauver** ([l. 163](fichierJs/donnees/sauvegarde.js#L163))
+  - **Sauvegarde.point_de_restauration** ([l. 186](fichierJs/donnees/sauvegarde.js#L186)) : raison : le texte en français (traduit à l'affichage, menu.js), params :
+  - **Sauvegarde.historique** ([l. 181](fichierJs/donnees/sauvegarde.js#L181))
+  - **Sauvegarde.restaurer** ([l. 202](fichierJs/donnees/sauvegarde.js#L202))
+  - **Sauvegarde.garder_avant_triches** ([l. 213](fichierJs/donnees/sauvegarde.js#L213)) : La vraie progression est mise de côté à la première triche, hors de l'historique (qui finirait par l'effacer).
+  - **Sauvegarde.annuler_triches** ([l. 219](fichierJs/donnees/sauvegarde.js#L219))
+  - **Sauvegarde.telecharger** ([l. 231](fichierJs/donnees/sauvegarde.js#L231))
+  - **Sauvegarde.analyser** ([l. 245](fichierJs/donnees/sauvegarde.js#L245)) : Renvoie { ok, message, retouche } ; n'applique rien si le fichier est invalide
+  - **Sauvegarde.importer** ([l. 255](fichierJs/donnees/sauvegarde.js#L255))
 
 ### [traductions.js](fichierJs/donnees/traductions.js)
 
@@ -57,32 +59,32 @@
 - **Son** ([l. 11](fichierJs/moteur/audio.js#L11)) — module : GESTION DU SON Un seul lecteur MP3 (la playlist hardcore) ;
   - **Son.jouerAmbiance** ([l. 148](fichierJs/moteur/audio.js#L148))
   - **Son.ambiance** ([l. 40](fichierJs/moteur/audio.js#L40)) : 'menu' | 'normal' | 'entrainement' | 'hardcore' | null
-  - **Son.setVolume** ([l. 688](fichierJs/moteur/audio.js#L688)) : Réglage d'un volume ('musique' ou 'effets', de 0 à 1), gardé dans la sauvegarde
-  - **Son.vibrer** ([l. 1814](fichierJs/moteur/audio.js#L1814)) : Vibrations de la manette. force de 0 à 1, duree en millisecondes.
-  - **Son.setVibrations** ([l. 1823](fichierJs/moteur/audio.js#L1823))
-  - **Son.vibrations** ([l. 1903](fichierJs/moteur/audio.js#L1903))
-  - **Son.volume** ([l. 1904](fichierJs/moteur/audio.js#L1904))
-  - **Son.sortieMusique** ([l. 1905](fichierJs/moteur/audio.js#L1905))
-  - **Son.effet** ([l. 1906](fichierJs/moteur/audio.js#L1906))
+  - **Son.setVolume** ([l. 693](fichierJs/moteur/audio.js#L693)) : Réglage d'un volume ('musique' ou 'effets', de 0 à 1), gardé dans la sauvegarde
+  - **Son.vibrer** ([l. 1819](fichierJs/moteur/audio.js#L1819)) : Vibrations de la manette. force de 0 à 1, duree en millisecondes.
+  - **Son.setVibrations** ([l. 1828](fichierJs/moteur/audio.js#L1828))
+  - **Son.vibrations** ([l. 1908](fichierJs/moteur/audio.js#L1908))
+  - **Son.volume** ([l. 1909](fichierJs/moteur/audio.js#L1909))
+  - **Son.sortieMusique** ([l. 1910](fichierJs/moteur/audio.js#L1910))
+  - **Son.effet** ([l. 1911](fichierJs/moteur/audio.js#L1911))
   - **Son.fichier** ([l. 287](fichierJs/moteur/audio.js#L287)) : Joue le MP3 d'un bruitage ; false s'il n'est pas là (on joue alors sa version synthétisée)
   - **Son.FICHIERS** ([l. 241](fichierJs/moteur/audio.js#L241)) : Le nom de l'effet (Son.effet('pompe')) → son fichier.
-  - **Son.chanter** ([l. 1831](fichierJs/moteur/audio.js#L1831))
+  - **Son.chanter** ([l. 1836](fichierJs/moteur/audio.js#L1836))
   - **Son.arreterMusique** ([l. 168](fichierJs/moteur/audio.js#L168))
   - **Son.setActif** ([l. 181](fichierJs/moteur/audio.js#L181))
   - **Son.suspendreMusique** ([l. 194](fichierJs/moteur/audio.js#L194))
   - **Son.reprendreMusique** ([l. 195](fichierJs/moteur/audio.js#L195))
-  - **Son.longueurMusique** ([l. 1914](fichierJs/moteur/audio.js#L1914))
+  - **Son.longueurMusique** ([l. 1919](fichierJs/moteur/audio.js#L1919))
   - **Son.musiqueCaisse** ([l. 97](fichierJs/moteur/audio.js#L97)) : Les musiques des caisses (lootbox.js) en MP3 :
-  - **Son.arreterMusiqueCaisse** ([l. 1916](fichierJs/moteur/audio.js#L1916))
-  - **Son.estActif** ([l. 1917](fichierJs/moteur/audio.js#L1917))
+  - **Son.arreterMusiqueCaisse** ([l. 1921](fichierJs/moteur/audio.js#L1921))
+  - **Son.estActif** ([l. 1922](fichierJs/moteur/audio.js#L1922))
   - **Son.contexte** ([l. 337](fichierJs/moteur/audio.js#L337))
   - **Son.ton** ([l. 382](fichierJs/moteur/audio.js#L382)) : Une note : fréquence f1 (ou glissando de f1 à f2), départ et durée en secondes.
   - **Son.bruit** ([l. 362](fichierJs/moteur/audio.js#L362)) : Souffle filtré : coup de feu, explosion, pas lourd…
-  - **Son.moteur** ([l. 594](fichierJs/moteur/audio.js#L594)) : Moteur (camion, jeep) : un ronronnement en fond, bien sous la musique.
-  - **Son.pluie** ([l. 636](fichierJs/moteur/audio.js#L636)) : Pluie (« Averse ») : du bruit blanc en boucle, filtré comme un crépitement.
+  - **Son.moteur** ([l. 599](fichierJs/moteur/audio.js#L599)) : Moteur (camion, jeep) : un ronronnement en fond, bien sous la musique.
+  - **Son.pluie** ([l. 641](fichierJs/moteur/audio.js#L641)) : Pluie (« Averse ») : du bruit blanc en boucle, filtré comme un crépitement.
   - **Son.pauseBoucles** ([l. 336](fichierJs/moteur/audio.js#L336))
-  - **Son.alarme** ([l. 661](fichierJs/moteur/audio.js#L661)) : Alarme de voiture (« Bouchon ») : la sirène à deux tons qui monte et descend, en boucle, jusqu'à ce qu'on l'arrête.
-  - **Son.bouton** ([l. 1925](fichierJs/moteur/audio.js#L1925))
+  - **Son.alarme** ([l. 666](fichierJs/moteur/audio.js#L666)) : Alarme de voiture (« Bouchon ») : la sirène à deux tons qui monte et descend, en boucle, jusqu'à ce qu'on l'arrête.
+  - **Son.bouton** ([l. 1930](fichierJs/moteur/audio.js#L1930))
 
 ## interface
 
@@ -123,11 +125,12 @@
 - **SPRITES_POURRI** ([l. 29](fichierJs/sprites/creatures_sprites.js#L29)) : Tirés des sprites du Zombie et du Tank d'origine (outils/sprites/zombies_derives.js)
 - **SPRITES_PROMENEUR** ([l. 31](fichierJs/sprites/creatures_sprites.js#L31)) : main / collier : où accrocher la laisse, image par image (pixels du sprite ;
 - **SPRITES_MINEUR** ([l. 38](fichierJs/sprites/creatures_sprites.js#L38)) : lampe : sa lampe frontale, oeil : son œil, image par image (pixels du sprite ;
-- **SPRITES_EMEUTIER** ([l. 45](fichierJs/sprites/creatures_sprites.js#L45)) : L'Émeutier (tiré du Zombie : zombies_derives.js)
-- **SPRITES_CHANTEUSE** ([l. 47](fichierJs/sprites/creatures_sprites.js#L47)) : bouche : où naissent les notes de musique, pour chaque image du chant (pixels du sprite)
-- **SPRITES_FERRAILLEUR** ([l. 51](fichierJs/sprites/creatures_sprites.js#L51)) : Le Ferrailleur : corps nu (marche, creuse) ;
-- **SPRITES_CANDIDAT** ([l. 59](fichierJs/sprites/creatures_sprites.js#L59)) : Le Candidat (outils/sprites/candidat_sprite.js)
-- **SPRITES_ATTACHE** ([l. 66](fichierJs/sprites/creatures_sprites.js#L66))
+- **SPRITES_DANSEUR** ([l. 45](fichierJs/sprites/creatures_sprites.js#L45)) : Le Danseur (tiré du Zombie : zombies_derives.js), tourné vers la droite ;
+- **SPRITES_EMEUTIER** ([l. 50](fichierJs/sprites/creatures_sprites.js#L50)) : L'Émeutier (tiré du Zombie : zombies_derives.js)
+- **SPRITES_CHANTEUSE** ([l. 52](fichierJs/sprites/creatures_sprites.js#L52)) : bouche : où naissent les notes de musique, pour chaque image du chant (pixels du sprite)
+- **SPRITES_FERRAILLEUR** ([l. 56](fichierJs/sprites/creatures_sprites.js#L56)) : Le Ferrailleur : corps nu (marche, creuse) ;
+- **SPRITES_CANDIDAT** ([l. 64](fichierJs/sprites/creatures_sprites.js#L64)) : Le Candidat (outils/sprites/candidat_sprite.js)
+- **SPRITES_ATTACHE** ([l. 71](fichierJs/sprites/creatures_sprites.js#L71))
 
 ## decors
 
@@ -327,24 +330,28 @@
 - **trouver_cible** ([l. 106](fichierJs/moteur/zombie.js#L106)) : Zombie touché le plus proche du joueur (le plus à gauche)
 - **parMode** ([l. 115](fichierJs/moteur/zombie.js#L115))
 - **y_aleatoire** ([l. 117](fichierJs/moteur/zombie.js#L117))
-- **creer_zombie** ([l. 123](fichierJs/moteur/zombie.js#L123))
-- **intervalle_apparition** ([l. 142](fichierJs/moteur/zombie.js#L142))
-- **est_special** ([l. 153](fichierJs/moteur/zombie.js#L153)) : Les tombes comptent tant que le Fossoyeur est là ;
-- **gerer_apparitions** ([l. 159](fichierJs/moteur/zombie.js#L159))
-- **gerer_teleport** ([l. 184](fichierJs/moteur/zombie.js#L184))
-- **ajouter_effet** ([l. 211](fichierJs/moteur/zombie.js#L211))
-- **toucher_zombie** ([l. 216](fichierJs/moteur/zombie.js#L216))
-- **chronoGrognement** ([l. 252](fichierJs/moteur/zombie.js#L252)) : Grognements : un de temps en temps, plus souvent quand ils sont nombreux (jamais plus d'un toutes les 1,5 s :
-- **grogner** ([l. 253](fichierJs/moteur/zombie.js#L253))
-- **piloter_apparitions** ([l. 262](fichierJs/moteur/zombie.js#L262)) : Qui fait venir les monstres : le mode Vagues, la mission de campagne, ou les apparitions classiques
-- **maj_zombie** ([l. 270](fichierJs/moteur/zombie.js#L270)) : Un monstre avance d'une image. Renvoie false s'il doit disparaître (tombe ouverte…).
-- **zombie_passe** ([l. 295](fichierJs/moteur/zombie.js#L295)) : Un monstre a atteint le joueur ou est sorti de l'écran :
-- **update_zombies** ([l. 305](fichierJs/moteur/zombie.js#L305))
-- **dessiner_etoile** ([l. 329](fichierJs/moteur/zombie.js#L329))
-- **dessiner_annonce** ([l. 344](fichierJs/moteur/zombie.js#L344)) : Cercle magique à l'endroit où la magical girl va apparaître
-- **dessiner_effets** ([l. 367](fichierJs/moteur/zombie.js#L367))
-- **decaler_monde** ([l. 385](fichierJs/moteur/zombie.js#L385)) : Le monde recule de dx (la route de la centrale, quand on avance) :
-- **draw_zombies** ([l. 395](fichierJs/moteur/zombie.js#L395))
+- **espece_voulue** ([l. 124](fichierJs/moteur/zombie.js#L124)) : Le type d'un monstre qui arrive de lui-même :
+- **creer_zombie** ([l. 126](fichierJs/moteur/zombie.js#L126))
+- **changer_taille** ([l. 147](fichierJs/moteur/zombie.js#L147)) : Un monstre plus grand ou plus petit que d'habitude, les pieds sur la même ligne (la console de triche)
+- **intervalle_apparition** ([l. 153](fichierJs/moteur/zombie.js#L153))
+- **est_special** ([l. 164](fichierJs/moteur/zombie.js#L164)) : Les tombes comptent tant que le Fossoyeur est là ;
+- **gerer_apparitions** ([l. 170](fichierJs/moteur/zombie.js#L170))
+- **gerer_teleport** ([l. 195](fichierJs/moteur/zombie.js#L195))
+- **ajouter_effet** ([l. 222](fichierJs/moteur/zombie.js#L222))
+- **toucher_zombie** ([l. 227](fichierJs/moteur/zombie.js#L227))
+- **chronoGrognement** ([l. 263](fichierJs/moteur/zombie.js#L263)) : Grognements : un de temps en temps, plus souvent quand ils sont nombreux (jamais plus d'un toutes les 1,5 s :
+- **grogner** ([l. 264](fichierJs/moteur/zombie.js#L264))
+- **piloter_apparitions** ([l. 273](fichierJs/moteur/zombie.js#L273)) : Qui fait venir les monstres : le mode Vagues, la mission de campagne, ou les apparitions classiques
+- **maj_zombie** ([l. 281](fichierJs/moteur/zombie.js#L281)) : Un monstre avance d'une image. Renvoie false s'il doit disparaître (tombe ouverte…).
+- **zombie_passe** ([l. 306](fichierJs/moteur/zombie.js#L306)) : Un monstre a atteint le joueur ou est sorti de l'écran :
+- **update_zombies** ([l. 316](fichierJs/moteur/zombie.js#L316))
+- **dessiner_etoile** ([l. 341](fichierJs/moteur/zombie.js#L341))
+- **dessiner_annonce** ([l. 356](fichierJs/moteur/zombie.js#L356)) : Cercle magique à l'endroit où la magical girl va apparaître
+- **dessiner_effets** ([l. 379](fichierJs/moteur/zombie.js#L379))
+- **decaler_monde** ([l. 397](fichierJs/moteur/zombie.js#L397)) : Le monde recule de dx (la route de la centrale, quand on avance) :
+- **a_l_envers** ([l. 409](fichierJs/moteur/zombie.js#L409)) : Dessiné retourné : le moonwalk de la console, ou un zombie que le Danseur fait danser (il se tourne en rythme).
+- **retourner** ([l. 411](fichierJs/moteur/zombie.js#L411)) : Où tombe un point x de son dessin, s'il est retourné
+- **draw_zombies** ([l. 413](fichierJs/moteur/zombie.js#L413))
 
 ## ennemis
 
@@ -361,12 +368,12 @@
 - **reset_boss** ([l. 49](fichierJs/ennemis/boss.js#L49))
 - **faire_apparaitre_boss** ([l. 57](fichierJs/ennemis/boss.js#L57))
 - **placer_barre_boss** ([l. 79](fichierJs/ennemis/boss.js#L79)) : La barre du boss se place juste sous la barre d'infos, qui peut passer sur deux lignes (écran étroit, mission en cours…) :
-- **fin_boss** ([l. 88](fichierJs/ennemis/boss.js#L88))
-- **secouer_ecran** ([l. 100](fichierJs/ennemis/boss.js#L100)) : Même tremblement que celui des lootbox (lootbox.js)
-- **cracher** ([l. 103](fichierJs/ennemis/boss.js#L103)) : Un crachat d'acide sur la ligne où se trouve le joueur
-- **gerer_boss** ([l. 108](fichierJs/ennemis/boss.js#L108))
-- **update_crachats** ([l. 144](fichierJs/ennemis/boss.js#L144))
-- **draw_crachats** ([l. 156](fichierJs/ennemis/boss.js#L156))
+- **fin_boss** ([l. 91](fichierJs/ennemis/boss.js#L91))
+- **secouer_ecran** ([l. 103](fichierJs/ennemis/boss.js#L103)) : Même tremblement que celui des lootbox (lootbox.js)
+- **cracher** ([l. 106](fichierJs/ennemis/boss.js#L106)) : Un crachat d'acide sur la ligne où se trouve le joueur
+- **gerer_boss** ([l. 111](fichierJs/ennemis/boss.js#L111))
+- **update_crachats** ([l. 147](fichierJs/ennemis/boss.js#L147))
+- **draw_crachats** ([l. 159](fichierJs/ennemis/boss.js#L159))
 
 ### [joggeur.js](fichierJs/ennemis/joggeur.js)
 
@@ -475,6 +482,10 @@
 - **commencer_acte** ([l. 162](fichierJs/ennemis/candidat.js#L162))
 - **finir_acte** ([l. 177](fichierJs/ennemis/candidat.js#L177))
 
+### [danseur.js](fichierJs/ennemis/danseur.js)
+
+- **chapeaux** ([l. 11](fichierJs/ennemis/danseur.js#L11)) : LE DANSEUR (seulement quand le disco tourne :
+
 ## moteur
 
 ### [pouvoirs.js](fichierJs/moteur/pouvoirs.js)
@@ -503,13 +514,33 @@
 - **OEIL_TANK** ([l. 20](fichierJs/moteur/nuit.js#L20)) : et la magical girl
 - **OEIL_BOXEUR** ([l. 21](fichierJs/moteur/nuit.js#L21))
 - **yeux** ([l. 25](fichierJs/moteur/nuit.js#L25)) : Où briller dans le noir : l'œil de chaque sprite (en pixels du sprite, coin haut gauche).
-- **dessiner_lampe** ([l. 56](fichierJs/moteur/nuit.js#L56)) : intensite : de 0 (plein jour) à 1 (nuit noire), pour que la nuit tombe en douceur
-- **Nuit** ([l. 94](fichierJs/moteur/nuit.js#L94)) — module
-  - **Nuit.demarrer** ([l. 110](fichierJs/moteur/nuit.js#L110))
-  - **Nuit.maj** ([l. 132](fichierJs/moteur/nuit.js#L132))
-  - **Nuit.regler** ([l. 149](fichierJs/moteur/nuit.js#L149)) : Mode Vagues : la vague qui commence se joue de jour ou de nuit, dans ce décor
-  - **Nuit.dessiner** ([l. 157](fichierJs/moteur/nuit.js#L157))
-  - **Nuit.bonus** ([l. 159](fichierJs/moteur/nuit.js#L159)) : Bonus de points des victimes faites de nuit (une fois la nuit vraiment tombée)
+- **dessiner_lampe** ([l. 57](fichierJs/moteur/nuit.js#L57)) : intensite : de 0 (plein jour) à 1 (nuit noire), pour que la nuit tombe en douceur
+- **Nuit** ([l. 101](fichierJs/moteur/nuit.js#L101)) — module
+  - **Nuit.demarrer** ([l. 117](fichierJs/moteur/nuit.js#L117))
+  - **Nuit.maj** ([l. 139](fichierJs/moteur/nuit.js#L139))
+  - **Nuit.regler** ([l. 156](fichierJs/moteur/nuit.js#L156)) : Mode Vagues : la vague qui commence se joue de jour ou de nuit, dans ce décor
+  - **Nuit.actif** ([l. 109](fichierJs/moteur/nuit.js#L109))
+  - **Nuit.basculer** ([l. 163](fichierJs/moteur/nuit.js#L163)) : La nuit tombe, ou le jour se lève (la console de triche) ;
+  - **Nuit.dessiner** ([l. 170](fichierJs/moteur/nuit.js#L170))
+  - **Nuit.bonus** ([l. 172](fichierJs/moteur/nuit.js#L172)) : Bonus de points des victimes faites de nuit (une fois la nuit vraiment tombée)
+
+### [ivresse.js](fichierJs/moteur/ivresse.js)
+
+- **Ivresse** ([l. 10](fichierJs/moteur/ivresse.js#L10)) — module : L'IVRESSE (la commande « ivre » de la console, et le café bizarre), à trois niveaux :
+  - **Ivresse.regler** ([l. 24](fichierJs/moteur/ivresse.js#L24))
+  - **Ivresse.direction** ([l. 32](fichierJs/moteur/ivresse.js#L32)) : Où va vraiment le perso (de -1, en haut, à 1, en bas) quand on lui demande d'aller vers « voulue »
+  - **Ivresse.dessiner** ([l. 49](fichierJs/moteur/ivresse.js#L49)) : Refait l'image de la partie, une fois tout dessiné (main.js)
+  - **Ivresse.niveau** ([l. 21](fichierJs/moteur/ivresse.js#L21)) : niveau : celui de la console ; sous café, c'est toujours le plus fort
+  - **Ivresse.max** ([l. 20](fichierJs/moteur/ivresse.js#L20))
+
+### [disco.js](fichierJs/moteur/disco.js)
+
+- **Disco** ([l. 7](fichierJs/moteur/disco.js#L7)) — module : LE DISCO (la commande « disco » de la console, et le café bizarre), à trois niveaux :
+  - **Disco.regler**
+  - **Disco.niveau** ([l. 16](fichierJs/moteur/disco.js#L16)) : celui de la console ; sous café, c'est toujours le plus fort
+  - **Disco.force** ([l. 18](fichierJs/moteur/disco.js#L18))
+  - **Disco.max** ([l. 15](fichierJs/moteur/disco.js#L15))
+  - **Disco.dessiner** ([l. 21](fichierJs/moteur/disco.js#L21)) : Par-dessus une image de L × H, au niveau en cours (ou à celui demandé :
 
 ### [main.js](fichierJs/moteur/main.js)
 
@@ -522,47 +553,50 @@
 - **redimensionner** ([l. 30](fichierJs/moteur/main.js#L30))
 - **maj_echelle_ui** ([l. 44](fichierJs/moteur/main.js#L44)) : Échelle de l'interface (menus, HUD, boutons) :
 - **dessiner** ([l. 51](fichierJs/moteur/main.js#L51))
-- **ui** ([l. 84](fichierJs/moteur/main.js#L84))
-- **etat** ([l. 95](fichierJs/moteur/main.js#L95))
-- **idAnimation** ([l. 105](fichierJs/moteur/main.js#L105))
-- **dernierInstant** ([l. 106](fichierJs/moteur/main.js#L106))
-- **partie_en_cours** ([l. 108](fichierJs/moteur/main.js#L108))
-- **ecran_pause** ([l. 111](fichierJs/moteur/main.js#L111))
-- **mettre_en_pause** ([l. 114](fichierJs/moteur/main.js#L114)) : ecran = false : pause sans l'écran « PAUSE » (quand le sergent parle)
-- **scene_en_cours** ([l. 136](fichierJs/moteur/main.js#L136)) : Une discussion : quelqu'un parle pendant la partie (elle est déjà figée), ou une scène de la campagne se joue, avant ou après une mission.
-- **en_discussion** ([l. 137](fichierJs/moteur/main.js#L137))
-- **pauseDiscussion** ([l. 138](fichierJs/moteur/main.js#L138))
-- **mettre_discussion_en_pause** ([l. 140](fichierJs/moteur/main.js#L140))
-- **ouvrir_pause** ([l. 150](fichierJs/moteur/main.js#L150))
-- **fermer_pause** ([l. 151](fichierJs/moteur/main.js#L151))
-- **DECOMPTE** ([l. 155](fichierJs/moteur/main.js#L155)) : On sort de l'écran PAUSE : 3, 2, 1, le temps de reprendre ses repères.
-- **reprise** ([l. 156](fichierJs/moteur/main.js#L156)) : le minuteur du décompte
-- **reprendre_partie** ([l. 157](fichierJs/moteur/main.js#L157))
-- **arreter_decompte** ([l. 171](fichierJs/moteur/main.js#L171))
-- **annuler_reprise** ([l. 179](fichierJs/moteur/main.js#L179)) : Rend true si un décompte était en cours (l'écran PAUSE est alors de retour)
-- **passer_discussion** ([l. 186](fichierJs/moteur/main.js#L186)) : Toute la discussion d'un coup (Tab, Y à la manette)
-- **sansEcranMuet** ([l. 216](fichierJs/moteur/main.js#L216)) : … et reprennent au retour dans l'onglet (l'écran PAUSE, lui, attend qu'on le ferme)
-- **mission_finie** ([l. 226](fichierJs/moteur/main.js#L226)) : Mission déjà finie (on écoutait le débriefing ou sa scène de fin) :
-- **confirmations** ([l. 229](fichierJs/moteur/main.js#L229)) : RECOMMENCER et ABANDONNER sont juste sous REPRENDRE :
-- **oublier_confirmations** ([l. 230](fichierJs/moteur/main.js#L230))
-- **avec_confirmation** ([l. 231](fichierJs/moteur/main.js#L231))
-- **afficher_bandeau** ([l. 272](fichierJs/moteur/main.js#L272)) : Bandeau animé au centre de l'écran (vagues, nuit, objets ;
-- **longueursHud** ([l. 280](fichierJs/moteur/main.js#L280)) : (maj_hud : la longueur des nombres de la barre d'infos, la dernière fois)
-- **maj_hud** ([l. 281](fichierJs/moteur/main.js#L281))
-- **ajouter_score** ([l. 296](fichierJs/moteur/main.js#L296))
-- **payer_vie** ([l. 303](fichierJs/moteur/main.js#L303)) : Une vie payée, et la suivante plus chère (jusqu'au plafond)
-- **acheter_vie** ([l. 309](fichierJs/moteur/main.js#L309))
-- **perdre_vie** ([l. 316](fichierJs/moteur/main.js#L316))
-- **boucle** ([l. 339](fichierJs/moteur/main.js#L339))
-- **arreter_boucle** ([l. 370](fichierJs/moteur/main.js#L370))
-- **init_game** ([l. 381](fichierJs/moteur/main.js#L381)) : tuto = true : entraînement (tutoriel.js), connu dès le départ pour que la toute première image montre déjà le camp et que la marche démarre directement variante :
-- **quitter_partie** ([l. 434](fichierJs/moteur/main.js#L434))
-- **game_over** ([l. 449](fichierJs/moteur/main.js#L449))
-- **FIN_ORIGINE** ([l. 467](fichierJs/moteur/main.js#L467)) : Titre et texte de l'écran de fin : ceux d'origine (gardés au premier affichage, donc déjà traduits), ou ceux d'une mission de campagne
-- **habiller_fin** ([l. 468](fichierJs/moteur/main.js#L468))
-- **remplir_bilan** ([l. 482](fichierJs/moteur/main.js#L482))
-- **rejouer** ([l. 517](fichierJs/moteur/main.js#L517)) : La même partie, depuis le début (écran de fin, ou RECOMMENCER dans la pause)
-- **ouvertureFin** ([l. 522](fichierJs/moteur/main.js#L522)) : Raccourcis de l'écran de fin : Entrée pour réessayer, Échap pour le menu.
+- **dessiner_effets_ecran** ([l. 86](fichierJs/moteur/main.js#L86)) : Le café bizarre (ou la console) : par-dessus tout le reste
+- **ui** ([l. 91](fichierJs/moteur/main.js#L91))
+- **etat** ([l. 102](fichierJs/moteur/main.js#L102))
+- **TRICHES** ([l. 114](fichierJs/moteur/main.js#L114)) : Les triches qui durent (la console cachée :
+- **triches_actives** ([l. 129](fichierJs/moteur/main.js#L129))
+- **idAnimation** ([l. 131](fichierJs/moteur/main.js#L131))
+- **dernierInstant** ([l. 132](fichierJs/moteur/main.js#L132))
+- **partie_en_cours** ([l. 134](fichierJs/moteur/main.js#L134))
+- **ecran_pause** ([l. 137](fichierJs/moteur/main.js#L137))
+- **mettre_en_pause** ([l. 140](fichierJs/moteur/main.js#L140)) : ecran = false : pause sans l'écran « PAUSE » (quand le sergent parle)
+- **scene_en_cours** ([l. 162](fichierJs/moteur/main.js#L162)) : Une discussion : quelqu'un parle pendant la partie (elle est déjà figée), ou une scène de la campagne se joue, avant ou après une mission.
+- **en_discussion** ([l. 163](fichierJs/moteur/main.js#L163))
+- **pauseDiscussion** ([l. 164](fichierJs/moteur/main.js#L164))
+- **mettre_discussion_en_pause** ([l. 166](fichierJs/moteur/main.js#L166))
+- **ouvrir_pause** ([l. 176](fichierJs/moteur/main.js#L176))
+- **fermer_pause** ([l. 177](fichierJs/moteur/main.js#L177))
+- **DECOMPTE** ([l. 181](fichierJs/moteur/main.js#L181)) : On sort de l'écran PAUSE : 3, 2, 1, le temps de reprendre ses repères.
+- **reprise** ([l. 182](fichierJs/moteur/main.js#L182)) : le minuteur du décompte
+- **reprendre_partie** ([l. 183](fichierJs/moteur/main.js#L183))
+- **arreter_decompte** ([l. 197](fichierJs/moteur/main.js#L197))
+- **annuler_reprise** ([l. 205](fichierJs/moteur/main.js#L205)) : Rend true si un décompte était en cours (l'écran PAUSE est alors de retour)
+- **passer_discussion** ([l. 212](fichierJs/moteur/main.js#L212)) : Toute la discussion d'un coup (Tab, Y à la manette)
+- **sansEcranMuet** ([l. 242](fichierJs/moteur/main.js#L242)) : … et reprennent au retour dans l'onglet (l'écran PAUSE, lui, attend qu'on le ferme)
+- **mission_finie** ([l. 252](fichierJs/moteur/main.js#L252)) : Mission déjà finie (on écoutait le débriefing ou sa scène de fin) :
+- **confirmations** ([l. 255](fichierJs/moteur/main.js#L255)) : RECOMMENCER et ABANDONNER sont juste sous REPRENDRE :
+- **oublier_confirmations** ([l. 256](fichierJs/moteur/main.js#L256))
+- **avec_confirmation** ([l. 257](fichierJs/moteur/main.js#L257))
+- **afficher_bandeau** ([l. 298](fichierJs/moteur/main.js#L298)) : Bandeau animé au centre de l'écran (vagues, nuit, objets ;
+- **maj_hud** ([l. 306](fichierJs/moteur/main.js#L306))
+- **ajouter_score** ([l. 316](fichierJs/moteur/main.js#L316))
+- **payer_vie** ([l. 323](fichierJs/moteur/main.js#L323)) : Une vie payée, et la suivante plus chère (jusqu'au plafond)
+- **acheter_vie** ([l. 329](fichierJs/moteur/main.js#L329))
+- **perdre_vie** ([l. 336](fichierJs/moteur/main.js#L336))
+- **boucle** ([l. 360](fichierJs/moteur/main.js#L360))
+- **avancer_partie** ([l. 381](fichierJs/moteur/main.js#L381)) : Un pas de la partie : le temps, puis tout ce qui bouge
+- **arreter_boucle** ([l. 402](fichierJs/moteur/main.js#L402))
+- **init_game** ([l. 413](fichierJs/moteur/main.js#L413)) : tuto = true : entraînement (tutoriel.js), connu dès le départ pour que la toute première image montre déjà le camp et que la marche démarre directement variante :
+- **quitter_partie** ([l. 469](fichierJs/moteur/main.js#L469))
+- **game_over** ([l. 484](fichierJs/moteur/main.js#L484))
+- **FIN_ORIGINE** ([l. 502](fichierJs/moteur/main.js#L502)) : Titre et texte de l'écran de fin : ceux d'origine (gardés au premier affichage, donc déjà traduits), ou ceux d'une mission de campagne
+- **habiller_fin** ([l. 503](fichierJs/moteur/main.js#L503))
+- **remplir_bilan** ([l. 517](fichierJs/moteur/main.js#L517))
+- **rejouer** ([l. 552](fichierJs/moteur/main.js#L552)) : La même partie, depuis le début (écran de fin, ou RECOMMENCER dans la pause)
+- **ouvertureFin** ([l. 557](fichierJs/moteur/main.js#L557)) : Raccourcis de l'écran de fin : Entrée pour réessayer, Échap pour le menu.
 
 ## interface
 
@@ -615,20 +649,21 @@
   - **Loot.dechets** ([l. 310](fichierJs/interface/lootbox.js#L310))
   - **Loot.stats** ([l. 311](fichierJs/interface/lootbox.js#L311))
 - **REPLIQUES** ([l. 320](fichierJs/interface/lootbox.js#L320)) : Il sert un café irréprochable au milieu de l'apocalypse, et ne s'en étonne pas.
-- **SonLoot** ([l. 456](fichierJs/interface/lootbox.js#L456)) — module : SONS DE LOOTBOX : les MP3 de assets/son/bruitages/caisses/ et assets/son/musiques/ (audio.js), sinon synthétisés (Web Audio)
-  - **SonLoot.musique** ([l. 666](fichierJs/interface/lootbox.js#L666))
-  - **SonLoot.suspense** ([l. 689](fichierJs/interface/lootbox.js#L689))
-  - **SonLoot.voix** ([l. 465](fichierJs/interface/lootbox.js#L465)) : Une syllabe de Monsieur Andrée : basse, ronde et posée
-  - **SonLoot.couper** ([l. 498](fichierJs/interface/lootbox.js#L498))
-  - **SonLoot.tick** ([l. 694](fichierJs/interface/lootbox.js#L694)) : Clic de la roulette, un peu plus aigu quand ça ralentit (suspense) (chacun :
-  - **SonLoot.ouverture** ([l. 1084](fichierJs/interface/lootbox.js#L1084)) : La musique de l'onglet revient une fois la fanfare passée (sauf si l'écran a été rouvert :
-  - **SonLoot.revelation** ([l. 745](fichierJs/interface/lootbox.js#L745))
-- **EffetsLoot** ([l. 710](fichierJs/interface/lootbox.js#L710)) — module : EFFETS VISUELS : lumière, tremblement de l'écran, confettis
-  - **EffetsLoot.revelation** ([l. 745](fichierJs/interface/lootbox.js#L745))
-  - **EffetsLoot.trembler** ([l. 714](fichierJs/interface/lootbox.js#L714))
-- **LootUI** ([l. 761](fichierJs/interface/lootbox.js#L761)) — module : INTERFACE : écran des caisses (roulette et café) ;
-  - **LootUI.maj_soldes** ([l. 792](fichierJs/interface/lootbox.js#L792))
-  - **LootUI.dire** ([l. 857](fichierJs/interface/lootbox.js#L857)) : Son portrait et une phrase dans la zone z (clic :
+- **SonLoot** ([l. 464](fichierJs/interface/lootbox.js#L464)) — module : SONS DE LOOTBOX : les MP3 de assets/son/bruitages/caisses/ et assets/son/musiques/ (audio.js), sinon synthétisés (Web Audio)
+  - **SonLoot.musique** ([l. 674](fichierJs/interface/lootbox.js#L674))
+  - **SonLoot.suspense** ([l. 697](fichierJs/interface/lootbox.js#L697))
+  - **SonLoot.voix** ([l. 473](fichierJs/interface/lootbox.js#L473)) : Une syllabe de Monsieur Andrée : basse, ronde et posée
+  - **SonLoot.couper** ([l. 506](fichierJs/interface/lootbox.js#L506))
+  - **SonLoot.tick** ([l. 702](fichierJs/interface/lootbox.js#L702)) : Clic de la roulette, un peu plus aigu quand ça ralentit (suspense) (chacun :
+  - **SonLoot.ouverture** ([l. 1096](fichierJs/interface/lootbox.js#L1096)) : La musique de l'onglet revient une fois la fanfare passée (sauf si l'écran a été rouvert :
+  - **SonLoot.revelation** ([l. 753](fichierJs/interface/lootbox.js#L753))
+- **EffetsLoot** ([l. 718](fichierJs/interface/lootbox.js#L718)) — module : EFFETS VISUELS : lumière, tremblement de l'écran, confettis
+  - **EffetsLoot.revelation** ([l. 753](fichierJs/interface/lootbox.js#L753))
+  - **EffetsLoot.trembler** ([l. 722](fichierJs/interface/lootbox.js#L722))
+- **LootUI** ([l. 769](fichierJs/interface/lootbox.js#L769)) — module : INTERFACE : écran des caisses (roulette et café) ;
+  - **LootUI.maj_soldes** ([l. 800](fichierJs/interface/lootbox.js#L800))
+  - **LootUI.dire** ([l. 868](fichierJs/interface/lootbox.js#L868)) : Son portrait et une phrase dans la zone z (clic :
+  - **LootUI.dit** ([l. 890](fichierJs/interface/lootbox.js#L890)) : une phrase précise (cafe_bizarre.js)
   - **LootUI.occupe**
 
 ### [premium.js](fichierJs/interface/premium.js)
@@ -645,34 +680,34 @@
 - **COMMENTAIRES_SUCCES** ([l. 123](fichierJs/interface/succes.js#L123)) : Un petit commentaire pour chaque succès (affiché sous sa description)
 - **ORDRE_SUCCES** ([l. 206](fichierJs/interface/succes.js#L206)) : Ordre d'affichage : progression d'un joueur, du premier zombie aux défis de fin (le code au-dessus reste rangé par thème).
 - **Succes** ([l. 219](fichierJs/interface/succes.js#L219)) — module
-  - **Succes.zombie_tue** ([l. 261](fichierJs/interface/succes.js#L261))
-  - **Succes.seconde** ([l. 270](fichierJs/interface/succes.js#L270)) : Appelé une fois par seconde pendant la partie
-  - **Succes.fin_partie** ([l. 279](fichierJs/interface/succes.js#L279))
-  - **Succes.apres_caisse** ([l. 295](fichierJs/interface/succes.js#L295)) : Après la roulette : les succès des caisses (les compteurs, eux, sont déjà à jour :
+  - **Succes.zombie_tue** ([l. 262](fichierJs/interface/succes.js#L262)) : (une partie trichée ne compte pas : etat.triche, triche.js)
+  - **Succes.seconde** ([l. 272](fichierJs/interface/succes.js#L272)) : Appelé une fois par seconde pendant la partie
+  - **Succes.fin_partie** ([l. 282](fichierJs/interface/succes.js#L282))
+  - **Succes.apres_caisse** ([l. 300](fichierJs/interface/succes.js#L300)) : Après la roulette : les succès des caisses (les compteurs, eux, sont déjà à jour :
   - **Succes.notifier** ([l. 230](fichierJs/interface/succes.js#L230)) : Bandeau partagé par les succès et les missions (missions.js)
   - **Succes.verifier** ([l. 244](fichierJs/interface/succes.js#L244))
-  - **Succes.compter** ([l. 289](fichierJs/interface/succes.js#L289)) : Compteur générique de la sauvegarde (esquives, sprints stoppés…)
+  - **Succes.compter** ([l. 293](fichierJs/interface/succes.js#L293)) : Compteur générique de la sauvegarde (esquives, sprints stoppés…)
 
 ### [missions.js](fichierJs/interface/missions.js)
 
 - **statsPerso** ([l. 8](fichierJs/interface/missions.js#L8)) : MISSIONS PAR PERSONNAGE 20 missions par perso, chacune avec un objectif chiffré et une récompense en crânes.
 - **Records** ([l. 21](fichierJs/interface/missions.js#L21)) : Records de chaque perso, par difficulté et par mode :
-- **M** ([l. 47](fichierJs/interface/missions.js#L47)) : Fabriques de missions courantes
-- **MISSIONS** ([l. 60](fichierJs/interface/missions.js#L60))
-- **ORDRE_MISSIONS** ([l. 159](fichierJs/interface/missions.js#L159)) : Ordre d'affichage : de la première partie aux défis de fin (ennemis dans l'ordre où on les croise, puis difficulté).
-- **Missions** ([l. 183](fichierJs/interface/missions.js#L183)) — module
-  - **Missions.zombie_tue** ([l. 210](fichierJs/interface/missions.js#L210)) : Appelé à chaque zombie tué pendant une partie
-  - **Missions.fin_image** ([l. 227](fichierJs/interface/missions.js#L227)) : Fin de chaque image : le plus de zombies morts « d'un seul coup » (même tir, même explosion)
-  - **Missions.groupe** ([l. 189](fichierJs/interface/missions.js#L189)) : Tout ce qui meurt pendant fn compte comme un seul coup (cle :
-  - **Missions.degat** ([l. 237](fichierJs/interface/missions.js#L237))
-  - **Missions.debut_partie** ([l. 238](fichierJs/interface/missions.js#L238))
-  - **Missions.seconde** ([l. 240](fichierJs/interface/missions.js#L240))
-  - **Missions.fin_partie** ([l. 249](fichierJs/interface/missions.js#L249))
-  - **Missions.terminees** ([l. 254](fichierJs/interface/missions.js#L254))
-- **Deblocage** ([l. 314](fichierJs/interface/missions.js#L314)) — module : DÉBLOCAGE DES PERSONNAGES Le Soldat est là dès le départ ;
-  - **Deblocage.est_debloque** ([l. 317](fichierJs/interface/missions.js#L317))
-  - **Deblocage.condition** ([l. 321](fichierJs/interface/missions.js#L321)) : La mission à réussir pour débloquer ce perso :
-  - **Deblocage.verifier** ([l. 328](fichierJs/interface/missions.js#L328)) : Débloque tout ce qui peut l'être ; true si au moins un nouveau perso
+- **M** ([l. 49](fichierJs/interface/missions.js#L49)) : Fabriques de missions courantes
+- **MISSIONS** ([l. 62](fichierJs/interface/missions.js#L62))
+- **ORDRE_MISSIONS** ([l. 161](fichierJs/interface/missions.js#L161)) : Ordre d'affichage : de la première partie aux défis de fin (ennemis dans l'ordre où on les croise, puis difficulté).
+- **Missions** ([l. 185](fichierJs/interface/missions.js#L185)) — module
+  - **Missions.zombie_tue** ([l. 212](fichierJs/interface/missions.js#L212)) : Appelé à chaque zombie tué pendant une partie
+  - **Missions.fin_image** ([l. 229](fichierJs/interface/missions.js#L229)) : Fin de chaque image : le plus de zombies morts « d'un seul coup » (même tir, même explosion)
+  - **Missions.groupe** ([l. 191](fichierJs/interface/missions.js#L191)) : Tout ce qui meurt pendant fn compte comme un seul coup (cle :
+  - **Missions.degat** ([l. 239](fichierJs/interface/missions.js#L239))
+  - **Missions.debut_partie** ([l. 240](fichierJs/interface/missions.js#L240))
+  - **Missions.seconde** ([l. 242](fichierJs/interface/missions.js#L242))
+  - **Missions.fin_partie** ([l. 251](fichierJs/interface/missions.js#L251))
+  - **Missions.terminees** ([l. 256](fichierJs/interface/missions.js#L256))
+- **Deblocage** ([l. 316](fichierJs/interface/missions.js#L316)) — module : DÉBLOCAGE DES PERSONNAGES Le Soldat est là dès le départ ;
+  - **Deblocage.est_debloque** ([l. 319](fichierJs/interface/missions.js#L319))
+  - **Deblocage.condition** ([l. 323](fichierJs/interface/missions.js#L323)) : La mission à réussir pour débloquer ce perso :
+  - **Deblocage.verifier** ([l. 330](fichierJs/interface/missions.js#L330)) : Débloque tout ce qui peut l'être ; true si au moins un nouveau perso
 
 ### [bestiaire.js](fichierJs/interface/bestiaire.js)
 
@@ -693,21 +728,22 @@
 - **choisir_perso** ([l. 26](fichierJs/interface/menu.js#L26))
 - **rafraichir_cartes_persos** ([l. 53](fichierJs/interface/menu.js#L53)) : Les cartes montrent le skin équipé (l'arc-en-ciel animé passe par une classe CSS)
 - **choisir_difficulte** ([l. 84](fichierJs/interface/menu.js#L84))
-- **raison_traduite** ([l. 96](fichierJs/interface/menu.js#L96)) : Le nom d'un point de restauration, dans la langue choisie (les anciens, déjà traduits, restent tels quels)
-- **ECRANS_FERMABLES** ([l. 103](fichierJs/interface/menu.js#L103)) : Les écrans qu'on referme avec Échap, ou B à la manette (celui du dessus d'abord), et leur bouton « fermer »
-- **ecran_ouvert** ([l. 109](fichierJs/interface/menu.js#L109))
-- **afficher_records_variantes** ([l. 130](fichierJs/interface/menu.js#L130)) : Record du perso choisi (pour la difficulté choisie) sous chaque mode
-- **lancer_combat** ([l. 142](fichierJs/interface/menu.js#L142))
-- **retour_menu_principal** ([l. 152](fichierJs/interface/menu.js#L152))
-- **ecran_save** ([l. 162](fichierJs/interface/menu.js#L162))
-- **message_save** ([l. 163](fichierJs/interface/menu.js#L163))
-- **resume** ([l. 165](fichierJs/interface/menu.js#L165))
-- **remplir_ecran_save** ([l. 171](fichierJs/interface/menu.js#L171))
+- **maj_difficulte** ([l. 89](fichierJs/interface/menu.js#L89)) : Sous café (cafe_bizarre.js), il n'y a plus le choix :
+- **raison_traduite** ([l. 103](fichierJs/interface/menu.js#L103)) : Le nom d'un point de restauration, dans la langue choisie (les anciens, déjà traduits, restent tels quels)
+- **ECRANS_FERMABLES** ([l. 110](fichierJs/interface/menu.js#L110)) : Les écrans qu'on referme avec Échap, ou B à la manette (celui du dessus d'abord), et leur bouton « fermer »
+- **ecran_ouvert** ([l. 117](fichierJs/interface/menu.js#L117))
+- **afficher_records_variantes** ([l. 138](fichierJs/interface/menu.js#L138)) : Record du perso choisi (pour la difficulté choisie) sous chaque mode
+- **lancer_combat** ([l. 151](fichierJs/interface/menu.js#L151))
+- **retour_menu_principal** ([l. 161](fichierJs/interface/menu.js#L161))
+- **ecran_save** ([l. 171](fichierJs/interface/menu.js#L171))
+- **message_save** ([l. 172](fichierJs/interface/menu.js#L172))
+- **resume** ([l. 174](fichierJs/interface/menu.js#L174))
+- **remplir_ecran_save** ([l. 180](fichierJs/interface/menu.js#L180))
 
 ### [ecran_titre.js](fichierJs/interface/ecran_titre.js)
 
-- **EcranTitre** ([l. 130](fichierJs/interface/ecran_titre.js#L130)) — module
-  - **EcranTitre.reprendre** ([l. 147](fichierJs/interface/ecran_titre.js#L147)) : Après un changement de langue : pas d'écran titre, on rouvre l'écran où on était et le voile se lève
+- **EcranTitre** ([l. 131](fichierJs/interface/ecran_titre.js#L131)) — module
+  - **EcranTitre.reprendre** ([l. 148](fichierJs/interface/ecran_titre.js#L148)) : Après un changement de langue : pas d'écran titre, on rouvre l'écran où on était et le voile se lève
 
 ## campagne
 
@@ -743,19 +779,22 @@
 - **Vagues** ([l. 17](fichierJs/moteur/vagues.js#L17)) — module : MODE VAGUES (en plus du mode classique, choisi au lancement) - Une vague = des groupes de monstres séparés par un répit, puis l'assaut final.
   - **Vagues.demarrer** ([l. 112](fichierJs/moteur/vagues.js#L112))
   - **Vagues.maj** ([l. 151](fichierJs/moteur/vagues.js#L151)) : Appelée à chaque image à la place des apparitions du mode classique (zombie.js)
-  - **Vagues.arreter** ([l. 373](fichierJs/moteur/vagues.js#L373))
+  - **Vagues.arreter** ([l. 386](fichierJs/moteur/vagues.js#L386))
   - **Vagues.vague_suivante** ([l. 364](fichierJs/moteur/vagues.js#L364))
+  - **Vagues.aller** ([l. 376](fichierJs/moteur/vagues.js#L376)) : Va tout de suite à la vague n (la console de triche)
+  - **Vagues.tout_donner** ([l. 371](fichierJs/moteur/vagues.js#L371)) : Les quatre objets d'un coup (la console de triche) :
+  - **Vagues.rafraichir**
   - **Vagues.decor** ([l. 102](fichierJs/moteur/vagues.js#L102))
   - **Vagues.gilet** ([l. 258](fichierJs/moteur/vagues.js#L258)) : Le gilet encaisse un coup ; la trousse relève le joueur tombé à zéro vie
   - **Vagues.trousse** ([l. 263](fichierJs/moteur/vagues.js#L263))
-  - **Vagues.enBoutique** ([l. 386](fichierJs/moteur/vagues.js#L386))
+  - **Vagues.enBoutique** ([l. 399](fichierJs/moteur/vagues.js#L399))
   - **Vagues.propositions** ([l. 211](fichierJs/moteur/vagues.js#L211)) : les deux cartes du moment, et celle qui a été achetée
   - **Vagues.choisir** ([l. 213](fichierJs/moteur/vagues.js#L213))
-  - **Vagues.acheter** ([l. 390](fichierJs/moteur/vagues.js#L390))
-  - **Vagues.acheter_vie** ([l. 391](fichierJs/moteur/vagues.js#L391))
+  - **Vagues.acheter** ([l. 403](fichierJs/moteur/vagues.js#L403))
+  - **Vagues.acheter_vie** ([l. 404](fichierJs/moteur/vagues.js#L404))
   - **Vagues.prix_objet** ([l. 237](fichierJs/moteur/vagues.js#L237))
-  - **Vagues.en_reserve** ([l. 393](fichierJs/moteur/vagues.js#L393))
-  - **Vagues.objets_achetes** ([l. 394](fichierJs/moteur/vagues.js#L394))
+  - **Vagues.en_reserve** ([l. 406](fichierJs/moteur/vagues.js#L406))
+  - **Vagues.objets_achetes** ([l. 407](fichierJs/moteur/vagues.js#L407))
 
 ## campagne
 
@@ -846,24 +885,36 @@
 - **Campagne** ([l. 48](fichierJs/campagne/campagne.js#L48)) — module
   - **Campagne.demarrer** ([l. 126](fichierJs/campagne/campagne.js#L126))
   - **Campagne.arreter** ([l. 172](fichierJs/campagne/campagne.js#L172))
-  - **Campagne.fermer_scene** ([l. 476](fichierJs/campagne/campagne.js#L476)) : On quitte la partie pendant une scène (de fin de mission) :
-  - **Campagne.figer_scene** ([l. 521](fichierJs/campagne/campagne.js#L521)) : L'écran PAUSE s'ouvre par-dessus la scène :
-  - **Campagne.recommencer_scene** ([l. 529](fichierJs/campagne/campagne.js#L529))
+  - **Campagne.fermer_scene** ([l. 477](fichierJs/campagne/campagne.js#L477)) : On quitte la partie pendant une scène (de fin de mission) :
+  - **Campagne.figer_scene** ([l. 522](fichierJs/campagne/campagne.js#L522)) : L'écran PAUSE s'ouvre par-dessus la scène :
+  - **Campagne.recommencer_scene** ([l. 530](fichierJs/campagne/campagne.js#L530))
   - **Campagne.passer_scene**
   - **Campagne.finale**
   - **Campagne.termine**
   - **Campagne.maj** ([l. 202](fichierJs/campagne/campagne.js#L202)) : Appelée à chaque image à la place des apparitions du mode classique (zombie.js)
   - **Campagne.tue** ([l. 233](fichierJs/campagne/campagne.js#L233)) : Un zombie est tombé : objectif atteint ?
   - **Campagne.fin** ([l. 276](fichierJs/campagne/campagne.js#L276))
-  - **Campagne.lancer** ([l. 431](fichierJs/campagne/campagne.js#L431)) : perso : celui qu'on a choisi, pour une mission qui se joue au choix (m.persos)
-  - **Campagne.ouvrir** ([l. 740](fichierJs/campagne/campagne.js#L740))
-  - **Campagne.maj_continuer** ([l. 749](fichierJs/campagne/campagne.js#L749))
+  - **Campagne.lancer** ([l. 432](fichierJs/campagne/campagne.js#L432)) : perso : celui qu'on a choisi, pour une mission qui se joue au choix (m.persos)
+  - **Campagne.ouvrir** ([l. 741](fichierJs/campagne/campagne.js#L741))
+  - **Campagne.maj_continuer** ([l. 750](fichierJs/campagne/campagne.js#L750))
   - **Campagne.etape** ([l. 69](fichierJs/campagne/campagne.js#L69))
   - **Campagne.dessiner_nuit** ([l. 348](fichierJs/campagne/campagne.js#L348)) : Mission de nuit : à la lampe (nuit.js), avec les néons du quai dans le métro
   - **Campagne.dessiner_sol** ([l. 311](fichierJs/campagne/campagne.js#L311)) : Sous les zombies : ce que dessinent les règles (le camion, Brutus, le pont, les murets…)
   - **Campagne.dessiner_dessus** ([l. 316](fichierJs/campagne/campagne.js#L316)) : Par-dessus tout le reste : ce que dessinent les règles, et ce que dit un perso sans arrêter le jeu
-  - **Campagne.balle** ([l. 863](fichierJs/campagne/campagne.js#L863))
-  - **Campagne.miroir** ([l. 864](fichierJs/campagne/campagne.js#L864))
-  - **Campagne.decor** ([l. 865](fichierJs/campagne/campagne.js#L865))
-  - **Campagne.pouvoir** ([l. 866](fichierJs/campagne/campagne.js#L866))
-  - **Campagne.soin** ([l. 867](fichierJs/campagne/campagne.js#L867))
+  - **Campagne.balle** ([l. 876](fichierJs/campagne/campagne.js#L876))
+  - **Campagne.miroir** ([l. 877](fichierJs/campagne/campagne.js#L877))
+  - **Campagne.decor** ([l. 878](fichierJs/campagne/campagne.js#L878))
+  - **Campagne.pouvoir** ([l. 879](fichierJs/campagne/campagne.js#L879))
+  - **Campagne.cible** ([l. 880](fichierJs/campagne/campagne.js#L880))
+  - **Campagne.finir** ([l. 881](fichierJs/campagne/campagne.js#L881))
+  - **Campagne.voir_scene** ([l. 786](fichierJs/campagne/campagne.js#L786)) : L'intro ou l'outro d'une mission, même jamais jouée (la console de triche)
+  - **Campagne.soin** ([l. 882](fichierJs/campagne/campagne.js#L882))
+
+## interface
+
+### [triche.js](fichierJs/interface/triche.js)
+
+- **Triche** ([l. 12](fichierJs/interface/triche.js#L12)) — module : CONSOLE DE TRICHE (cachée) : pour se servir et tester plus vite.
+  - **Triche.ouvrir** ([l. 525](fichierJs/interface/triche.js#L525))
+  - **Triche.fermer** ([l. 530](fichierJs/interface/triche.js#L530))
+  - **Triche.executer** ([l. 488](fichierJs/interface/triche.js#L488))

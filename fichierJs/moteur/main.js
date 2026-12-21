@@ -52,7 +52,7 @@ function dessiner() {
     // Décor en pixel art : la zone de combat (combat_decor.js), ou le camp d'entraînement pendant le tutoriel
     // (une mission de la campagne peut avoir son propre décor : la ville, le métro…)
     // (et en mode Vagues, le décor change après chaque boss)
-    const decorMission = du_mode('decor');
+    const decorMission = TRICHES.decor ? TRICHES.decor() : du_mode('decor');
     const fond = decorMission || (etat.tuto && typeof decor_entrainement === 'function' ? decor_entrainement() : decor_combat());
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (MONDE.decalageY > 0) {
@@ -69,7 +69,7 @@ function dessiner() {
 
     ctx.imageSmoothingEnabled = false;    // tout est en pixel art : net, sans flou
     ctx.drawImage(fond, 0, 0, MONDE.largeur, MONDE.hauteur);
-    if (typeof Boxe !== 'undefined' && Boxe.actif()) return Boxe.dessiner(ctx);   // le ring, la foule, les deux boxeurs
+    if (typeof Boxe !== 'undefined' && Boxe.actif()) { Boxe.dessiner(ctx); return dessiner_effets_ecran(ctx); }   // le ring, la foule, les deux boxeurs
     du_mode('dessiner_sol', ctx);   // le camion à escorter…
     draw_zombies(ctx);
     draw_balles(ctx);
@@ -79,6 +79,13 @@ function dessiner() {
     du_mode('dessiner_dessus', ctx);   // les charges en vol, les sous-titres…
     Nuit.dessiner(ctx);   // Classique et Vagues : la nuit qui tombe de temps en temps
     draw_flash_pouvoir(ctx);
+    for (const calque of TRICHES.calques) calque(ctx);
+    dessiner_effets_ecran(ctx);
+}
+// Le café bizarre (ou la console) : par-dessus tout le reste
+function dessiner_effets_ecran(ctx) {
+    Disco.dessiner(ctx, MONDE.largeur, MONDE.hauteur);
+    Ivresse.dessiner(ctx);
 }
 
 const ui = {
@@ -95,12 +102,31 @@ const ui = {
 const etat = {
     enCours: false,
     mode: 'normal',
+    sousCafe: false,     // le café bizarre (cafe_bizarre.js) : les règles du hardcore, et l'écran qui danse
     perso: 'soldat',
     score: 0,
     vies: CONFIG.viesDepart,
     temps: 0,            // secondes écoulées (calculé avec le delta time, pas setInterval)
     prixVie: CONFIG.prixVieDepart
 };
+
+// Les triches qui durent (la console cachée : triche.js), d'une partie à l'autre jusqu'à la fermeture du jeu
+const TRICHES = {
+    invincible: false,
+    pouvoir: false,    // toujours prêt
+    gel: false,        // les monstres ne bougent plus
+    vitesse: 1,        // du jeu
+    taille: 1,         // des monstres
+    seul: null,        // la seule espèce qui vient
+    // Sans effet sur la difficulté (ou alors, plus dur) : la partie compte quand même
+    decor: null,       // une fonction qui rend le décor à montrer
+    camp: null,        // l'étape du camp à montrer
+    rarete: null,      // le rang de la prochaine caisse
+    inverse: false,    // haut et bas échangés
+    moonwalk: false,   // les monstres marchent à reculons
+    calques: []        // ce qu'on dessine par-dessus la partie : des fonctions (ctx)
+};
+const triches_actives = () => TRICHES.invincible || TRICHES.pouvoir || TRICHES.gel || TRICHES.vitesse !== 1 || TRICHES.taille !== 1 || TRICHES.seul !== null;
 
 let idAnimation = null;
 let dernierInstant = 0;
@@ -316,6 +342,7 @@ function perdre_vie() {
         joueur_touche();
         return;
     }
+    if (TRICHES.invincible) { Son.effet('degat'); joueur_touche(); return; }
     // Mode Vagues : le gilet pare-balles encaisse le coup à sa place
     if (du_mode('gilet')) return;
     etat.vies--;
@@ -337,6 +364,21 @@ function boucle(instant) {
     const dt = Math.max(0, Math.min((instant - dernierInstant) / 1000, CONFIG.dtMax));
     dernierInstant = instant;
 
+    // Jeu accéléré (la console de triche) : plusieurs petits pas par image, jamais un grand
+    let reste = dt * TRICHES.vitesse;
+    do {
+        const pas = Math.min(reste, CONFIG.dtMax);
+        avancer_partie(pas);
+        reste -= pas;
+    } while (reste > 0 && partie_en_cours());
+
+    dessiner();
+
+    if (etat.enCours && !etat.pause) idAnimation = requestAnimationFrame(boucle);
+}
+
+// Un pas de la partie : le temps, puis tout ce qui bouge
+function avancer_partie(dt) {
     const secondesAvant = Math.floor(etat.temps);
     etat.temps += dt;
     if (Math.floor(etat.temps) !== secondesAvant) {
@@ -355,10 +397,6 @@ function boucle(instant) {
         Missions.fin_image();   // zombies tués « d'un seul coup » pendant cette image
     }
     if (typeof Tutoriel !== 'undefined') Tutoriel.maj(dt);
-
-    dessiner();
-
-    if (etat.enCours && !etat.pause) idAnimation = requestAnimationFrame(boucle);
 }
 
 function arreter_boucle() {
@@ -376,7 +414,9 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
     arreter_boucle(); // garantit qu'une seule boucle tourne à la fois
     redimensionner();   // le canvas est affiché : la vraie largeur du monde, avant de placer quoi que ce soit
 
+    const sousCafe = !tuto && Sauvegarde.donnees.sousCafe;
     Object.assign(etat, {
+        sousCafe,
         enCours: true,
         pause: false,
         mode,
@@ -390,6 +430,7 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
         finChapitre: false,     // dernière mission d'un chapitre réussie : épilogue (campagne.js)
         finSecrete: false,      // fin secrète d'une mission (campagne.js)
         victoire: false,
+        triche: triches_actives(),   // une partie trichée ne compte ni pour les records, ni pour les succès
         vague: 0,
         vies: CONFIG.viesDepart,
         temps: 0,
@@ -400,7 +441,7 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
         missions: [],
         succes: [],
         // record du perso, pour cette difficulté et ce mode (copie d'avant la partie)
-        recordAvant: variante === 'campagne' && !tuto ? (Records.migrer(perso), {}) : { ...Records.lire(perso, mode, tuto ? 'classique' : variante) }
+        recordAvant: variante === 'campagne' && !tuto ? (Records.migrer(perso), {}) : { ...Records.lire(perso, Records.mode(mode, sousCafe), tuto ? 'classique' : variante) }
     });
     maj_hud();
 
@@ -476,7 +517,7 @@ function habiller_fin() {
 function remplir_bilan() {
 
     // Records du perso battus (seulement s'il y avait déjà un record à battre)
-    const avant = etat.recordAvant, apres = etat.variante === 'campagne' ? {} : Records.lire(etat.perso, etat.mode, etat.variante), records = [];
+    const avant = etat.recordAvant, apres = etat.variante === 'campagne' ? {} : Records.lire(etat.perso, Records.mode(), etat.variante), records = [];
     if (avant.vague > 0 && apres.vague > avant.vague) records.push(T('vague (avant : {n})', { n: avant.vague }));
     if (avant.temps > 0 && apres.temps > avant.temps) records.push(T('temps (avant : {n} s)', { n: avant.temps }));
     if (avant.score > 0 && apres.score > avant.score) records.push(T('score (avant : {n})', { n: avant.score }));

@@ -41,6 +41,7 @@
         <div class="difficulty-selector">
           <button id="btn-normal" class="active">Normal</button>
           <button id="btn-hardcore">Hardcore</button>
+          <button id="btn-sous-cafe" class="hidden">☕ SOUS CAFÉ · demander l'antidote</button>
         </div>
 
         <div class="menu-row">
@@ -89,6 +90,7 @@
           <div class="loot-boutons pour-cafe">
             <button id="btn-grain">1 000 💀 → 1 <img data-dessin="grain" alt=""></button>
             <button id="btn-grains-max">Tout échanger</button>
+            <button id="btn-bizarre"></button>
           </div>
           <div class="loot-boutons pour-caisse">
             <button id="btn-ouvrir">OUVRIR (100 💀)</button>
@@ -102,6 +104,20 @@
           <button id="btn-payer">💳 BOUTIQUE PREMIUM</button>
           <p id="loot-stats"></p>
           <p id="loot-taux"></p>
+        </div>
+      </div>
+
+      <!-- Le café bizarre : l'avertissement avant de boire (cafe_bizarre.js) -->
+      <div id="bizarre-overlay" class="ecran modale hidden">
+        <div class="mission-card bizarre-card">
+          <h2>LE CAFÉ BIZARRE</h2>
+          <div id="bizarre-andree"></div>
+          <p class="bizarre-alerte">⚠ L'écran tangue et ondule, et des lumières de toutes les couleurs bougent sans arrêt. Cela peut donner la nausée. À éviter si tu es sensible aux lumières ou si tu as vite le mal des transports.</p>
+          <p>Toutes tes parties se joueront ainsi, avec les règles du Hardcore. Pour que ça s'arrête : demande l'antidote à Monsieur Andrée.</p>
+          <div class="loot-boutons">
+            <button id="btn-bizarre-boire">BOIRE QUAND MÊME</button>
+            <button id="btn-bizarre-non">NON, MERCI</button>
+          </div>
         </div>
       </div>
 
@@ -393,7 +409,7 @@
       <button id="btn-options" title="Options">⚙️</button>
       <div id="options-overlay" class="ecran modale hidden">
         <div class="mission-card loot-card options-card">
-          <h2>OPTIONS</h2>
+          <h2 id="options-titre">OPTIONS</h2>
           <h3>Son</h3>
           <div class="options-son">
             <button id="btn-son-actif">Son : activé</button>
@@ -410,6 +426,17 @@
           <div id="liste-langues" data-langue-fixe></div>
           <p id="langue-attente" class="options-aide hidden">Ta partie continue : la langue changera au retour au menu.</p>
           <button id="btn-close-options">FERMER</button>
+        </div>
+      </div>
+
+      <!-- La console de triche, cachée : trois clics sur le titre des options (triche.js) -->
+      <div id="triche-overlay" class="ecran modale hidden" data-langue-fixe>
+        <div class="mission-card triche-card">
+          <h2>TRICHES</h2>
+          <div id="triche-liste"></div>
+          <div id="triche-journal"></div>
+          <input type="text" id="triche-saisie" placeholder="Tape une commande, puis Entrée" autocomplete="off" spellcheck="false">
+          <button id="btn-close-triche">FERMER</button>
         </div>
       </div>
 
@@ -462,8 +489,11 @@
     <script src="./fichierJs/ennemis/chanteuse.js"></script>
     <script src="./fichierJs/ennemis/ferrailleur.js"></script>
     <script src="./fichierJs/ennemis/candidat.js"></script>
+    <script src="./fichierJs/ennemis/danseur.js"></script>
     <script src="./fichierJs/moteur/pouvoirs.js"></script>
     <script src="./fichierJs/moteur/nuit.js"></script>
+    <script src="./fichierJs/moteur/ivresse.js"></script>
+    <script src="./fichierJs/moteur/disco.js"></script>
     <script src="./fichierJs/moteur/main.js"></script>
     <script src="./fichierJs/interface/cafe.js"></script>
     <script src="./fichierJs/interface/nouveautes.js"></script>
@@ -475,6 +505,7 @@
     <script src="./fichierJs/interface/bestiaire.js"></script>
     <script src="./fichierJs/interface/statistiques.js"></script>
     <script src="./fichierJs/interface/menu.js"></script>
+    <script src="./fichierJs/interface/cafe_bizarre.js"></script>
     <script src="./fichierJs/interface/ecran_titre.js"></script>
     <script src="./fichierJs/campagne/tutoriel.js"></script>
     <script src="./fichierJs/moteur/vagues.js"></script>
@@ -520,6 +551,7 @@
     <script src="./fichierJs/campagne/chapitre4/c4m4.js"></script>
     <script src="./fichierJs/campagne/chapitre4/c4m5.js"></script>
     <script src="./fichierJs/campagne/campagne.js"></script>
+    <script src="./fichierJs/interface/triche.js"></script>
     <script src="./fichierJs/moteur/manette.js"></script>
     <script>Langue.traduire_page(); Touches.maj_affichages(); EcranTitre.reprendre();</script>
 

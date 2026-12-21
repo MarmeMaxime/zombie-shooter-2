@@ -83,14 +83,21 @@ document.querySelectorAll('button').forEach(bouton => {
 /* ---------- Difficulté (retenue d'une fois à l'autre) ---------- */
 function choisir_difficulte(mode) {
     if (Sauvegarde.donnees.difficulte !== mode) { Sauvegarde.donnees.difficulte = mode; Sauvegarde.sauver(); }
-    difficulte_choisie = mode;
-    btn_normal.classList.toggle('active', mode === 'normal');
-    btn_hardcore.classList.toggle('active', mode === 'hardcore');
+    maj_difficulte();
+}
+// Sous café (cafe_bizarre.js), il n'y a plus le choix : les règles du hardcore. Celle d'avant reste en mémoire.
+function maj_difficulte() {
+    const { sousCafe, difficulte } = Sauvegarde.donnees;
+    difficulte_choisie = sousCafe || difficulte === 'hardcore' ? 'hardcore' : 'normal';
+    btn_normal.classList.toggle('active', difficulte_choisie === 'normal');
+    btn_hardcore.classList.toggle('active', difficulte_choisie === 'hardcore');
+    for (const b of [btn_normal, btn_hardcore]) b.classList.toggle('hidden', sousCafe);
+    $('btn-sous-cafe').classList.toggle('hidden', !sousCafe);
 }
 
 btn_normal.addEventListener('click', () => choisir_difficulte('normal'));
 btn_hardcore.addEventListener('click', () => choisir_difficulte('hardcore'));
-choisir_difficulte(Sauvegarde.donnees.difficulte === 'hardcore' ? 'hardcore' : 'normal');
+maj_difficulte();
 
 // Le nom d'un point de restauration, dans la langue choisie (les anciens, déjà traduits, restent tels quels)
 function raison_traduite(entree) {
@@ -101,7 +108,8 @@ function raison_traduite(entree) {
 /* ---------- Navigation ---------- */
 // Les écrans qu'on referme avec Échap, ou B à la manette (celui du dessus d'abord), et leur bouton « fermer »
 const ECRANS_FERMABLES = [
-    ['options-overlay', 'btn-close-options'], ['premium-overlay', 'btn-close-premium'], ['vestiaire-overlay', 'btn-close-vestiaire'], ['loot-overlay', 'btn-close-loot'],
+    ['triche-overlay', 'btn-close-triche'],
+    ['options-overlay', 'btn-close-options'], ['premium-overlay', 'btn-close-premium'], ['vestiaire-overlay', 'btn-close-vestiaire'], ['bizarre-overlay', 'btn-bizarre-non'], ['loot-overlay', 'btn-close-loot'],
     ['perso-overlay', 'btn-close-perso'], ['missions-overlay', 'btn-close-missions'], ['bestiaire-overlay', 'btn-close-bestiaire'], ['succes-overlay', 'btn-close-succes'],
     ['stats-overlay', 'btn-close-stats'], ['save-overlay', 'btn-close-save'], ['tutorial-overlay', 'btn-close-tuto'], ['tuto-proposition', 'btn-proposition-non'],
     ['choix-perso-mission', 'btn-close-choix-perso'], ['choix-variante', 'btn-close-variante'], ['campagne-overlay', 'btn-close-campagne']
@@ -129,8 +137,9 @@ $('btn-start').addEventListener('click', () => {
 // Record du perso choisi (pour la difficulté choisie) sous chaque mode
 function afficher_records_variantes() {
     const perso = CONFIG.personnages[perso_choisi].nom;
-    const c = Records.lire(perso_choisi, difficulte_choisie, 'classique');
-    const v = Records.lire(perso_choisi, difficulte_choisie, 'vagues');
+    const mode = Records.mode(difficulte_choisie, Sauvegarde.donnees.sousCafe);
+    const c = Records.lire(perso_choisi, mode, 'classique');
+    const v = Records.lire(perso_choisi, mode, 'vagues');
     $('record-classique').textContent = c.temps > 0
         ? T(c.score > 0 ? '🏅 Record de {perso} : {m} min {s} · {score} pts' : '🏅 Record de {perso} : {m} min {s}', { perso, m: Math.floor(c.temps / 60), s: String(c.temps % 60).padStart(2, '0'), score: c.score })
         : T('Pas encore de record pour {perso}', { perso });

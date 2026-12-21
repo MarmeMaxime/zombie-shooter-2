@@ -70,7 +70,7 @@ function relacher_commandes() {
 function update_joueur(dt, hauteurCanvas) {
     // Déplacement : stick de la manette (analogique, -1 à 1) s'il est utilisé, sinon le clavier
     // (haut + bas en même temps = immobile)
-    const direction = commandes.axe || ((commandes.bas ? 1 : 0) - (commandes.haut ? 1 : 0));
+    const direction = Ivresse.direction((commandes.axe || ((commandes.bas ? 1 : 0) - (commandes.haut ? 1 : 0))) * (TRICHES.inverse ? -1 : 1), dt);
     joueur.bouge = direction !== 0 || joueur.avance;
     joueur.y += direction * joueur.vitesse * dt;
     joueur.y = Math.max(CONFIG.margeHaut, Math.min(hauteurCanvas - CONFIG.margeBas, joueur.y));

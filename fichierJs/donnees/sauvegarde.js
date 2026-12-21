@@ -19,11 +19,13 @@ const Sauvegarde = (() => {
     const CLE = 'zs2-sauvegarde';
     const CLE_HISTORIQUE = 'zs2-historique';
     const CLE_CORROMPUE = 'zs2-sauvegarde-illisible';
+    const CLE_AVANT_TRICHES = 'zs2-avant-triches';
     const TAILLE_HISTORIQUE = 15;
 
     const defauts = () => ({
         perso: 'soldat',
         difficulte: 'normal',
+        sousCafe: false,   // le café bizarre de Monsieur Andrée (cafe_bizarre.js)
         loot: { cranes: 0, grains: 0, possedes: [], dechets: {}, equipes: {}, ouvertes: 0 },
         // Ajoutés après coup : les anciennes sauvegardes les reçoivent vides, sans migration
         stats: { tues: {}, parties: 0, bossTues: 0, persosJoues: [], meilleurTemps: {}, meilleurScore: {}, mythiques: 0, persos: {}, esquives: 0, sprintsStoppes: 0, bouclierBrises: 0, pouvoirs: 0, soins: 0, esquivesBoxeur: 0, meilleureVague: 0 },
@@ -205,6 +207,26 @@ const Sauvegarde = (() => {
         return true;
     }
 
+    /* ---------- Triches (triche.js) ----------
+       La vraie progression est mise de côté à la première triche, hors de l'historique (qui finirait
+       par l'effacer). donnees.triche dit que la sauvegarde en cours a déjà triché. */
+    function garder_avant_triches() {
+        if (donnees.triche) return true;
+        if (!ecrire(CLE_AVANT_TRICHES, serialiser())) return false;
+        donnees.triche = true;
+        return true;
+    }
+    function annuler_triches() {
+        if (!donnees.triche) return false;
+        try {
+            const obj = JSON.parse(lire(CLE_AVANT_TRICHES));
+            const avant = migrer(Math.min(numVersion(obj.version), VERSION), obj.donnees);
+            point_de_restauration('Avant d\'annuler les triches');
+            remplacer(avant);
+            return true;
+        } catch { return false; }   // (pas de copie : une sauvegarde trichée, importée d'un autre ordinateur)
+    }
+
     /* ---------- Fichier ---------- */
     function telecharger() {
         const contenu = { format: FORMAT, version: versionFichier, exporteLe: new Date().toISOString(), donnees };
@@ -242,6 +264,8 @@ const Sauvegarde = (() => {
         point_de_restauration,
         historique,
         restaurer,
+        garder_avant_triches,
+        annuler_triches,
         telecharger,
         analyser,
         importer

@@ -87,6 +87,7 @@
         dessiner_sergent(c, CAMP.sergent.x, CAMP.sergent.y, t);   // il respire, son cigare fume
         c.setTransform(echelle, 0, 0, echelle, 0, 0);
         c.imageSmoothingEnabled = false;
+        if (Sauvegarde.donnees.sousCafe && typeof Disco !== 'undefined') Disco.dessiner(c, L, H, 1);   // (un avant-goût, derrière les zombies)
 
         for (const m of mortsDemo) {
             const t = m.age / 0.8;
