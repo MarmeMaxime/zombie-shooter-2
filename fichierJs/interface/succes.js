@@ -109,6 +109,15 @@ const SUCCES = [
         valeur: () => (SV().campagne.parfaites && SV().campagne.parfaites.c4m3 ? 1 : 0) },
     { id: 'fragile', nom: 'Fragile', desc: 'Réussir « Retour à l\'envoyeur » sans casser une caisse', titre: 'Livreur soigneux', recompense: 250, objectif: 1,
         valeur: () => ((SV().campagne.exploits || {}).caissesIntactes ? 1 : 0) },
+    // Sous café (cafe_bizarre.js) : le jeu est de plus en plus impressionné
+    { id: 'campagne_c1_cafe', nom: 'Pas mal', desc: 'Terminer le chapitre 1 de la campagne sous café', titre: 'À peu près stable', recompense: 800, objectif: 5,
+        valeur: () => campagne_reussies(1, ['cafe']) },
+    { id: 'campagne_c2_cafe', nom: 'Ah oui, quand même', desc: 'Terminer le chapitre 2 de la campagne sous café', titre: 'Sans antidote', recompense: 1000, objectif: 5,
+        valeur: () => campagne_reussies(2, ['cafe']) },
+    { id: 'campagne_c3_cafe', nom: 'Mais comment ?', desc: 'Terminer le chapitre 3 de la campagne sous café', titre: 'Cas inexpliqué', recompense: 1200, objectif: 5,
+        valeur: () => campagne_reussies(3, ['cafe']) },
+    { id: 'campagne_c4_cafe', nom: 'Trop fort', desc: 'Terminer le chapitre 4 de la campagne sous café', titre: 'Sobre à l\'envers', recompense: 1500, objectif: 5,
+        valeur: () => campagne_reussies(4, ['cafe']) },
     // Succès secret : caché dans la liste tant qu'on ne l'a pas trouvé
     { id: 'tir_ami', nom: 'Tir ami', desc: 'Trouver la fin secrète de « La Débandade »', titre: 'Gâchette facile', recompense: 150, objectif: 1, secret: true,
         valeur: () => (SV().campagne.secrets && SV().campagne.secrets.tirAmi ? 1 : 0) },
@@ -188,6 +197,10 @@ const COMMENTAIRES_SUCCES = {
     entre_les_gouttes: 'Pas une goutte, pas une vie perdue.',
     campagne_c4: 'La lumière revient. Lassie aussi.',
     campagne_c4_hc: 'Même le Candidat n\'aurait pas promis mieux.',
+    campagne_c1_cafe: 'Pour quelqu\'un qui voit les rails onduler.',
+    campagne_c2_cafe: 'On pensait que tu irais chercher l\'antidote.',
+    campagne_c3_cafe: 'On a vérifié. Tu n\'as pas triché.',
+    campagne_c4_cafe: 'Tu bois pour compenser à l\'envers ?',
     service_ordre: 'La foule s\'est dispersée. Pas toi.',
     fragile: 'Le transporteur te recommande à tous ses clients.',
     tir_ami: 'Oups.',
@@ -209,7 +222,7 @@ const ORDRE_SUCCES = [
     'casseur', 'naissances', 'pas_de_soin', 'laisse', 'second_service', 'gaz', 'fond_mine', 'fashion', 'torero', 'recruteur', 'machine', 'chasseur_mg',
     'maintien_ordre', 'ultime', 'profanateur', 'pigeon', 'increvable', 'coeur_brise', 'marathon', 'fleau',
     'sparring', 'ko', 'fausse_note', 'micro', 'grand_chelem', 'exterminateur', 'elu', 'rentier', 'inarretable', 'naturaliste', 'bestiaire', 'perpetuite',
-    'pouvoir_100', 'nuit_blanche', 'entre_les_gouttes', 'fragile', 'service_ordre', 'esquives_parfaites', 'terminus_sans_soin', 'vague_10', 'baleine', 'vague_25', 'gege_intouchable', 'campagne_c1_hc', 'campagne_c2_hc', 'campagne_c3_hc', 'campagne_c4_hc', 'veteran_soldat', 'veteran_brute', 'veteran_mira', 'veteran_lassie', 'legende', 'tir_ami'
+    'pouvoir_100', 'nuit_blanche', 'entre_les_gouttes', 'fragile', 'service_ordre', 'esquives_parfaites', 'terminus_sans_soin', 'vague_10', 'baleine', 'vague_25', 'gege_intouchable', 'campagne_c1_hc', 'campagne_c2_hc', 'campagne_c3_hc', 'campagne_c4_hc', 'campagne_c1_cafe', 'campagne_c2_cafe', 'campagne_c3_cafe', 'campagne_c4_cafe', 'veteran_soldat', 'veteran_brute', 'veteran_mira', 'veteran_lassie', 'legende', 'tir_ami'
 ];
 SUCCES.sort((a, b) => {
     const rang = s => { const i = ORDRE_SUCCES.indexOf(s.id); return i < 0 ? ORDRE_SUCCES.length : i; };

@@ -10,16 +10,16 @@
 const Ivresse = (() => {
     const NIVEAUX = [
         null,
-        // angle (degrés), vague (hauteur des ondulations, en unités du monde),
+        // angle (degrés), vague (hauteur des ondulations, en unités du monde), cote (la même chose, de gauche à droite), serre (plus grand : plus d'ondulations),
         // reflexe (plus petit : plus lent à réagir, donc plus de glissade)
-        { angle: 3, vague: 8, reflexe: 9 },
-        { angle: 6, vague: 18, reflexe: 5 },
-        { angle: 6, vague: 25, reflexe: 3.8 }
+        { angle: 3, vague: 8, cote: 5, serre: 7, reflexe: 9 },
+        { angle: 6, vague: 18, cote: 11, serre: 7, reflexe: 5 },
+        { angle: 6, vague: 37, cote: 24, serre: 11, reflexe: 7 }
     ];
-    const BANDES = 64;     // l'image ondule par bandes verticales
+    const BANDES = 256;    // l'image ondule par bandes, verticales puis horizontales
     const max = NIVEAUX.length - 1;
     let niveau = 0, elan = 0;   // niveau : celui de la console ; sous café, c'est toujours le plus fort
-    let copie = null, ondulee = null;   // l'image de la partie, puis la même qui ondule
+    let copie = null, ondulee = null;   // l'image de la partie, et celle qui ondule (on passe de l'une à l'autre)
 
     function regler(n) { niveau = n; elan = 0; }
 
@@ -27,6 +27,11 @@ const Ivresse = (() => {
 
     // Deux balancements mélangés, entre -1 et 1 : on ne prévoit pas le prochain
     const balancer = (t, a, b) => (Math.sin(t * a) + Math.sin(t * b + 2)) / 2;
+
+    // Le décalage du terrain en x (de haut en bas), ou en y (de gauche à droite) : trois vagues qui avancent chacune à sa vitesse, dont une en sens inverse.
+    // Elles se gonflent ou s'annulent selon l'endroit et le moment : la forme ne se répète pas
+    const onde = (x, t) => (Math.sin(x - t * 0.8) + Math.sin(x * 0.55 + t * 0.47 + 2) + 0.6 * Math.sin(x * 1.63 - t * 1.23 + 4))
+        * (0.75 + 0.25 * Math.sin(x * 0.31 - t * 0.29)) / 1.7;
 
     // Où va vraiment le perso (de -1, en haut, à 1, en bas) quand on lui demande d'aller vers « voulue »
     function direction(voulue, dt) {
@@ -55,11 +60,20 @@ const Ivresse = (() => {
         copie.getContext('2d').drawImage(canvas, 0, 0);
 
         const g = ondulee.getContext('2d');
-        g.drawImage(copie, 0, 0);   // (ce que les ondulations découvrent en haut et en bas)
         for (let k = 0; k < BANDES; k++) {
             const x = Math.floor(k * L / BANDES), l = Math.floor((k + 1) * L / BANDES) - x;
-            const dy = n.vague * MONDE.echelle * balancer(k / BANDES * 7 - t * 0.8, 1, 0.55);
+            const dy = n.vague * MONDE.echelle * onde(k / BANDES * n.serre, t);
+            // Ce que l'ondulation découvre, en haut ou en bas : le bord de l'image, étiré
+            g.drawImage(copie, x, dy > 0 ? 0 : H - 1, l, 1, x, dy > 0 ? 0 : H + dy - 1, l, Math.abs(dy) + 2);
             g.drawImage(copie, x, 0, l, H, x, dy, l, H);
+        }
+        // Puis de gauche à droite, de la même façon (le temps décalé : les deux ne bougent pas ensemble)
+        const c = copie.getContext('2d');
+        for (let k = 0; k < BANDES; k++) {
+            const y = Math.floor(k * H / BANDES), h = Math.floor((k + 1) * H / BANDES) - y;
+            const dx = n.cote * MONDE.echelle * onde(k / BANDES * n.serre * 0.7, t * 0.9 + 50);
+            c.drawImage(ondulee, dx > 0 ? 0 : L - 1, y, 1, h, dx > 0 ? 0 : L + dx - 1, y, Math.abs(dx) + 2, h);
+            c.drawImage(ondulee, 0, y, L, h, dx, y, L, h);
         }
 
         ctx.save();
@@ -68,7 +82,7 @@ const Ivresse = (() => {
         // L'image droite reste dessous (dans les coins), et on tourne autour d'un point proche du perso : il ne sort pas de l'écran
         ctx.translate(L * 0.3, H / 2);
         ctx.rotate(n.angle * Math.PI / 180 * balancer(t, 0.7, 1.13));
-        ctx.drawImage(ondulee, -L * 0.3, -H / 2);
+        ctx.drawImage(copie, -L * 0.3, -H / 2);
         ctx.restore();
     }
 

@@ -528,8 +528,8 @@
 
 - **Ivresse** ([l. 10](fichierJs/moteur/ivresse.js#L10)) — module : L'IVRESSE (la commande « ivre » de la console, et le café bizarre), à trois niveaux :
   - **Ivresse.regler** ([l. 24](fichierJs/moteur/ivresse.js#L24))
-  - **Ivresse.direction** ([l. 32](fichierJs/moteur/ivresse.js#L32)) : Où va vraiment le perso (de -1, en haut, à 1, en bas) quand on lui demande d'aller vers « voulue »
-  - **Ivresse.dessiner** ([l. 49](fichierJs/moteur/ivresse.js#L49)) : Refait l'image de la partie, une fois tout dessiné (main.js)
+  - **Ivresse.direction** ([l. 37](fichierJs/moteur/ivresse.js#L37)) : Où va vraiment le perso (de -1, en haut, à 1, en bas) quand on lui demande d'aller vers « voulue »
+  - **Ivresse.dessiner** ([l. 54](fichierJs/moteur/ivresse.js#L54)) : Refait l'image de la partie, une fois tout dessiné (main.js)
   - **Ivresse.niveau** ([l. 21](fichierJs/moteur/ivresse.js#L21)) : niveau : celui de la console ; sous café, c'est toujours le plus fort
   - **Ivresse.max** ([l. 20](fichierJs/moteur/ivresse.js#L20))
 
@@ -537,10 +537,10 @@
 
 - **Disco** ([l. 7](fichierJs/moteur/disco.js#L7)) — module : LE DISCO (la commande « disco » de la console, et le café bizarre), à trois niveaux :
   - **Disco.regler**
-  - **Disco.niveau** ([l. 16](fichierJs/moteur/disco.js#L16)) : celui de la console ; sous café, c'est toujours le plus fort
-  - **Disco.force** ([l. 18](fichierJs/moteur/disco.js#L18))
-  - **Disco.max** ([l. 15](fichierJs/moteur/disco.js#L15))
-  - **Disco.dessiner** ([l. 21](fichierJs/moteur/disco.js#L21)) : Par-dessus une image de L × H, au niveau en cours (ou à celui demandé :
+  - **Disco.niveau** ([l. 17](fichierJs/moteur/disco.js#L17)) : celui de la console ; sous café, c'est toujours le plus fort
+  - **Disco.force** ([l. 19](fichierJs/moteur/disco.js#L19))
+  - **Disco.max** ([l. 16](fichierJs/moteur/disco.js#L16))
+  - **Disco.dessiner** ([l. 22](fichierJs/moteur/disco.js#L22)) : Par-dessus une image de L × H, au niveau en cours (ou à celui demandé :
 
 ### [main.js](fichierJs/moteur/main.js)
 
@@ -677,16 +677,16 @@
 - **meilleur** ([l. 8](fichierJs/interface/succes.js#L8))
 - **campagne_reussies** ([l. 10](fichierJs/interface/succes.js#L10)) : Missions de campagne d'un chapitre réussies dans l'une des difficultés données
 - **SUCCES** ([l. 14](fichierJs/interface/succes.js#L14)) : (les descriptions des Vétérans et de Légende reçoivent leur nombre de missions dans missions.js)
-- **COMMENTAIRES_SUCCES** ([l. 123](fichierJs/interface/succes.js#L123)) : Un petit commentaire pour chaque succès (affiché sous sa description)
-- **ORDRE_SUCCES** ([l. 206](fichierJs/interface/succes.js#L206)) : Ordre d'affichage : progression d'un joueur, du premier zombie aux défis de fin (le code au-dessus reste rangé par thème).
-- **Succes** ([l. 219](fichierJs/interface/succes.js#L219)) — module
-  - **Succes.zombie_tue** ([l. 262](fichierJs/interface/succes.js#L262)) : (une partie trichée ne compte pas : etat.triche, triche.js)
-  - **Succes.seconde** ([l. 272](fichierJs/interface/succes.js#L272)) : Appelé une fois par seconde pendant la partie
-  - **Succes.fin_partie** ([l. 282](fichierJs/interface/succes.js#L282))
-  - **Succes.apres_caisse** ([l. 300](fichierJs/interface/succes.js#L300)) : Après la roulette : les succès des caisses (les compteurs, eux, sont déjà à jour :
-  - **Succes.notifier** ([l. 230](fichierJs/interface/succes.js#L230)) : Bandeau partagé par les succès et les missions (missions.js)
-  - **Succes.verifier** ([l. 244](fichierJs/interface/succes.js#L244))
-  - **Succes.compter** ([l. 293](fichierJs/interface/succes.js#L293)) : Compteur générique de la sauvegarde (esquives, sprints stoppés…)
+- **COMMENTAIRES_SUCCES** ([l. 132](fichierJs/interface/succes.js#L132)) : Un petit commentaire pour chaque succès (affiché sous sa description)
+- **ORDRE_SUCCES** ([l. 219](fichierJs/interface/succes.js#L219)) : Ordre d'affichage : progression d'un joueur, du premier zombie aux défis de fin (le code au-dessus reste rangé par thème).
+- **Succes** ([l. 232](fichierJs/interface/succes.js#L232)) — module
+  - **Succes.zombie_tue** ([l. 275](fichierJs/interface/succes.js#L275)) : (une partie trichée ne compte pas : etat.triche, triche.js)
+  - **Succes.seconde** ([l. 285](fichierJs/interface/succes.js#L285)) : Appelé une fois par seconde pendant la partie
+  - **Succes.fin_partie** ([l. 295](fichierJs/interface/succes.js#L295))
+  - **Succes.apres_caisse** ([l. 313](fichierJs/interface/succes.js#L313)) : Après la roulette : les succès des caisses (les compteurs, eux, sont déjà à jour :
+  - **Succes.notifier** ([l. 243](fichierJs/interface/succes.js#L243)) : Bandeau partagé par les succès et les missions (missions.js)
+  - **Succes.verifier** ([l. 257](fichierJs/interface/succes.js#L257))
+  - **Succes.compter** ([l. 306](fichierJs/interface/succes.js#L306)) : Compteur générique de la sauvegarde (esquives, sprints stoppés…)
 
 ### [missions.js](fichierJs/interface/missions.js)
 
@@ -885,36 +885,36 @@
 - **Campagne** ([l. 48](fichierJs/campagne/campagne.js#L48)) — module
   - **Campagne.demarrer** ([l. 126](fichierJs/campagne/campagne.js#L126))
   - **Campagne.arreter** ([l. 172](fichierJs/campagne/campagne.js#L172))
-  - **Campagne.fermer_scene** ([l. 477](fichierJs/campagne/campagne.js#L477)) : On quitte la partie pendant une scène (de fin de mission) :
-  - **Campagne.figer_scene** ([l. 522](fichierJs/campagne/campagne.js#L522)) : L'écran PAUSE s'ouvre par-dessus la scène :
-  - **Campagne.recommencer_scene** ([l. 530](fichierJs/campagne/campagne.js#L530))
+  - **Campagne.fermer_scene** ([l. 478](fichierJs/campagne/campagne.js#L478)) : On quitte la partie pendant une scène (de fin de mission) :
+  - **Campagne.figer_scene** ([l. 523](fichierJs/campagne/campagne.js#L523)) : L'écran PAUSE s'ouvre par-dessus la scène :
+  - **Campagne.recommencer_scene** ([l. 531](fichierJs/campagne/campagne.js#L531))
   - **Campagne.passer_scene**
   - **Campagne.finale**
   - **Campagne.termine**
   - **Campagne.maj** ([l. 202](fichierJs/campagne/campagne.js#L202)) : Appelée à chaque image à la place des apparitions du mode classique (zombie.js)
   - **Campagne.tue** ([l. 233](fichierJs/campagne/campagne.js#L233)) : Un zombie est tombé : objectif atteint ?
   - **Campagne.fin** ([l. 276](fichierJs/campagne/campagne.js#L276))
-  - **Campagne.lancer** ([l. 432](fichierJs/campagne/campagne.js#L432)) : perso : celui qu'on a choisi, pour une mission qui se joue au choix (m.persos)
-  - **Campagne.ouvrir** ([l. 741](fichierJs/campagne/campagne.js#L741))
-  - **Campagne.maj_continuer** ([l. 750](fichierJs/campagne/campagne.js#L750))
+  - **Campagne.lancer** ([l. 433](fichierJs/campagne/campagne.js#L433)) : perso : celui qu'on a choisi, pour une mission qui se joue au choix (m.persos)
+  - **Campagne.ouvrir** ([l. 742](fichierJs/campagne/campagne.js#L742))
+  - **Campagne.maj_continuer** ([l. 751](fichierJs/campagne/campagne.js#L751))
   - **Campagne.etape** ([l. 69](fichierJs/campagne/campagne.js#L69))
   - **Campagne.dessiner_nuit** ([l. 348](fichierJs/campagne/campagne.js#L348)) : Mission de nuit : à la lampe (nuit.js), avec les néons du quai dans le métro
   - **Campagne.dessiner_sol** ([l. 311](fichierJs/campagne/campagne.js#L311)) : Sous les zombies : ce que dessinent les règles (le camion, Brutus, le pont, les murets…)
   - **Campagne.dessiner_dessus** ([l. 316](fichierJs/campagne/campagne.js#L316)) : Par-dessus tout le reste : ce que dessinent les règles, et ce que dit un perso sans arrêter le jeu
-  - **Campagne.balle** ([l. 876](fichierJs/campagne/campagne.js#L876))
-  - **Campagne.miroir** ([l. 877](fichierJs/campagne/campagne.js#L877))
-  - **Campagne.decor** ([l. 878](fichierJs/campagne/campagne.js#L878))
-  - **Campagne.pouvoir** ([l. 879](fichierJs/campagne/campagne.js#L879))
-  - **Campagne.cible** ([l. 880](fichierJs/campagne/campagne.js#L880))
-  - **Campagne.finir** ([l. 881](fichierJs/campagne/campagne.js#L881))
-  - **Campagne.voir_scene** ([l. 786](fichierJs/campagne/campagne.js#L786)) : L'intro ou l'outro d'une mission, même jamais jouée (la console de triche)
-  - **Campagne.soin** ([l. 882](fichierJs/campagne/campagne.js#L882))
+  - **Campagne.balle** ([l. 877](fichierJs/campagne/campagne.js#L877))
+  - **Campagne.miroir** ([l. 878](fichierJs/campagne/campagne.js#L878))
+  - **Campagne.decor** ([l. 879](fichierJs/campagne/campagne.js#L879))
+  - **Campagne.pouvoir** ([l. 880](fichierJs/campagne/campagne.js#L880))
+  - **Campagne.cible** ([l. 881](fichierJs/campagne/campagne.js#L881))
+  - **Campagne.finir** ([l. 882](fichierJs/campagne/campagne.js#L882))
+  - **Campagne.voir_scene** ([l. 787](fichierJs/campagne/campagne.js#L787)) : L'intro ou l'outro d'une mission, même jamais jouée (la console de triche)
+  - **Campagne.soin** ([l. 883](fichierJs/campagne/campagne.js#L883))
 
 ## interface
 
 ### [triche.js](fichierJs/interface/triche.js)
 
 - **Triche** ([l. 12](fichierJs/interface/triche.js#L12)) — module : CONSOLE DE TRICHE (cachée) : pour se servir et tester plus vite.
-  - **Triche.ouvrir** ([l. 525](fichierJs/interface/triche.js#L525))
-  - **Triche.fermer** ([l. 530](fichierJs/interface/triche.js#L530))
-  - **Triche.executer** ([l. 488](fichierJs/interface/triche.js#L488))
+  - **Triche.ouvrir** ([l. 527](fichierJs/interface/triche.js#L527))
+  - **Triche.fermer** ([l. 532](fichierJs/interface/triche.js#L532))
+  - **Triche.executer** ([l. 490](fichierJs/interface/triche.js#L490))

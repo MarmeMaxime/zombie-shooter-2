@@ -36,7 +36,7 @@ const Sauvegarde = (() => {
         options: { langue: 'fr', touches: {}, conseils: true, tutoPropose: false, conseilsVus: [] },                               // langue, touches choisies (options.js)
         bestiaire: [],
         nouveautes: [],   // tenues et monstres pas encore regardés (nouveautes.js)
-        campagne: { introVue: false, intros: {}, missions: {}, meilleurs: {}, parfaites: {}, chapitres: {}, secrets: {}, exploits: {} },   // campagne.js : intros vues, missions réussies, records
+        campagne: { introVue: false, intros: {}, missions: {}, meilleurs: {}, parfaites: {}, chapitres: {}, secrets: {}, exploits: {} },   // campagne.js : intros vues, missions réussies (normal, hardcore, cafe), records
         titre: ''
     });
 

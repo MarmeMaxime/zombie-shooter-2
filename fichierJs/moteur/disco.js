@@ -7,10 +7,11 @@
 const Disco = (() => {
     const NIVEAUX = [
         null,
-        // teinte (force de la couleur de la salle), faisceaux (nombre), eclat (leur force), taches (nombre)
-        { teinte: 0.45, faisceaux: 6, eclat: 0.45, taches: 0 },
-        { teinte: 0.6, faisceaux: 9, eclat: 0.55, taches: 40 },
-        { teinte: 0.75, faisceaux: 12, eclat: 0.65, taches: 90 }
+        // teinte (force de la couleur de la salle), faisceaux (nombre), eclat (leur force), taches (nombre),
+        // sature (à quel point toutes les couleurs deviennent vives, de 0 à 1)
+        { teinte: 0.45, faisceaux: 6, eclat: 0.45, taches: 0, sature: 0 },
+        { teinte: 0.6, faisceaux: 9, eclat: 0.55, taches: 40, sature: 0.3 },
+        { teinte: 0.75, faisceaux: 12, eclat: 0.65, taches: 90, sature: 0.7 }
     ];
     const max = NIVEAUX.length - 1;
     let niveau = 0;   // celui de la console ; sous café, c'est toujours le plus fort
@@ -49,6 +50,9 @@ const Disco = (() => {
             ctx.ellipse(L / 2 + Math.cos(angle) * loin * L * 0.6, H / 2 + Math.sin(angle) * loin * H * 0.7, r * 1.4, r, angle, 0, Math.PI * 2);
             ctx.fill();
         }
+        ctx.globalCompositeOperation = 'saturation';
+        ctx.fillStyle = `hsla(0, 100%, 50%, ${n.sature})`;
+        ctx.fillRect(0, 0, L, H);
         ctx.restore();
     }
 

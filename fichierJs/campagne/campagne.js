@@ -376,6 +376,7 @@ const Campagne = (() => {
     function enregistrer_victoire(mi) {
         const id = mi.id, cafeFerme = !Loot.cafe_ouvert();
         S().missions[id] = { ...(S().missions[id] || {}), [etat.mode]: true };
+        if (etat.sousCafe && !etat.triche) S().missions[id].cafe = true;   // (pour les succès : une partie trichée ne compte pas)
         if (cafeFerme && Loot.cafe_ouvert()) cafeOuvre = true;
         if (!etat.viesPerdues) S().parfaites = { ...(S().parfaites || {}), [id]: true };   // sans perdre une vie
         if (id === 'c2m3' && !soins) exploit('terminusSansSoin');                          // aucun Infirmier n'a soigné
@@ -800,10 +801,10 @@ const Campagne = (() => {
                 const ouverte = debloquee(mi.id);
                 const ligne = el('div', 'campagne-ligne' + (ouverte ? '' : ' verrouillee'));
                 const texte = el('span');
-                const coche = mode => (reussie(mi.id, mode) ? '✔ ' : '✗ ') + T(mode === 'normal' ? 'Normal' : 'Hardcore');
+                const coche = mode => (reussie(mi.id, mode) ? '✔ ' : '✗ ') + T({ normal: 'Normal', hardcore: 'Hardcore', cafe: 'Sous café' }[mode]);
                 texte.append(el('strong', '', (mi.nuit ? '🌙 ' : '') + T('Mission {n} — {titre}', { n: mi.numero, titre: T(mi.titre) })),
                     el('small', '', ouverte
-                        ? (regles_de(mi).map(r => r.resume && r.resume(mi)).find(Boolean) || (mi.boss ? T('Repousser la horde, puis l\'abattre') : T('Repousser {n} zombies', { n: mi.objectif[difficulte_choisie] }))) + ' · ' + coche('normal') + ' · ' + coche('hardcore')
+                        ? (regles_de(mi).map(r => r.resume && r.resume(mi)).find(Boolean) || (mi.boss ? T('Repousser la horde, puis l\'abattre') : T('Repousser {n} zombies', { n: mi.objectif[difficulte_choisie] }))) + ' · ' + coche('normal') + ' · ' + coche('hardcore') + (Sauvegarde.donnees.sousCafe || reussie(mi.id, 'cafe') ? ' · ' + coche('cafe') : '')
                         : T('🔒 Réussis la mission précédente pour la débloquer')));
                 const record = S().meilleurs && S().meilleurs[mi.id] && S().meilleurs[mi.id][difficulte_choisie];
                 if (record) texte.append(el('small', 'campagne-record', T('🏅 {temps} · ❤ {vies}', { temps: duree(record.temps), vies: record.vies })));

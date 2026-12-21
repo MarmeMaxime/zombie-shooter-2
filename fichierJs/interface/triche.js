@@ -4,9 +4,9 @@
    - Chaque commande est dans COMMANDES : { nom, args, desc, faire(args) }. « faire » rend le
      message à afficher, ou lance refuser('…') quand ce n'est pas possible. En ajouter une
      ligne suffit : elle apparaît toute seule dans la liste.
-   - La première triche garde une copie de la vraie progression (sauvegarde.js) : « annuler » la rend.
+   - La première triche garde une copie de la vraie progression (sauvegarde.js) : « restaurer » la rend.
    - Une partie où l'on a triché (etat.triche) ne compte ni pour les records, ni pour les succès, ni pour les défis.
-   Les triches qui durent sont dans TRICHES (main.js), lues là où elles agissent ; « normal » les arrête toutes.
+   Les triches qui durent sont dans TRICHES (main.js), lues là où elles agissent ; « stop » les arrête toutes.
    Une commande « libre » n'est pas une triche : elle ne fait que montrer quelque chose, ou compliquer le jeu.
    ========================================================================= */
 const Triche = (() => {
@@ -89,7 +89,7 @@ const Triche = (() => {
     /* ---------- Les commandes ---------- */
     const COMMANDES = [
         { titre: 'Progression' },
-        { nom: 'tout', desc: 'Tout débloquer d\'un coup : campagne, persos, tenues, bestiaire, succès, 100 000 💀 et 1 000 grains',
+        { nom: 'debloquer', desc: 'Tout débloquer d\'un coup : campagne, persos, tenues, bestiaire, succès, 100 000 💀 et 1 000 grains',
             faire() {
                 donner_succes(); reussir(MISSIONS_CAMPAGNE); donner_persos(); donner_tenues(); donner_bestiaire();
                 D().loot.cranes += 100000; D().loot.grains += 1000;
@@ -115,7 +115,7 @@ const Triche = (() => {
                 reussir(MISSIONS_CAMPAGNE.slice(0, MISSIONS_CAMPAGNE.indexOf(m)));
                 return `La campagne est ouverte jusqu'à ${m.id}.`;
             } },
-        { nom: 'annuler', desc: 'Retrouver la progression d\'avant la première triche (la page se recharge)',
+        { nom: 'restaurer', desc: 'Retrouver la progression d\'avant la première triche (la page se recharge)',
             faire() {
                 if (etat.enCours || scene_en_cours()) refuser('Reviens d\'abord au menu.');
                 if (!Sauvegarde.annuler_triches()) refuser('Rien à annuler.');
@@ -124,7 +124,7 @@ const Triche = (() => {
             } },
 
         { titre: 'Aller quelque part' },
-        { nom: 'mission', args: 'c3m2 [perso]', desc: 'Lancer une mission, même verrouillée (dans la difficulté du menu)',
+        { nom: 'mission', args: '[mission] [perso]', desc: 'Lancer une mission, même verrouillée, dans la difficulté du menu. Par exemple : mission c3m2',
             faire([id, perso]) {
                 const m = trouver_mission(id), choisi = perso === undefined ? null : trouver_perso(perso);
                 if (perso !== undefined && !(m.persos ? m.persos.includes(choisi) : m.perso === choisi)) refuser('Cette mission ne se joue pas avec ce perso.');
@@ -132,7 +132,7 @@ const Triche = (() => {
                 partir();
                 Campagne.lancer(m.id, choisi);
             } },
-        { nom: 'scene', args: 'c3m2 [fin] [perso]', desc: 'Voir l\'intro d\'une mission, ou sa fin, sans la jouer',
+        { nom: 'scene', args: '[mission] [fin] [perso]', desc: 'Voir l\'intro d\'une mission sans la jouer, ou sa fin. Par exemple : scene c1m2, ou scene c1m2 fin',
             faire([id, ...reste]) {
                 const m = trouver_mission(id), fin = reste.includes('fin'), qui = reste.find(x => x !== 'fin');
                 const perso = qui && trouver_perso(qui);
@@ -141,7 +141,7 @@ const Triche = (() => {
                 partir();
                 Campagne.voir_scene(m.id, fin, perso);
             } },
-        { nom: 'vague', args: '10', desc: 'Aller à une vague (lance le mode Vagues s\'il le faut)',
+        { nom: 'vague', args: '[numéro]', desc: 'Aller à une vague (lance le mode Vagues s\'il le faut). Par exemple : vague 10',
             faire([n]) {
                 const numero = combien(n, 10, 999);
                 if (en_discussion()) refuser('Attends la fin de la discussion.');
@@ -158,14 +158,14 @@ const Triche = (() => {
             faire([n]) { const v = combien(n, 10, 9999); en_jeu(); etat.vies += v; maj_hud(); return `${etat.vies} vies.`; } },
         { nom: 'score', args: '[nombre]', desc: 'Des points en plus (5 000 sans nombre)',
             faire([n]) { const s = combien(n, 5000, 1e7); en_jeu(); etat.score += s; maj_hud(); if (Vagues.enBoutique()) Vagues.rafraichir(); return `${nombre(etat.score)} points.`; } },
-        { nom: 'zombie', args: 'tank [nombre]', desc: `Faire venir un monstre : ${types(false).join(', ')}`,
+        { nom: 'zombie', args: '[monstre] [nombre]', desc: `Faire venir un monstre : ${types(false).join(', ')}`,
             faire([type = '', n]) {
                 const t = trouver_monstre(type, false), total = combien(n, 1, 50);
                 sur_le_terrain();
                 for (let k = 0; k < total; k++) creer_zombie(t, MONDE.largeur, MONDE.hauteur);
                 return `${total} × ${t} en approche.`;
             } },
-        { nom: 'boss', args: 'fossoyeur', desc: `Faire venir un boss : ${types(true).join(', ')} (boss : le Mastodonte)`,
+        { nom: 'boss', args: '[nom]', desc: `Faire venir un boss : ${types(true).join(', ')} (boss : le Mastodonte)`,
             faire([type = '']) {
                 const t = trouver_monstre(type, true);
                 sur_le_terrain();
@@ -187,7 +187,7 @@ const Triche = (() => {
                 reprendre();
                 Campagne.finir(true);
             } },
-        { nom: 'sauter', args: '[secondes]', desc: 'Avancer d\'un coup en tuant tout ce qui arrive (30 sans nombre) ; s\'arrête à un boss',
+        { nom: 'avancer', args: '[secondes]', desc: 'Avancer d\'un coup en tuant tout ce qui arrive (30 sans nombre) ; s\'arrête à un boss',
             faire([n]) {
                 const secondes = combien(n, 30, 600);
                 sur_le_terrain();
@@ -202,7 +202,7 @@ const Triche = (() => {
                 reprendre();
                 if (etat.variante === 'campagne') Campagne.finir(false); else game_over();
             } },
-        { nom: 'perso', args: 'mira', desc: 'Changer de perso en pleine partie (Classique et Vagues)',
+        { nom: 'jouer', args: '[perso]', desc: 'Changer de perso en pleine partie (Classique et Vagues) : soldat, brutus, mira, lassie',
             faire([qui]) {
                 const id = trouver_perso(qui);
                 hors_campagne();
@@ -224,7 +224,7 @@ const Triche = (() => {
                 return 'Gilet, trousse, munitions et barricade.';
             } },
 
-        { nom: 'seul', args: '[tank]', desc: 'Une seule espèce de monstre vient (sans nom : tout le monde)',
+        { nom: 'espece', args: '[monstre]', desc: 'Une seule espèce de monstre vient (sans nom : tout le monde). Par exemple : espece tank',
             faire([type]) {
                 if (!type) return regler('seul', null, 'Tout le monde revient.');
                 const t = trouver_monstre(type, false);
@@ -232,8 +232,8 @@ const Triche = (() => {
             } },
 
         { titre: 'Régler le jeu' },
-        { nom: 'normal', libre: true, desc: 'Arrêter d\'un coup toutes les commandes qui durent', faire: tout_arreter },
-        { nom: 'difficulte', libre: true, args: '[hardcore]', desc: 'Changer de difficulté ; la partie en cours recommence dedans',
+        { nom: 'stop', libre: true, desc: 'Arrêter d\'un coup toutes les commandes qui durent', faire: tout_arreter },
+        { nom: 'difficulte', libre: true, args: '[normal ou hardcore]', desc: 'Changer de difficulté ; la partie en cours recommence dedans',
             faire([d = etat.enCours ? (etat.mode === 'normal' ? 'hardcore' : 'normal') : (difficulte_choisie === 'normal' ? 'hardcore' : 'normal')]) {
                 if (!['normal', 'hardcore'].includes(d)) refuser('Au choix : normal, hardcore.');
                 if (etat.enCours && etat.tuto) refuser('Pas pendant l\'entraînement.');
@@ -245,7 +245,7 @@ const Triche = (() => {
                 etat.mode = d;
                 rejouer();
             } },
-        { nom: 'vitesse', args: '3', desc: 'Accélérer ou ralentir le jeu, de 0.1 à 10 (1 ou rien : normal)',
+        { nom: 'vitesse', args: '[nombre]', desc: 'Accélérer ou ralentir le jeu, de 0.1 à 10 (1 ou rien : normal)',
             faire([n = '1']) {
                 const v = Number(n.replace(',', '.'));
                 if (!(v >= 0.1 && v <= 10)) refuser('De 0.1 à 10.');
@@ -256,22 +256,22 @@ const Triche = (() => {
             faire() { return `Infos : ${basculer_infos() ? 'affichées' : 'cachées'}.`; } },
 
         { titre: 'Voir et entendre' },
-        { nom: 'zones', libre: true, desc: 'Montrer les contacts. Vert : ton perso ; rouge : ce qui te touche ; jaune : où tirer ; blanc : tes tirs',
-            faire: () => `Zones : ${calque(dessiner_zones) ? 'affichées' : 'cachées'}.` },
-        { nom: 'decor', libre: true, args: '[metro]', desc: `Changer le décor (sans nom : le vrai) : ${Object.keys(DECORS).join(', ')}`,
+        { nom: 'contacts', libre: true, desc: 'Montrer les contacts. Vert : ton perso ; rouge : ce qui te touche ; jaune : où tirer ; blanc : tes tirs',
+            faire: () => `Contacts : ${calque(dessiner_zones) ? 'affichées' : 'cachées'}.` },
+        { nom: 'decor', libre: true, args: '[lieu]', desc: `Changer le décor (sans nom : le vrai) : ${Object.keys(DECORS).join(', ')}`,
             faire([nom]) {
                 if (nom && !Object.hasOwn(DECORS, nom)) refuser(`Au choix : ${Object.keys(DECORS).join(', ')}.`);
                 TRICHES.decor = nom ? DECORS[nom] : null;
                 redessiner();
                 return nom ? `Décor : ${nom}.` : 'Le vrai décor est de retour.';
             } },
-        { nom: 'camp', libre: true, args: '[3]', desc: 'Montrer le camp du menu à une étape, de 0 à 5 (sans nombre : la vraie)',
+        { nom: 'camp', libre: true, args: '[étape]', desc: 'Montrer le camp du menu à une étape, de 0 à 5 (sans nombre : la vraie)',
             faire([n]) {
                 if (n !== undefined && !/^[0-5]$/.test(n)) refuser('De 0 à 5.');
                 TRICHES.camp = n === undefined ? null : Number(n);
                 return n === undefined ? 'Le camp est comme dans ta campagne.' : `Camp à l'étape ${n} : ferme la console pour le voir au menu.`;
             } },
-        { nom: 'son', libre: true, args: 'explosion', desc: 'Jouer un bruitage (sans nom : la liste)',
+        { nom: 'son', libre: true, args: '[bruitage]', desc: 'Jouer un bruitage (sans nom : la liste)',
             faire([nom]) {
                 const noms = ['fusil', ...Object.keys(Son.FICHIERS)], choisi = noms.find(x => x.toLowerCase() === nom);
                 if (!choisi) refuser(`Au choix : ${noms.join(', ')}.`);
@@ -279,7 +279,7 @@ const Triche = (() => {
                 Son.effet(choisi);
                 return `♪ ${choisi}`;
             } },
-        { nom: 'caisse', args: 'mythique', desc: `Ouvrir une caisse gratuite d'un rang choisi : ${LOOT.raretes.map(r => r.id).join(', ')}`,
+        { nom: 'caisse', args: '[rang]', desc: `Ouvrir une caisse gratuite d'un rang choisi : ${LOOT.raretes.map(r => r.id).join(', ')}`,
             faire([rang]) {
                 if (!LOOT.raretes.some(r => r.id === rang)) refuser(`Au choix : ${LOOT.raretes.map(r => r.id).join(', ')}.`);
                 if ($('main-menu').classList.contains('hidden') || etat.enCours) refuser('Reviens d\'abord au menu.');
@@ -324,7 +324,7 @@ const Triche = (() => {
         { nom: 'moonwalk', libre: true, desc: 'Les monstres marchent à reculons (à refaire pour arrêter)', faire: () => basculer('moonwalk', 'Moonwalk') },
         { nom: 'geant', desc: 'Des monstres géants (à refaire pour arrêter ; pas les boss)', faire: () => tailler(1.8, 'Ils ont bien mangé.') },
         { nom: 'mini', desc: 'Des monstres minuscules (à refaire pour arrêter ; pas les boss)', faire: () => tailler(0.5, 'Vise bien.') },
-        { nom: 'pluie', args: '[nombre]', desc: 'Il pleut des Chiens (20 sans nombre)',
+        { nom: 'chiens', args: '[nombre]', desc: 'Il pleut des Chiens (20 sans nombre)',
             faire([n]) {
                 const total = combien(n, 20, 100);
                 sur_le_terrain();
@@ -333,6 +333,8 @@ const Triche = (() => {
             } }
     ];
     const connues = COMMANDES.filter(c => c.nom);
+    // Les noms d'avant marchent encore
+    const ANCIENS = { tout: 'debloquer', annuler: 'restaurer', sauter: 'avancer', perso: 'jouer', seul: 'espece', normal: 'stop', zones: 'contacts', pluie: 'chiens' };
 
     function basculer(cle, nom) {
         return regler(cle, !TRICHES[cle], `${nom} : ${TRICHES[cle] ? 'non' : 'oui'}.`);
@@ -488,14 +490,14 @@ const Triche = (() => {
     function executer(ligne) {
         const [nom, ...args] = simplifier(ligne).split(/\s+/).filter(Boolean);
         if (!nom) return;
-        const c = connues.find(x => x.nom === nom);
+        const c = connues.find(x => x.nom === (ANCIENS[nom] || nom));
         ecrire('> ' + ligne.trim(), 'tapee');
         if (!c) return ecrire(`Commande inconnue : ${nom}. Regarde la liste au-dessus.`, 'refus');
         try {
             // (« infos » ne change rien : ce n'est pas une triche)
-            if (nom !== 'annuler' && !c.libre && !Sauvegarde.garder_avant_triches()) refuser('Impossible de garder une copie de ta progression : rien n\'a été changé.');
+            if (c.nom !== 'restaurer' && !c.libre && !Sauvegarde.garder_avant_triches()) refuser('Impossible de garder une copie de ta progression : rien n\'a été changé.');
             const message = c.faire(args);
-            if (nom !== 'annuler') {
+            if (c.nom !== 'restaurer') {
                 Sauvegarde.sauver();
                 rafraichir();
             }
