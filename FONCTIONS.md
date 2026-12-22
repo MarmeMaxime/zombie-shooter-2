@@ -555,48 +555,50 @@
 - **dessiner** ([l. 51](fichierJs/moteur/main.js#L51))
 - **dessiner_effets_ecran** ([l. 86](fichierJs/moteur/main.js#L86)) : Le café bizarre (ou la console) : par-dessus tout le reste
 - **ui** ([l. 91](fichierJs/moteur/main.js#L91))
-- **etat** ([l. 102](fichierJs/moteur/main.js#L102))
-- **TRICHES** ([l. 114](fichierJs/moteur/main.js#L114)) : Les triches qui durent (la console cachée :
-- **triches_actives** ([l. 129](fichierJs/moteur/main.js#L129))
-- **idAnimation** ([l. 131](fichierJs/moteur/main.js#L131))
-- **dernierInstant** ([l. 132](fichierJs/moteur/main.js#L132))
-- **partie_en_cours** ([l. 134](fichierJs/moteur/main.js#L134))
-- **ecran_pause** ([l. 137](fichierJs/moteur/main.js#L137))
-- **mettre_en_pause** ([l. 140](fichierJs/moteur/main.js#L140)) : ecran = false : pause sans l'écran « PAUSE » (quand le sergent parle)
-- **scene_en_cours** ([l. 162](fichierJs/moteur/main.js#L162)) : Une discussion : quelqu'un parle pendant la partie (elle est déjà figée), ou une scène de la campagne se joue, avant ou après une mission.
-- **en_discussion** ([l. 163](fichierJs/moteur/main.js#L163))
-- **pauseDiscussion** ([l. 164](fichierJs/moteur/main.js#L164))
-- **mettre_discussion_en_pause** ([l. 166](fichierJs/moteur/main.js#L166))
-- **ouvrir_pause** ([l. 176](fichierJs/moteur/main.js#L176))
-- **fermer_pause** ([l. 177](fichierJs/moteur/main.js#L177))
-- **DECOMPTE** ([l. 181](fichierJs/moteur/main.js#L181)) : On sort de l'écran PAUSE : 3, 2, 1, le temps de reprendre ses repères.
-- **reprise** ([l. 182](fichierJs/moteur/main.js#L182)) : le minuteur du décompte
-- **reprendre_partie** ([l. 183](fichierJs/moteur/main.js#L183))
-- **arreter_decompte** ([l. 197](fichierJs/moteur/main.js#L197))
-- **annuler_reprise** ([l. 205](fichierJs/moteur/main.js#L205)) : Rend true si un décompte était en cours (l'écran PAUSE est alors de retour)
-- **passer_discussion** ([l. 212](fichierJs/moteur/main.js#L212)) : Toute la discussion d'un coup (Tab, Y à la manette)
-- **sansEcranMuet** ([l. 242](fichierJs/moteur/main.js#L242)) : … et reprennent au retour dans l'onglet (l'écran PAUSE, lui, attend qu'on le ferme)
-- **mission_finie** ([l. 252](fichierJs/moteur/main.js#L252)) : Mission déjà finie (on écoutait le débriefing ou sa scène de fin) :
-- **confirmations** ([l. 255](fichierJs/moteur/main.js#L255)) : RECOMMENCER et ABANDONNER sont juste sous REPRENDRE :
-- **oublier_confirmations** ([l. 256](fichierJs/moteur/main.js#L256))
-- **avec_confirmation** ([l. 257](fichierJs/moteur/main.js#L257))
-- **afficher_bandeau** ([l. 298](fichierJs/moteur/main.js#L298)) : Bandeau animé au centre de l'écran (vagues, nuit, objets ;
-- **maj_hud** ([l. 306](fichierJs/moteur/main.js#L306))
-- **ajouter_score** ([l. 316](fichierJs/moteur/main.js#L316))
-- **payer_vie** ([l. 323](fichierJs/moteur/main.js#L323)) : Une vie payée, et la suivante plus chère (jusqu'au plafond)
-- **acheter_vie** ([l. 329](fichierJs/moteur/main.js#L329))
-- **perdre_vie** ([l. 336](fichierJs/moteur/main.js#L336))
-- **boucle** ([l. 360](fichierJs/moteur/main.js#L360))
-- **avancer_partie** ([l. 381](fichierJs/moteur/main.js#L381)) : Un pas de la partie : le temps, puis tout ce qui bouge
-- **arreter_boucle** ([l. 402](fichierJs/moteur/main.js#L402))
-- **init_game** ([l. 413](fichierJs/moteur/main.js#L413)) : tuto = true : entraînement (tutoriel.js), connu dès le départ pour que la toute première image montre déjà le camp et que la marche démarre directement variante :
-- **quitter_partie** ([l. 469](fichierJs/moteur/main.js#L469))
-- **game_over** ([l. 484](fichierJs/moteur/main.js#L484))
-- **FIN_ORIGINE** ([l. 502](fichierJs/moteur/main.js#L502)) : Titre et texte de l'écran de fin : ceux d'origine (gardés au premier affichage, donc déjà traduits), ou ceux d'une mission de campagne
-- **habiller_fin** ([l. 503](fichierJs/moteur/main.js#L503))
-- **remplir_bilan** ([l. 517](fichierJs/moteur/main.js#L517))
-- **rejouer** ([l. 552](fichierJs/moteur/main.js#L552)) : La même partie, depuis le début (écran de fin, ou RECOMMENCER dans la pause)
-- **ouvertureFin** ([l. 557](fichierJs/moteur/main.js#L557)) : Raccourcis de l'écran de fin : Entrée pour réessayer, Échap pour le menu.
+- **etat** ([l. 104](fichierJs/moteur/main.js#L104))
+- **TRICHES** ([l. 116](fichierJs/moteur/main.js#L116)) : Les triches qui durent (la console cachée :
+- **triches_actives** ([l. 131](fichierJs/moteur/main.js#L131))
+- **idAnimation** ([l. 133](fichierJs/moteur/main.js#L133))
+- **dernierInstant** ([l. 134](fichierJs/moteur/main.js#L134))
+- **partie_en_cours** ([l. 136](fichierJs/moteur/main.js#L136))
+- **ecran_pause** ([l. 139](fichierJs/moteur/main.js#L139))
+- **mettre_en_pause** ([l. 142](fichierJs/moteur/main.js#L142)) : ecran = false : pause sans l'écran « PAUSE » (quand le sergent parle)
+- **scene_en_cours** ([l. 164](fichierJs/moteur/main.js#L164)) : Une discussion : quelqu'un parle pendant la partie (elle est déjà figée), ou une scène de la campagne se joue, avant ou après une mission.
+- **en_discussion** ([l. 165](fichierJs/moteur/main.js#L165))
+- **pauseDiscussion** ([l. 166](fichierJs/moteur/main.js#L166))
+- **mettre_discussion_en_pause** ([l. 168](fichierJs/moteur/main.js#L168))
+- **ouvrir_pause** ([l. 178](fichierJs/moteur/main.js#L178))
+- **fermer_pause** ([l. 179](fichierJs/moteur/main.js#L179))
+- **DECOMPTE** ([l. 183](fichierJs/moteur/main.js#L183)) : On sort de l'écran PAUSE : 3, 2, 1, le temps de reprendre ses repères.
+- **reprise** ([l. 184](fichierJs/moteur/main.js#L184)) : le minuteur du décompte
+- **reprendre_partie** ([l. 185](fichierJs/moteur/main.js#L185))
+- **arreter_decompte** ([l. 199](fichierJs/moteur/main.js#L199))
+- **annuler_reprise** ([l. 207](fichierJs/moteur/main.js#L207)) : Rend true si un décompte était en cours (l'écran PAUSE est alors de retour)
+- **passer_discussion** ([l. 214](fichierJs/moteur/main.js#L214)) : Toute la discussion d'un coup (Tab, Y à la manette)
+- **sansEcranMuet** ([l. 244](fichierJs/moteur/main.js#L244)) : … et reprennent au retour dans l'onglet (l'écran PAUSE, lui, attend qu'on le ferme)
+- **mission_finie** ([l. 254](fichierJs/moteur/main.js#L254)) : Mission déjà finie (on écoutait le débriefing ou sa scène de fin) :
+- **confirmations** ([l. 257](fichierJs/moteur/main.js#L257)) : RECOMMENCER et ABANDONNER sont juste sous REPRENDRE :
+- **oublier_confirmations** ([l. 258](fichierJs/moteur/main.js#L258))
+- **avec_confirmation** ([l. 259](fichierJs/moteur/main.js#L259))
+- **afficher_bandeau** ([l. 300](fichierJs/moteur/main.js#L300)) : Bandeau animé au centre de l'écran (vagues, nuit, objets ;
+- **minutes_secondes** ([l. 309](fichierJs/moteur/main.js#L309)) : 84 secondes : « 1:24 »
+- **maj_hud** ([l. 311](fichierJs/moteur/main.js#L311))
+- **ajuster_milieu** ([l. 324](fichierJs/moteur/main.js#L324)) : Le milieu de la barre ne touche jamais les côtés :
+- **ajouter_score** ([l. 341](fichierJs/moteur/main.js#L341))
+- **payer_vie** ([l. 348](fichierJs/moteur/main.js#L348)) : Une vie payée, et la suivante plus chère (jusqu'au plafond)
+- **acheter_vie** ([l. 354](fichierJs/moteur/main.js#L354))
+- **perdre_vie** ([l. 361](fichierJs/moteur/main.js#L361))
+- **boucle** ([l. 385](fichierJs/moteur/main.js#L385))
+- **avancer_partie** ([l. 406](fichierJs/moteur/main.js#L406)) : Un pas de la partie : le temps, puis tout ce qui bouge
+- **arreter_boucle** ([l. 427](fichierJs/moteur/main.js#L427))
+- **init_game** ([l. 438](fichierJs/moteur/main.js#L438)) : tuto = true : entraînement (tutoriel.js), connu dès le départ pour que la toute première image montre déjà le camp et que la marche démarre directement variante :
+- **quitter_partie** ([l. 494](fichierJs/moteur/main.js#L494))
+- **game_over** ([l. 509](fichierJs/moteur/main.js#L509))
+- **FIN_ORIGINE** ([l. 527](fichierJs/moteur/main.js#L527)) : Titre et texte de l'écran de fin : ceux d'origine (gardés au premier affichage, donc déjà traduits), ou ceux d'une mission de campagne
+- **habiller_fin** ([l. 528](fichierJs/moteur/main.js#L528))
+- **remplir_bilan** ([l. 542](fichierJs/moteur/main.js#L542))
+- **rejouer** ([l. 577](fichierJs/moteur/main.js#L577)) : La même partie, depuis le début (écran de fin, ou RECOMMENCER dans la pause)
+- **ouvertureFin** ([l. 582](fichierJs/moteur/main.js#L582)) : Raccourcis de l'écran de fin : Entrée pour réessayer, Échap pour le menu.
 
 ## interface
 
@@ -787,14 +789,14 @@
   - **Vagues.decor** ([l. 102](fichierJs/moteur/vagues.js#L102))
   - **Vagues.gilet** ([l. 258](fichierJs/moteur/vagues.js#L258)) : Le gilet encaisse un coup ; la trousse relève le joueur tombé à zéro vie
   - **Vagues.trousse** ([l. 263](fichierJs/moteur/vagues.js#L263))
-  - **Vagues.enBoutique** ([l. 399](fichierJs/moteur/vagues.js#L399))
+  - **Vagues.enBoutique** ([l. 400](fichierJs/moteur/vagues.js#L400))
   - **Vagues.propositions** ([l. 211](fichierJs/moteur/vagues.js#L211)) : les deux cartes du moment, et celle qui a été achetée
   - **Vagues.choisir** ([l. 213](fichierJs/moteur/vagues.js#L213))
-  - **Vagues.acheter** ([l. 403](fichierJs/moteur/vagues.js#L403))
-  - **Vagues.acheter_vie** ([l. 404](fichierJs/moteur/vagues.js#L404))
+  - **Vagues.acheter** ([l. 404](fichierJs/moteur/vagues.js#L404))
+  - **Vagues.acheter_vie** ([l. 405](fichierJs/moteur/vagues.js#L405))
   - **Vagues.prix_objet** ([l. 237](fichierJs/moteur/vagues.js#L237))
-  - **Vagues.en_reserve** ([l. 406](fichierJs/moteur/vagues.js#L406))
-  - **Vagues.objets_achetes** ([l. 407](fichierJs/moteur/vagues.js#L407))
+  - **Vagues.en_reserve** ([l. 407](fichierJs/moteur/vagues.js#L407))
+  - **Vagues.objets_achetes** ([l. 408](fichierJs/moteur/vagues.js#L408))
 
 ## campagne
 

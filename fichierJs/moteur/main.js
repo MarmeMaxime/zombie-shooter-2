@@ -90,9 +90,11 @@ function dessiner_effets_ecran(ctx) {
 
 const ui = {
     score: document.getElementById('score'),
-    vies: document.getElementById('vies'),
+    vies: document.getElementById('hud-vies'),
     temps: document.getElementById('temps'),
     prixVie: document.getElementById('prix-vie'),
+    achatVie: document.getElementById('hud-prix-vie'),
+    milieu: document.getElementById('hud-milieu'),
     gameOver: document.getElementById('game-over-overlay'),
     scoreFinal: document.getElementById('final-score'),
     tempsFinal: document.getElementById('final-time'),
@@ -303,14 +305,37 @@ function afficher_bandeau(texte, mission = false) {
     relancer(b, 'anime');
 }
 
+// 84 secondes : « 1:24 »
+const minutes_secondes = s => Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0');
+
 function maj_hud() {
     ui.score.textContent = etat.score;
-    ui.vies.textContent = etat.vies;
-    ui.temps.textContent = Math.floor(etat.temps);
+    ui.vies.textContent = etat.vies > 3 ? '❤️×' + etat.vies : '❤️'.repeat(Math.max(0, etat.vies));
+    ui.vies.classList.toggle('derniere', etat.vies === 1);
+    ui.temps.textContent = minutes_secondes(etat.temps);
     ui.prixVie.textContent = etat.prixVie;
     const achatPossible = etat.variante !== 'vagues' && etat.score >= etat.prixVie;
     ui.score.classList.toggle('score-ready', achatPossible);
+    ui.achatVie.classList.toggle('achetable', achatPossible);
     if (achatPossible && typeof Conseils !== 'undefined') Conseils.score_vert();
+}
+
+// Le milieu de la barre ne touche jamais les côtés : s'il manque de place, le temps saute, puis le texte rétrécit
+function ajuster_milieu() {
+    const dedans = ui.milieu.firstElementChild, largeur = e => e.getBoundingClientRect().width;
+    ui.milieu.style.fontSize = '';
+    delete ui.milieu.dataset.serre;
+    if (!largeur(dedans)) return;   // barre cachée
+    const place = () => largeur(ui.milieu) * (1 - 16 / ui.milieu.offsetWidth) + 0.5;   // (sans les marges de la plaque)
+    if (largeur(dedans) <= place()) return;
+    ui.milieu.dataset.serre = '';
+    const trop = largeur(dedans) / place();
+    if (trop > 1) ui.milieu.style.fontSize = Math.floor(14 / trop * 4) / 4 + 'px';
+}
+// Dès qu'un texte de la barre change, d'où que ça vienne (score, jauge, mission, vague), et avant l'image suivante
+if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(ajuster_milieu).observe(document.getElementById('info'), { subtree: true, childList: true, characterData: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', ajuster_milieu);
 }
 
 function ajouter_score(points) {
@@ -382,7 +407,7 @@ function avancer_partie(dt) {
     const secondesAvant = Math.floor(etat.temps);
     etat.temps += dt;
     if (Math.floor(etat.temps) !== secondesAvant) {
-        ui.temps.textContent = Math.floor(etat.temps);
+        ui.temps.textContent = minutes_secondes(etat.temps);
         if (!etat.tuto) Succes.seconde();   // l'entraînement ne compte pas
     }
 

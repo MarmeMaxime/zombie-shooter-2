@@ -268,13 +268,20 @@
 
       <div id="game-view" class="hidden">
         <div id="info">
-          <span>Score : <span id="score">0</span></span>
-          <span>Vies : <span id="vies">3</span></span>
-          <span>Temps : <span id="temps">0</span></span>
-          <span id="hud-prix-vie"><span>Vie</span> (<span data-touche="vie">V</span>) : <span id="prix-vie">100</span></span>
-          <span id="hud-mission" class="hidden"></span>
-          <span id="hud-vague" class="hidden"><span>Vague</span> <span id="vague-num">1</span> · 🧟 <span id="vague-reste">0</span><span id="vague-objets"></span></span>
-          <span><span id="pouvoir-hud">★ 0%</span> (<span data-touche="pouvoir">E</span>)</span>
+          <div class="hud-cote">
+            <span id="hud-vies" class="plaque"></span>
+            <span id="hud-pouvoir" class="plaque"><i id="pouvoir-jauge"></i><span><span id="pouvoir-hud">★ 0 %</span> (<span data-touche="pouvoir">E</span>)</span></span>
+          </div>
+          <div id="hud-milieu" class="plaque"><span>
+            <span id="hud-vague" class="hidden"><span>Vague</span> <span id="vague-num">1</span> · 🧟 <span id="vague-reste">0</span></span>
+            <span id="hud-mission" class="hidden"></span>
+            <span id="temps">0:00</span>
+            <span id="vague-objets"></span>
+          </span></div>
+          <div class="hud-cote hud-droite">
+            <span id="hud-score" class="plaque"><span id="score">0</span> pts</span>
+            <span id="hud-prix-vie" class="plaque">+❤️ <span id="prix-vie">100</span> (<span data-touche="vie">V</span>)</span>
+          </div>
         </div>
         
         <button id="btn-pause" title="Pause">⏸</button>

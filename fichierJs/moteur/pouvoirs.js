@@ -221,13 +221,14 @@ function draw_flash_pouvoir(ctx) {
 }
 
 /* ---------- Interface : la jauge ★ et la touche E ---------- */
-const texte_pouvoir = document.getElementById('pouvoir-hud');
+const texte_pouvoir = document.getElementById('pouvoir-hud'), plaque_pouvoir = document.getElementById('hud-pouvoir');
 
 function maj_hud_pouvoir() {
     const p = pouvoir_pret() ? 1 : pouvoir.charge / kills_requis();
     const pm = pouvoir_mission(), pret = p >= 1 && !(pm && !pm.peut());   // (« Mèche courte » : plus de charge à poser)
-    texte_pouvoir.textContent = pret ? T('★ PRÊT') : `★ ${Math.floor(p * 100)}%`;   // court : la barre doit tenir entre les boutons
-    texte_pouvoir.classList.toggle('pret', pret);
+    texte_pouvoir.textContent = pret ? T('★ PRÊT') : `★ ${Math.floor(p * 100)} %`;
+    plaque_pouvoir.classList.toggle('pret', pret);
+    plaque_pouvoir.style.setProperty('--charge', Math.min(1, p));
 }
 
 document.addEventListener('keydown', e => {

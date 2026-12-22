@@ -331,10 +331,6 @@ const TRADUCTIONS = {
     'Ce fichier n\'est pas une sauvegarde de Zombie Shooter 2.': ['This file is not a Zombie Shooter 2 save.', 'Este archivo no es una partida de Zombie Shooter 2.'],
 
     // ---------- En partie ----------
-    'Score :': ['Score:', 'Puntos:'],
-    'Vies :': ['Lives:', 'Vidas:'],
-    'Temps :': ['Time:', 'Tiempo:'],
-    'Vie': ['Life', 'Vida'],
     '★ PRÊT': ['★ READY', '★ LISTO'],
     'PAUSE': ['PAUSE', 'PAUSA'],
     'Pause': ['Pause', 'Pausa'],

@@ -90,6 +90,9 @@ button.active { background: #ff3333; border-color: #ff3333; }
 }
 #btn-options:hover { background: white; border-color: white; transform: scale(1.1); }
 #btn-options.muet { opacity: 0.6; }
+/* En partie : le pendant du bouton pause, même taille et même hauteur */
+#game-view:not(.hidden) ~ #btn-options { top: 10px; right: 10px; width: 34px; height: 34px; font-size: 1.25rem; background: rgba(0, 0, 0, 0.4); border-color: rgba(255, 255, 255, 0.6); }
+#game-view:not(.hidden) ~ #btn-options:hover { background: white; border-color: white; }
 /* Écran des options (bouton ⚙️) : son, touches, langue. Au-dessus de la pause. */
 #options-overlay { background: rgba(0, 0, 0, 0.85); z-index: 250; }
 .options-card { max-height: 92vh; overflow-y: auto; text-align: left; min-width: 300px; }
@@ -201,25 +204,45 @@ button.active { background: #ff3333; border-color: #ff3333; }
 /* =========================================================================
    5. HUD (IN-GAME)
    ========================================================================= */
-/* Barre d'infos : toujours entre le bouton pause (à gauche) et le bouton son (à droite) ;
-   si l'écran est trop étroit, elle passe sur deux lignes au lieu de déborder */
+/* Barre d'infos : une plaque sombre par information, entre le bouton pause et l'engrenage.
+   Le milieu reste centré tant qu'il ne touche pas un côté ; s'il manque de place, ajuster_milieu (main.js) le réduit. */
 #info {
-  position: absolute; top: 15px; left: 56px; right: 68px;   /* pause : 10 + 34 px ; son : 20 + 40 px */
-  display: flex; flex-wrap: wrap; justify-content: center; column-gap: 12px; row-gap: 2px;
-  color: white; font-size: 17px; font-weight: bold;
-  text-shadow: 1px 1px 2px black;
+  position: absolute; top: 15px; left: 54px; right: 54px;   /* les deux boutons : 10 + 34 px */
+  display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); gap: 6px;
+  color: #fff; font-size: 14px; font-weight: bold; text-shadow: 1px 1px 0 #000;
   z-index: 5; pointer-events: none;
 }
-#info > span { white-space: nowrap; }
-
-/* Pouvoir prêt */
-#pouvoir-hud.pret { color: #ffd23c; text-shadow: 0 0 6px rgba(255, 210, 60, 0.9); }
-
-/* Score prêt à l'achat */
-span#score.score-ready {
-  color: #00ff00;
-  text-shadow: 0 0 15px #00ff00; 
-  transition: all 0.3s ease;
+.hud-cote { display: flex; gap: 6px; }
+.hud-droite { grid-column: 3; justify-content: flex-end; }
+.plaque {
+  --bord: transparent;   /* un bord seulement quand il se passe quelque chose */
+  position: relative; display: flex; align-items: center; justify-content: center; height: 24px; padding: 0 7px;
+  white-space: pre; background: rgba(12, 10, 14, 0.65); box-shadow: inset 0 0 0 1.5px var(--bord);
+}
+/* Les vies : la place de trois cœurs, qu'on en ait 1 ou 15 */
+#hud-vies { min-width: 69px; padding: 0 5px; justify-content: flex-start; }
+#hud-vies.derniere { --bord: #ff4a3a; animation: bord-clignote 0.8s steps(1) infinite; }
+@keyframes bord-clignote { 50% { --bord: transparent; } }
+/* Le pouvoir : la plaque se remplit */
+#hud-pouvoir { min-width: 112px; font-size: 13px; }
+#hud-pouvoir > span { position: relative; }
+#pouvoir-jauge { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) * var(--charge, 0)); background: #5a4a78; }
+#hud-pouvoir.pret { --bord: #ffd23c; }
+#hud-pouvoir.pret #pouvoir-jauge { background: #7a5a10; }
+#hud-pouvoir.pret #pouvoir-hud, #score { color: #ffd23c; }
+/* Le score, et la vie qu'il peut acheter */
+#hud-score { min-width: 80px; }
+#hud-score, #hud-prix-vie { color: #bbb; }
+#hud-prix-vie.achetable { --bord: #7dff6a; }
+#hud-prix-vie.achetable, #score.score-ready { color: #7dff6a; }
+/* Le milieu : la vague ou l'objectif, puis le temps */
+#hud-milieu { padding: 0 8px; white-space: nowrap; }
+#hud-mission { color: #ffd23c; }
+#hud-vague:not(.hidden) ~ #temps::before, #hud-mission:not(.hidden, :empty) ~ #temps::before { content: '· '; }
+#hud-milieu[data-serre] #temps { display: none; }
+/* Fenêtre très étroite (l'interface ne rétrécit plus) : le milieu passe sur une deuxième ligne */
+@media (max-width: 639px) {
+  #hud-milieu { grid-row: 2; grid-column: 1 / -1; justify-self: center; max-width: 100%; }
 }
 
 /* =========================================================================
@@ -298,11 +321,6 @@ span#score.score-ready {
    7. FENÊTRE ÉTROITE
    ========================================================================= */
 @media (max-width: 850px) {
-  #info {
-    font-size: 16px;
-    top: 5px;
-  }
-  
   h1 {
     font-size: 2.2rem;
     text-align: center;
@@ -606,7 +624,11 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
   font-size: 0.8rem; font-weight: bold; text-align: center; width: max-content; max-width: 92%; box-shadow: 0 0 18px rgba(255, 215, 0, 0.6);
   animation: toast-entree 0.4s ease-out; pointer-events: none;
 }
-@keyframes toast-entree { from { transform: translate(-50%, -60px); } to { transform: translate(-50%, 0); } }
+/* En partie, sous la barre du haut (et sous la vie du boss) au lieu de les cacher ; le ring et les scènes n'ont pas de barre */
+#game-container:not(.en-boxe, .en-scene) > #game-view:not(.hidden) ~ #toast-succes { top: 46px; }
+#game-container:not(.en-boxe, .en-scene) > #game-view:not(.hidden):has(#boss-barre:not(.hidden)) ~ #toast-succes { top: 82px; }
+@media (max-width: 639px) { #game-container > #game-view:not(.hidden) ~ #toast-succes { margin-top: 30px; } }
+@keyframes toast-entree { from { transform: translate(-50%, -130px); } to { transform: translate(-50%, 0); } }
 
 #titre-joueur { order: 1; margin-top: -18px; color: #ffd700; font-size: 0.85rem; font-style: italic; min-height: 1em; }
 
@@ -771,9 +793,10 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
 #choix-perso-titre { color: #bbb; margin: 0 0 10px; font-size: 0.85rem; }
 #choix-perso-liste { display: flex; gap: 10px; margin-bottom: 12px; }
 #choix-perso-liste .carte-perso:focus { border-color: #ff3333; background: rgba(255, 51, 51, 0.15); outline: none; }
-/* La route de la centrale : la jauge du courant clignote en rouge quand elle est presque vide */
-#hud-mission.alerte { color: #ff4a3a; animation: clignote-alerte 0.6s steps(2) infinite; }
-@keyframes clignote-alerte { 50% { opacity: 0.35; } }
+/* Alerte d'une mission (le courant presque vide, la réserve trop loin) : le texte et le bord clignotent en rouge */
+#hud-mission.alerte { color: #ff4a3a; animation: texte-clignote 0.6s steps(1) infinite; }
+#hud-milieu:has(.alerte:not(.hidden)) { --bord: #ff4a3a; animation: bord-clignote 0.6s steps(1) infinite; }
+@keyframes texte-clignote { 50% { color: #ffd23c; } }
 .campagne-card { max-width: 560px; }
 .campagne-chapitre { color: #e8c24a; font-weight: bold; margin: 0 0 8px; text-align: left; }
 .campagne-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: #232323; border: 1px solid #444; margin-bottom: 8px; text-align: left; }

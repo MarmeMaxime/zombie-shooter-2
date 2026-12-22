@@ -280,7 +280,7 @@ const Vagues = (() => {
     // Les icônes des objets à côté du numéro de vague (en réserve, ou en service)
     function maj_hud_objets() {
         const icones = OBJETS.filter(en_service).map(o => o.icone);
-        $('vague-objets').textContent = icones.length ? ' · ' + icones.join('') : '';
+        $('vague-objets').textContent = icones.join('');
     }
 
     /* La barricade, après le déplacement des monstres (EXTENSIONS, zombie.js) : ceux qui arrivent dessus
@@ -390,6 +390,7 @@ const Vagues = (() => {
         barricade = null;
         $('boutique-overlay').classList.add('hidden');
         $('hud-vague').classList.add('hidden');
+        $('vague-objets').textContent = '';
         $('hud-prix-vie').classList.remove('hidden');
         $('bandeau-vague').classList.add('hidden');
     }
