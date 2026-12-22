@@ -48,7 +48,7 @@ function yeux(z) {
         case 'tank': case 'magicalgirl': return image(OEIL_TANK);
         case 'boxeur': return image(z.boxe.esquive > 0 ? OEIL_BOXEUR.esquive : OEIL_BOXEUR.marche);
         case 'boss': return [[22, 39 + tangue]];   // sprite de 128 px
-        case 'fossoyeur': return z.fossoyeur.lancer > 0 ? (z.etape === 1 ? [] : [[55, 29]]) : [[55, 29 + tangue]];   // (128 px ; en lançant, sa pelle lui cache l'œil)
+        case 'fossoyeur': return [[55, 29 + (z.fossoyeur.lancer > 0 ? 0 : tangue)]];   // (128 px)
         default: return image(OEIL_ZOMBIE);
     }
 }
