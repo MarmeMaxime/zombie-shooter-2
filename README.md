@@ -39,7 +39,7 @@ On commence avec le Soldat ; les autres se débloquent en avançant dans la camp
 ## Contenu
 
 - 19 monstres, dont 4 boss, à découvrir dans le bestiaire 📖.
-- 20 défis par personnage et 73 succès avec titres.
+- 20 défis par personnage et 77 succès avec titres.
 - Des caisses de butin (monnaie du jeu uniquement) avec des tenues pour chaque perso, et une réserve de café aux meilleures chances.
 
 ## Dossiers
