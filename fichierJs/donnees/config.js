@@ -4,6 +4,7 @@
    le jeu tourne donc à la même vitesse sur un écran 60 Hz, 144 Hz ou 240 Hz.
    ========================================================================= */
 const CONFIG = {
+    lecture: 1000,        // ms avant de pouvoir passer une réplique ou la boutique des Vagues : on tirait encore
     viesDepart: 3,
     prixVieDepart: 100,
     multiplicateurPrixVie: 1.5,
@@ -59,6 +60,13 @@ const CONFIG = {
     /* Mode Vagues (vagues.js) : composition et rythme des vagues, thèmes, améliorations.
        speciaux : espèce -> [première vague, nombre en plus par vague, maximum]. */
     vagues: {
+        // Les surprises (surprises.js) : à partir de quelle vague, avec quelle chance, et combien de secondes après son début
+        surprises: {
+            premiere: 3, chance: 0.4, quand: [5, 11],
+            train: { alerte: 2.6, vitesse: 950, degatsBoss: 4 },   // secondes d'alerte, vitesse, PV perdus par un boss
+            caisse: { chute: 150, duree: 18 },                     // vitesse de descente, secondes avant qu'elle disparaisse
+            brouillard: 20                                         // secondes
+        },
         pause: 1.5,                // secondes avant le premier monstre (bandeau « VAGUE n »)
         viesDepart: 5,             // pas d'achat de vie en pleine vague : plus de vies au départ
         bossToutesLes: 5,
@@ -158,7 +166,7 @@ const CONFIG = {
     armes: {
         fusil: { nom: 'Fusil', delai: 0.47, vitesse: 1200, degats: 1 },
         // (éventail de Brutus et souffle de Mira resserrés : ils étaient trop forts)
-        pompe: { nom: 'Fusil à pompe', delai: 1, vitesse: 900, degats: 1, plombs: 5, ecartDegres: 5, portee: 460 },
+        pompe: { nom: 'Fusil à pompe', delai: 1, vitesse: 900, degats: 1, plombs: 5, ecartDegres: 5, portee: 420 },
         grenade: { nom: 'Lance-grenades', delai: 0.7, vitesse: 750, degats: 2, rayon: 75, portee: 650 },
         // L'éclair touche un zombie, puis saute vers le plus proche dans le rayon (2 sauts = 3 zombies)
         foudre: { nom: 'Fusil électrique', delai: 0.6, vitesse: 1600, degats: 1, sauts: 2, rayonSaut: 110 }

@@ -461,6 +461,20 @@ const Son = (() => {
             bruit(0, 0.9, { vol: 0.7, filtre: 900, filtreFin: 50 });
             ton(55, 0, 0.7, { vol: 0.5, f2: 25 });
         },
+        // Le train fantôme : deux coups de klaxon, puis son passage
+        klaxonTrain: () => {
+            for (const [debut, duree] of [[0, 0.5], [0.65, 1.1]]) for (const f of [311, 370, 466, 554]) {
+                ton(f, debut, duree, { type: 'square', vol: 0.02, f2: f * 0.985 });
+                ton(f, debut, duree, { vol: 0.05, f2: f * 0.985 });
+            }
+        },
+        train: () => {
+            bruit(0, 2.1, { vol: 0.5, filtre: 420, filtreFin: 160 });
+            for (let k = 0; k < 14; k++) for (const d of [0, 0.055]) {
+                bruit(k * 0.14 + d, 0.05, { vol: 0.28, filtre: 1800 });
+                ton(92, k * 0.14 + d, 0.07, { vol: 0.16, f2: 60 });
+            }
+        },
         sifflement: () => [0, 0.12, 0.24].forEach(d => ton(1800, d, 0.6, { type: 'sine', vol: 0.05, f2: 500 })),
         orage: () => {
             bruit(0, 1.2, { vol: 0.6, filtre: 6000, filtreFin: 200 });

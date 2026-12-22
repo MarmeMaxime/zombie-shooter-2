@@ -16,7 +16,7 @@ TYPES_ZOMBIE.joggeur = {
         vitesse: z => vitesse_joggeur(z),
         rythme: z => (z.joggeur.etat === 'course' ? 2.5 : 1),   // en course, ses jambes vont deux fois et demie plus vite
         dessiner: (ctx, z) => dessiner_joggeur(ctx, z),
-        mort(z) { if (z.joggeur.etat === 'course' && typeof Succes !== 'undefined') Succes.compter('sprintsStoppes'); }
+        mort(z) { if (z.joggeur.etat === 'course' && !z.ecrase && typeof Succes !== 'undefined') Succes.compter('sprintsStoppes'); }
     }
 };
 

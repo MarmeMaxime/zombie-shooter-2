@@ -155,10 +155,47 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .choix-variantes button:hover { background: #33290f; color: #fff; border-color: #ffd23c; }   /* (fond sombre : les textes de la carte restent lisibles) */
 .choix-variantes strong { font-size: 1rem; color: #fff; }
 .choix-variantes small { font-size: 0.72rem; color: #bbb; line-height: 1.35; }
+/* Boss à la chaîne et Partie sur mesure : deux cartes plus petites, sous les trois modes */
+.choix-variantes.petites button { gap: 3px; padding: 7px 12px; }
+.choix-variantes.petites strong { font-size: 0.85rem; }
+.choix-variantes button:focus { border-color: #ffd23c; outline: none; }
+.record-variante.sans { color: #999; }
 #btn-close-variante, #btn-vague-suivante { width: 100%; }
+
+/* Partie sur mesure (ecran_sur_mesure.js) */
+#mesure-overlay { background: rgba(0, 0, 0, 0.8); z-index: 220; }
+#mesure-overlay .mission-card { max-width: 660px; padding: 12px 24px; }
+#mesure-overlay h2 { margin: 0 0 10px; }
+.mesure-haut { display: flex; gap: 14px; }
+#mesure-apercu { width: 153px; height: 102px; border: 2px solid #777; box-sizing: border-box; flex: none; }
+.mesure-reglages { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.mesure-reglages button { flex: 1; width: 100%; padding: 2px 10px; font-size: 0.9rem; }
+.mesure-qui { color: #ffd23c; font-size: 0.78rem; font-weight: bold; text-align: left; margin: 12px 0 6px; }
+#mesure-monstres { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+.mesure-monstre { height: 50px; padding: 0; background: #141414; border: 2px solid #3a3a3a; color: #555; font-size: 1.2rem; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+.mesure-monstre canvas { width: 44px; height: 44px; border: none; background: none; image-rendering: pixelated; opacity: 0.3; }
+.mesure-monstre.pris { background: #33290f; border-color: #ffd23c; }
+.mesure-monstre.pris canvas { opacity: 1; }
+.mesure-monstre:hover:not(:disabled), .mesure-monstre:focus { border-color: #fff; outline: none; transform: none; }
+.mesure-monstre:disabled { cursor: default; }
+.mesure-note { color: #999; font-size: 0.72rem; margin: 9px 0; }
+.mesure-boutons { display: flex; gap: 8px; }
+.mesure-boutons button { flex: 1; width: auto; }
+#btn-mesure-jouer { background: #ff3333; color: #fff; border: none; font-weight: bold; }
+
+/* Ceux du camp, derrière le menu (habitants.js, ecran_titre.js) : leur nom au survol, et ce qu'ils disent */
+#camp-nom, #camp-bulle { position: absolute; pointer-events: none; z-index: 1; }
+#camp-nom { transform: translateX(-50%); padding: 1px 8px; background: rgba(0, 0, 0, 0.75); font-size: 0.8rem; font-weight: bold; white-space: nowrap; }
+#camp-bulle { width: 214px; box-sizing: border-box; background: #f4efe0; border: 2px solid #000; text-align: left; }
+#camp-bulle strong { display: block; background: #2a2a2a; padding: 1px 8px; font-size: 0.7rem; }
+#camp-bulle p { margin: 0; padding: 5px 8px 6px; color: #1a1a1a; font-size: 0.75rem; font-weight: bold; line-height: 1.25; }
+#camp-bulle::after { content: ''; position: absolute; left: var(--pointe); top: 100%; border: 8px solid transparent; border-top-color: #000; border-bottom: none; transform: translateX(-50%); }
+#camp-bulle.dessous::after { top: auto; bottom: 100%; border-top: none; border-bottom: 8px solid #000; }
+
 #btn-vague-suivante { background: #ff3333; color: #fff; border: none; font-weight: bold; padding: 10px; }
 #bandeau-vague { position: absolute; top: 38%; left: 0; width: 100%; text-align: center; z-index: 7; margin: 0; pointer-events: none; zoom: var(--ui);
   color: #ffd23c; font-size: 2.4rem; font-weight: bold; letter-spacing: 6px; text-shadow: 0 0 12px #000, 3px 3px 0 #8a0000; }
+#bandeau-vague.long { font-size: 1.6rem; letter-spacing: 3px; }
 #bandeau-vague.anime { animation: bandeau-vague 2.4s ease-out forwards; }
 @keyframes bandeau-vague { 0% { opacity: 0; transform: scale(1.6); } 15% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 /* 3, 2, 1 : on sort de la pause (main.js) */
@@ -187,6 +224,8 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .objet-prix { grid-row: 1; grid-column: 3; color: #ffd23c; white-space: nowrap; }
 .objet.en-reserve { border-color: #6fbf4a; cursor: default; }
 .objet.en-reserve .objet-prix { color: #6fbf4a; }
+.bloquee button { pointer-events: none; }   /* la première seconde (vagues.js) */
+.bloquee #btn-vague-suivante { opacity: 0.4; }
 #btn-acheter-vie { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; font-size: 0.8rem; text-transform: none; }
 #btn-acheter-vie strong, .boutique-solde { color: #ffd23c; white-space: nowrap; }
 #boutique-suite { color: #8fc0ff; font-weight: bold; font-size: 0.85rem; margin: 10px 0; }

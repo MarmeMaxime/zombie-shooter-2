@@ -12,6 +12,7 @@
      ses points (ou aucune), valable jusqu'à la fin de la partie. Les points
      achètent aussi des objets qui servent une fois (gilet, trousse, munitions
      incendiaires, barricade) et des vies.
+   - Pendant une vague, parfois une surprise : un train, une caisse, le brouillard (surprises.js).
    Réglages : CONFIG.vagues.
    ========================================================================= */
 const Vagues = (() => {
@@ -119,6 +120,7 @@ const Vagues = (() => {
         achats = {};
         barricade = null;
         dernierTheme = null;
+        Surprises.demarrer();
         boutique = false;
         $('hud-vague').classList.remove('hidden');
         // Pas d'achat de vie par V : on cache le prix
@@ -136,6 +138,7 @@ const Vagues = (() => {
         boutique = false;
         Nuit.regler(plan.deNuit, nom_decor() === 'metro' ? NEONS_METRO : null);
         sortir_objets();
+        Surprises.preparer(numero, plan.boss, plan.deNuit);   // (après la barricade : pas de train à travers)
         // L'Élan : un peu de jauge offerte
         if (niveaux.elan) {
             pouvoir.charge = Math.min(kills_requis(), pouvoir.charge + Math.round(kills_requis() * CFG.ameliorations.elan.effet * niveaux.elan));
@@ -150,6 +153,8 @@ const Vagues = (() => {
     // Appelée à chaque image à la place des apparitions du mode classique (zombie.js)
     function maj(dt) {
         if (boutique) return;
+        Surprises.maj(dt);
+        if (!etat.enCours) return;   // (le train a eu la dernière vie)
         chrono += dt;
         // Plus personne à l'écran : inutile de faire attendre le groupe suivant
         if (enRepit && !zombies.length) chrono = Math.max(chrono, -CFG.repit.vide);
@@ -162,7 +167,7 @@ const Vagues = (() => {
             else { groupes.shift(); chrono = -repit(); enRepit = true; }
         }
         maj_hud_vague();
-        if (!groupes.length && !zombies.length && !boss && etat.enCours) terminer();
+        if (!groupes.length && !zombies.length && !boss && !Surprises.train_la()) terminer();
     }
 
     function apparaitre(type) {
@@ -181,6 +186,8 @@ const Vagues = (() => {
 
     function terminer() {
         boutique = true;
+        Surprises.ramasser();
+        Surprises.arreter();
         joueur.incendiaire = false;   // (les munitions incendiaires ne durent qu'une vague)
         const st = Sauvegarde.donnees.stats;
         if (!etat.triche) st.meilleureVague = Math.max(st.meilleureVague || 0, numero);
@@ -208,10 +215,11 @@ const Vagues = (() => {
     const cout = (cfg, n) => Math.round(cfg.prix * Math.pow(cfg.hausse, n || 0));   // le prix monte à chaque achat
     const prix = a => cout(reglage(a), niveau(a));
     const abordable = a => etat.score >= prix(a);
+    let prete = false, deblocage = null;     // au début, rien ne s'achète et rien ne la ferme (CONFIG.lecture)
     let propositions = [], choisie = null;   // les deux cartes du moment, et celle qui a été achetée
 
     function choisir(a) {
-        if (!boutique || choisie || !propositions.includes(a) || !abordable(a)) return;
+        if (!prete || choisie || !propositions.includes(a) || !abordable(a)) return;
         choisie = a;
         etat.score -= prix(a);
         niveaux[a.id] = niveau(a) + 1;
@@ -239,7 +247,7 @@ const Vagues = (() => {
     const en_service = o => sac[o.id] || (o.id === 'barricade' && barricade) || (o.id === 'incendiaire' && joueur.incendiaire);
     const objet_possible = o => !en_service(o) && etat.score >= prix_objet(o);
     function acheter_objet(o) {
-        if (!boutique || !objet_possible(o)) return;
+        if (!prete || !objet_possible(o)) return;
         etat.score -= prix_objet(o);
         achats[o.id] = (achats[o.id] || 0) + 1;   // (aussi lu par le simulateur : objets_achetes)
         sac[o.id] = true;
@@ -320,7 +328,7 @@ const Vagues = (() => {
 
     const vie_possible = () => etat.score >= etat.prixVie;
     function acheter_une_vie() {
-        if (!boutique || !vie_possible()) return;
+        if (!prete || !vie_possible()) return;
         payer_vie(Infinity);   // (main.js) sans plafond de prix, comme les objets
         apres_achat();
     }
@@ -359,10 +367,22 @@ const Vagues = (() => {
         choisie = null;
         propositions = melanger(AMELIORATIONS.filter(a => !reglage(a).max || niveau(a) < reglage(a).max)).slice(0, 2);
         remplir();
+        bloquer(true);
+        deblocage = setTimeout(() => bloquer(false), CONFIG.lecture);
         $('boutique-overlay').classList.remove('hidden');
     }
-    function vague_suivante() {
-        if (!boutique) return;
+    function bloquer(oui) {
+        clearTimeout(deblocage);
+        prete = !oui;
+        $('boutique-overlay').classList.toggle('bloquee', oui);
+    }
+    // Une touche encore enfoncée n'appuie sur aucun bouton, même une fois la boutique débloquée
+    window.addEventListener('keydown', e => {
+        if (boutique && (!prete || e.repeat) && ['Enter', 'NumpadEnter', 'Space'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    const vague_suivante = () => { if (prete) fermer_boutique(); };
+    function fermer_boutique() {
+        bloquer(true);
         $('boutique-overlay').classList.add('hidden');
         mettre_en_pause(false);
         suivante();
@@ -375,7 +395,7 @@ const Vagues = (() => {
     // Va tout de suite à la vague n (la console de triche)
     function aller(n) {
         plan = preparer(n);
-        if (boutique) return vague_suivante();
+        if (boutique) return fermer_boutique();
         zombies.length = 0;
         if (boss) fin_boss();
         suivante();
@@ -385,9 +405,11 @@ const Vagues = (() => {
 
     function arreter() {
         boutique = false;
+        bloquer(true);
         groupes = [];
         sac = {};
         barricade = null;
+        Surprises.arreter();
         $('boutique-overlay').classList.add('hidden');
         $('hud-vague').classList.add('hidden');
         $('vague-objets').textContent = '';
@@ -396,7 +418,12 @@ const Vagues = (() => {
     }
 
     return {
-        demarrer, maj, arreter, vague_suivante, aller, tout_donner, rafraichir: remplir, decor, gilet, trousse,
+        demarrer, maj, arreter, vague_suivante, debloquer: () => bloquer(false), boutique_prete: () => prete, aller, tout_donner, rafraichir: remplir, decor, nom_decor, gilet, trousse,
+        // La barricade coupe-t-elle le passage, entre ces deux hauteurs (au sol) ?
+        barre: (haut, bas) => Boolean(barricade) && barricade.a + 30 < bas && barricade.b + 30 > haut,
+        // Les surprises (surprises.js)
+        dessiner_derriere: Surprises.dessiner_derriere, joueur_derriere: Surprises.joueur_derriere, dessiner_dessus: Surprises.dessiner_brouillard,
+        dessiner_alerte: Surprises.dessiner_alerte, phare: Surprises.phare, ouvre_caisse: Surprises.tiree, souffle: Surprises.souffle,
         enBoutique: () => boutique,
         // Pour le simulateur (outils/simulation.js) : la boutique, comme un joueur la voit
         propositions: () => propositions.map(a => a.id),

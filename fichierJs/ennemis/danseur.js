@@ -4,7 +4,6 @@
    camp. De temps en temps, il tourne sur lui-même et prend la pose, la main au
    chapeau ; les zombies autour de lui dansent alors sur place au lieu d'avancer.
    Quand il tombe, son chapeau reste par terre.
-   Il n'est pas au bestiaire : personne ne jurerait l'avoir vu.
    Réglages : CONFIG.danseur ; sprites : assets/monstres/danseur/ (tirés du Zombie,
    outils/sprites/zombies_derives.js).
    ========================================================================= */
@@ -22,8 +21,8 @@ TYPES_ZOMBIE.danseur = {
         maj(z, dt) {
             const d = z.danseur, cfg = CONFIG.danseur;
             d.t -= dt;
-            // Il attend d'être bien en vue pour son numéro
-            if (d.t <= 0 && (d.etat !== 'glisse' || z.x < MONDE.largeur - z.taille * 1.5)) {
+            // Pour son numéro, il attend d'être à portée de tous les fusils (celui de Brutus tire court)
+            if (d.t <= 0 && (d.etat !== 'glisse' || z.x < MONDE.largeur * 0.55)) {
                 d.etat = { glisse: 'tour', tour: 'pose', pose: 'glisse' }[d.etat];
                 d.t = cfg[d.etat];
                 if (d.etat === 'pose') Son.effet('pose');

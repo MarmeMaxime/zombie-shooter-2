@@ -4,7 +4,7 @@
      un halo autour de lui ; chaque tir éclaire le terrain un instant ; les yeux
      des zombies brillent dans le noir. Utilisée par les missions de nuit de la
      campagne (campagne.js) et par l'événement « nuit » ci-dessous.
-   - Nuit : l'événement des modes Classique et Vagues.
+   - Nuit : l'événement des modes Classique et Vagues (et le choix de la partie sur mesure).
        Classique : de temps en temps, la nuit tombe pour un moment, puis le jour
        revient (le premier soir arrive après quelques minutes).
        Vagues : certaines vagues se jouent de nuit (jamais une vague de boss).
@@ -70,6 +70,9 @@ function dessiner_lampe(ctx, neons, intensite = 1) {
             if (!panne) lumieres.push({ x: fx * MONDE.largeur, y: ny, r, force });
         });
     }
+    // Les phares du train fantôme (surprises.js)
+    const phare = du_mode('phare');
+    if (phare) lumieres.push({ ...phare, r: 150, force: 0.9 });
     // Un Infirmier qui soigne : la lueur de ses soins le trahit
     for (const z of zombies) if (z.type === 'infirmier' && z.soin && z.soin.anim > 0) lumieres.push({ x: z.x + z.taille / 2, y: z.y + z.taille / 2, r: 90, force: 0.7 });
     // La lampe frontale du Mineur, une fois sorti de terre
@@ -106,7 +109,7 @@ const Nuit = (() => {
     let neons = null;      // néons du décor (métro)
 
     const entre = ([a, b]) => a + Math.random() * (b - a);
-    const actif = () => etat.enCours && !etat.tuto && (etat.variante === 'classique' || etat.variante === 'vagues');
+    const actif = () => etat.enCours && !etat.tuto && etat.variante !== 'campagne';   // (la campagne a ses propres nuits)
 
     function bandeau(texte) { afficher_bandeau(texte); }   // (main.js)
 
@@ -152,7 +155,7 @@ const Nuit = (() => {
         niveau = cible > niveau ? Math.min(cible, niveau + pas) : Math.max(cible, niveau - pas);
     }
 
-    // Mode Vagues : la vague qui commence se joue de jour ou de nuit, dans ce décor
+    // Vagues : la vague qui commence se joue de jour ou de nuit, dans ce décor (sur mesure : toute la partie)
     function regler(deNuit, neonsDecor) {
         neons = neonsDecor || null;
         if (deNuit && cible === 0) tomber(false);

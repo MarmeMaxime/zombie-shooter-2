@@ -4,11 +4,12 @@
 const canvas = document.getElementById('jeu');
 
 /* ---------- Le mode de jeu en cours ----------
-   Classique n'a pas de module ; Vagues (vagues.js) et Campagne (campagne.js) en ont un.
+   Classique n'a pas de module ; les autres en ont un : Vagues (vagues.js), Campagne (campagne.js),
+   Boss à la chaîne (chaine_boss.js) et Partie sur mesure (sur_mesure.js).
    Le moteur demande au mode ce qui change chez lui (son décor, son miroir, sa fin de mission…)
    par du_mode('decor'), sans tester le mode lui-même : un mode qui n'a pas la fonction ne fait rien.
-   (Vagues et Campagne sont chargés après ce fichier : on ne les lit qu'au moment de l'appel.) */
-const MODES = { vagues: () => Vagues, campagne: () => Campagne };
+   (Ils sont chargés après ce fichier : on ne les lit qu'au moment de l'appel.) */
+const MODES = { vagues: () => Vagues, campagne: () => Campagne, chaine: () => ChaineBoss, mesure: () => SurMesure };
 function du_mode(nom, ...args) {
     const module = MODES[etat.variante] && MODES[etat.variante]();
     return module && module[nom] ? module[nom](...args) : undefined;
@@ -74,10 +75,11 @@ function dessiner() {
     draw_zombies(ctx);
     draw_balles(ctx);
     draw_pouvoir(ctx);
-    if (!joueur_enfume()) draw_joueur(ctx);   // (dans la fumée, il est déjà dessiné, dessous : emeutier.js)
+    if (!joueur_enfume() && !du_mode('joueur_derriere')) draw_joueur(ctx);   // (dans la fumée ou derrière un train, il est déjà dessiné, dessous : emeutier.js, surprises.js)
     du_mode('dessiner_nuit', ctx);   // une mission de nuit
     du_mode('dessiner_dessus', ctx);   // les charges en vol, les sous-titres…
     Nuit.dessiner(ctx);   // Classique et Vagues : la nuit qui tombe de temps en temps
+    du_mode('dessiner_alerte', ctx);   // le train qui arrive : on doit la voir même de nuit
     draw_flash_pouvoir(ctx);
     for (const calque of TRICHES.calques) calque(ctx);
     dessiner_effets_ecran(ctx);
@@ -253,7 +255,7 @@ document.getElementById('btn-reprendre').addEventListener('click', fermer_pause)
 // le bilan, sinon ses crânes seraient perdus
 const mission_finie = () => etat.enCours && Boolean(du_mode('termine'));
 /* RECOMMENCER et ABANDONNER sont juste sous REPRENDRE : en pleine partie, il faut cliquer deux fois
-   (rien à perdre à l'entraînement, dans une scène ou une fois la mission finie : un clic suffit) */
+   (rien à perdre à l'entraînement, sur mesure, dans une scène ou une fois la mission finie : un clic suffit) */
 const confirmations = [];   // de quoi oublier le premier clic de chaque bouton
 const oublier_confirmations = () => { for (const oublier of confirmations) oublier(); };
 function avec_confirmation(id, action) {
@@ -267,7 +269,7 @@ function avec_confirmation(id, action) {
         texte = null;
     };
     bouton.addEventListener('click', e => {
-        if (texte !== null || !etat.enCours || etat.tuto || mission_finie()) { oublier(); action(); return; }
+        if (texte !== null || !etat.enCours || etat.tuto || etat.variante === 'mesure' || mission_finie()) { oublier(); action(); return; }
         texte = bouton.textContent;
         bouton.textContent = T('SÛR ? CLIQUE ENCORE');
         bouton.classList.add('a-confirmer');
@@ -302,17 +304,21 @@ function afficher_bandeau(texte, mission = false) {
     b.textContent = texte;
     b.classList.remove('hidden');
     b.classList.toggle('bandeau-mission', mission);
+    b.classList.toggle('long', !mission && texte.length > 20);   // plus petit : il doit tenir sur une ligne
     relancer(b, 'anime');
 }
 
 // 84 secondes : « 1:24 »
 const minutes_secondes = s => Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0');
 
+// (Boss à la chaîne : le chrono s'arrête au dernier boss)
+const maj_temps = () => { ui.temps.textContent = minutes_secondes(du_mode('chrono') ?? etat.temps); };
+
 function maj_hud() {
     ui.score.textContent = etat.score;
     ui.vies.textContent = etat.vies > 3 ? '❤️×' + etat.vies : '❤️'.repeat(Math.max(0, etat.vies));
     ui.vies.classList.toggle('derniere', etat.vies === 1);
-    ui.temps.textContent = minutes_secondes(etat.temps);
+    maj_temps();
     ui.prixVie.textContent = etat.prixVie;
     const achatPossible = etat.variante !== 'vagues' && etat.score >= etat.prixVie;
     ui.score.classList.toggle('score-ready', achatPossible);
@@ -407,7 +413,7 @@ function avancer_partie(dt) {
     const secondesAvant = Math.floor(etat.temps);
     etat.temps += dt;
     if (Math.floor(etat.temps) !== secondesAvant) {
-        ui.temps.textContent = minutes_secondes(etat.temps);
+        maj_temps();
         if (!etat.tuto) Succes.seconde();   // l'entraînement ne compte pas
     }
 
@@ -434,7 +440,7 @@ function arreter_boucle() {
 /* ---------- Début / fin de partie ---------- */
 // tuto = true : entraînement (tutoriel.js), connu dès le départ pour que la toute
 // première image montre déjà le camp et que la marche démarre directement
-// variante : 'classique' (infini), 'vagues' (vagues.js) ou 'campagne' (campagne.js, avec l'id de la mission)
+// variante : 'classique' (infini), ou un des MODES ('campagne' : avec l'id de la mission)
 function init_game(mode, perso, tuto = false, variante = 'classique', mission = null) {
     arreter_boucle(); // garantit qu'une seule boucle tourne à la fois
     redimensionner();   // le canvas est affiché : la vraie largeur du monde, avant de placer quoi que ce soit
@@ -455,7 +461,9 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
         finChapitre: false,     // dernière mission d'un chapitre réussie : épilogue (campagne.js)
         finSecrete: false,      // fin secrète d'une mission (campagne.js)
         victoire: false,
-        triche: triches_actives(),   // une partie trichée ne compte ni pour les records, ni pour les succès
+        offert: 0,              // points tombés du ciel (surprises.js) : ils se dépensent, mais ne font pas de crânes
+        // une partie trichée ne compte ni pour les records, ni pour les succès (et sur mesure, rien ne compte jamais)
+        triche: triches_actives() || (variante === 'mesure' && !tuto),
         vague: 0,
         vies: CONFIG.viesDepart,
         temps: 0,
@@ -506,12 +514,15 @@ function quitter_partie() {
     Son.arreterMusique();
 }
 
+// Les points qui deviennent des crânes : ce qui reste, sans les points offerts (on dépense ceux-là d'abord)
+const points_en_cranes = () => (etat.variante === 'mesure' ? 0 : Math.min(etat.score, Math.max(etat.gagnes, etat.score - etat.offert)));
+
 function game_over() {
     quitter_partie();
 
     ui.scoreFinal.textContent = etat.score;
     ui.tempsFinal.textContent = Math.floor(etat.temps);
-    ui.cranesGagnes.textContent = Loot.gagner(etat.score);
+    ui.cranesGagnes.textContent = Loot.gagner(points_en_cranes());
     Succes.fin_partie();
     LootUI.maj_soldes();
     Sauvegarde.point_de_restauration('Fin de partie ({perso}, score {s})', { perso: CONFIG.personnages[etat.perso].nom, s: etat.score });
@@ -535,6 +546,7 @@ function habiller_fin() {
     document.getElementById('btn-mission-suivante').classList.add('hidden');
     document.getElementById('btn-retour-campagne').classList.add('hidden');
     document.getElementById('btn-retry').firstChild.textContent = T('RÉESSAYER') + ' ';
+    document.getElementById('final-secondes').classList.remove('hidden');
     du_mode('fin');
 }
 
@@ -548,7 +560,7 @@ function remplir_bilan() {
     if (avant.score > 0 && apres.score > avant.score) records.push(T('score (avant : {n})', { n: avant.score }));
     $('bilan-vague').textContent = etat.variante === 'vagues' ? T('🌊 Vague atteinte : {n}', { n: etat.vague }) : '';
     // (en campagne, la ligne est celle du record de la mission : Campagne.fin l'a déjà écrite)
-    if (etat.variante !== 'campagne') $('bilan-records').textContent = records.length ? T('🏅 Nouveau record de {perso} : {liste} !', { perso: CONFIG.personnages[etat.perso].nom, liste: records.join(T(' et ')) }) : '';
+    if (etat.variante !== 'campagne') $('bilan-records').textContent = du_mode('record') ?? (records.length ? T('🏅 Nouveau record de {perso} : {liste} !', { perso: CONFIG.personnages[etat.perso].nom, liste: records.join(T(' et ')) }) : '');
 
     // Victimes par espèce, avec la vignette du monstre (boss en premier, puis les plus nombreux)
     const especes = Object.entries(etat.tues).filter(([type]) => TYPES_ZOMBIE[type])

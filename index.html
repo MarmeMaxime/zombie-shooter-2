@@ -37,6 +37,9 @@
       <div id="main-menu" class="ecran">
         <h1 data-langue-fixe>Zombie Shooter 2 <small class="version">1.5.2</small></h1>
         <p id="titre-joueur"></p>
+        <!-- Ceux qui vivent dans le camp, derrière le menu (habitants.js) -->
+        <span id="camp-nom" class="hidden"></span>
+        <div id="camp-bulle" class="hidden"><strong></strong><p></p></div>
         
         <div class="difficulty-selector">
           <button id="btn-normal" class="active">Normal</button>
@@ -167,7 +170,33 @@
             <button id="btn-vagues"><strong>🌊 VAGUES</strong><small>Une vague à la fois, une amélioration à acheter entre chaque vague, un boss toutes les 5 vagues.</small><em class="record-variante" id="record-vagues"></em></button>
             <button id="btn-campagne"><strong>📖 CAMPAGNE</strong><small>L'histoire du camp. Chapitre 1 : La Recrue.</small></button>
           </div>
+          <div class="choix-variantes petites">
+            <button id="btn-chaine"><strong>👹 BOSS À LA CHAÎNE</strong><small>Les quatre boss d'affilée, contre la montre.</small><em class="record-variante" id="record-chaine"></em></button>
+            <button id="btn-mesure"><strong>⚙ PARTIE SUR MESURE</strong><small>Choisis le décor, la nuit, la vitesse et les monstres.</small><em class="record-variante sans">Pour s'amuser : sans récompense</em></button>
+          </div>
           <button id="btn-close-variante">RETOUR</button>
+        </div>
+      </div>
+
+      <!-- Partie sur mesure : les réglages (ecran_sur_mesure.js) -->
+      <div id="mesure-overlay" class="ecran hidden">
+        <div class="mission-card">
+          <h2>PARTIE SUR MESURE</h2>
+          <div class="mesure-haut">
+            <canvas id="mesure-apercu" width="306" height="204"></canvas>
+            <div class="mesure-reglages">
+              <button id="mesure-decor"></button>
+              <button id="mesure-nuit"></button>
+              <button id="mesure-vitesse"></button>
+            </div>
+          </div>
+          <p class="mesure-qui">Qui vient ? Clique pour inviter ou renvoyer un monstre.</p>
+          <div id="mesure-monstres"></div>
+          <p class="mesure-note">Rien que pour s'amuser : ni crânes, ni succès, ni défis, ni records.</p>
+          <div class="mesure-boutons">
+            <button id="btn-mesure-jouer">JOUER</button>
+            <button id="btn-close-mesure">RETOUR</button>
+          </div>
         </div>
       </div>
 
@@ -333,7 +362,7 @@
 
           <div class="stats-box">
             <p class="stat-time">
-              TEMPS : <span id="final-time" class="stat-value">0</span> secondes
+              TEMPS : <span id="final-time" class="stat-value">0</span> <span id="final-secondes">secondes</span>
             </p>
             <p class="stat-score">
               SCORE : <span id="final-score" class="stat-value">0</span>
@@ -513,9 +542,14 @@
     <script src="./fichierJs/interface/statistiques.js"></script>
     <script src="./fichierJs/interface/menu.js"></script>
     <script src="./fichierJs/interface/cafe_bizarre.js"></script>
+    <script src="./fichierJs/interface/habitants.js"></script>
     <script src="./fichierJs/interface/ecran_titre.js"></script>
     <script src="./fichierJs/campagne/tutoriel.js"></script>
+    <script src="./fichierJs/moteur/surprises.js"></script>
     <script src="./fichierJs/moteur/vagues.js"></script>
+    <script src="./fichierJs/moteur/chaine_boss.js"></script>
+    <script src="./fichierJs/moteur/sur_mesure.js"></script>
+    <script src="./fichierJs/interface/ecran_sur_mesure.js"></script>
     <!-- La campagne : son histoire, rangée par chapitre (un fichier par mission, dans l'ordre), puis son moteur -->
     <script src="./fichierJs/campagne/histoire.js"></script>
     <script src="./fichierJs/campagne/chapitre1/chapitre.js"></script>

@@ -224,6 +224,15 @@ const Triche = (() => {
                 return 'Gilet, trousse, munitions et barricade.';
             } },
 
+        { nom: 'surprise', args: '[nom]', desc: 'Un événement surprise du mode Vagues : train, caisse, brouillard',
+            faire([nom]) {
+                if (!Surprises.SORTES.includes(nom)) refuser('Au choix : train, caisse, brouillard.');
+                sur_le_terrain();
+                if (etat.variante !== 'vagues') refuser('Seulement en mode Vagues.');
+                if (!Surprises.lancer(nom)) refuser('Pas de voie libre ici : il faut des rails, sans barricade dessus.');
+                reprendre();
+            } },
+
         { nom: 'espece', args: '[monstre]', desc: 'Une seule espèce de monstre vient (sans nom : tout le monde). Par exemple : espece tank',
             faire([type]) {
                 if (!type) return regler('seul', null, 'Tout le monde revient.');
@@ -470,7 +479,7 @@ const Triche = (() => {
             images++;
             const ecoule = performance.now() - mesure;
             if (ecoule < 250) return;
-            const mode = etat.variante === 'campagne' ? etat.mission : etat.variante === 'vagues' ? `vague ${etat.vague}` : 'classique';
+            const mode = etat.variante === 'campagne' ? etat.mission : etat.variante === 'vagues' ? `vague ${etat.vague}` : { chaine: 'boss à la chaîne', mesure: 'sur mesure' }[etat.variante] || 'classique';
             panneau.textContent = [`${Math.round(images * 1000 / ecoule)} images/s`, `${mode} (${etat.mode})`, `${zombies.length} monstres`,
                 `${etat.temps.toFixed(1)} s`, `perso : y ${Math.round(joueur.y)}`, `vitesse × ${TRICHES.vitesse}`].join('\n');
             images = 0;

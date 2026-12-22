@@ -37,6 +37,7 @@ const Sauvegarde = (() => {
         bestiaire: [],
         nouveautes: [],   // tenues et monstres pas encore regardés (nouveautes.js)
         campagne: { introVue: false, intros: {}, missions: {}, meilleurs: {}, parfaites: {}, chapitres: {}, secrets: {}, exploits: {} },   // campagne.js : intros vues, missions réussies (normal, hardcore, cafe), records
+        surMesure: { decor: 'desert', nuit: false, vitesse: 1, sans: [] },   // la partie sur mesure (sur_mesure.js) ; sans : les monstres renvoyés
         titre: ''
     });
 

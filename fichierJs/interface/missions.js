@@ -16,7 +16,8 @@ const statsPerso = perso => {
 
 /* Records de chaque perso, par difficulté et par mode :
    stats.persos[perso].records['normal-classique'] = { temps, score },
-   stats.persos[perso].records['hardcore-vagues'] = { vague, score }, etc. (et 'cafe-…' : cafe_bizarre.js)
+   stats.persos[perso].records['hardcore-vagues'] = { vague, score },
+   stats.persos[perso].records['normal-chaine'] = { temps } (en dixièmes de seconde), etc. (et 'cafe-…' : cafe_bizarre.js)
    Une ancienne sauvegarde reprend le meilleur temps déjà connu du perso. */
 const Records = {
     // Le nom sous lequel ranger un record : sous café, ils sont à part
@@ -31,15 +32,17 @@ const Records = {
         return p;
     },
     lire(perso, mode, variante) {
+        if (variante === 'mesure') return { temps: 0, score: 0 };   // (sur mesure, rien n'est gardé)
         const p = Records.migrer(perso);
         const cle = mode + '-' + variante;
         // (un nouveau record part de zéro : le meilleur temps du perso mélange tous les modes, campagne comprise)
-        p.records[cle] ??= variante === 'vagues' ? { vague: 0, score: 0 } : { temps: 0, score: 0 };
+        p.records[cle] ??= variante === 'vagues' ? { vague: 0, score: 0 } : variante === 'chaine' ? { temps: 0 } : { temps: 0, score: 0 };
         return p.records[cle];
     },
     // Garde le meilleur de chaque valeur pour la partie en cours (pas pendant l'entraînement)
     maj(valeurs) {
-        if (etat.tuto || etat.triche || etat.variante === 'campagne') return;
+        // (Boss à la chaîne : son record est le temps le plus court, chaine_boss.js s'en occupe)
+        if (etat.tuto || etat.triche || etat.variante === 'campagne' || etat.variante === 'chaine') return;
         const r = Records.lire(etat.perso, Records.mode(), etat.variante);
         for (const [cle, v] of Object.entries(valeurs)) r[cle] = Math.max(r[cle] || 0, v);
     }

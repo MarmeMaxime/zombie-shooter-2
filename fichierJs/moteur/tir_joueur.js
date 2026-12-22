@@ -116,6 +116,7 @@ function exploser(p) {
     if (murets) Murets.souffle(cx, cy, rayon);
     // « Bouchon » (voitures.js) : une explosion proche déclenche l'alarme des voitures
     if (typeof Voitures !== 'undefined' && Voitures.actif()) Voitures.souffle(cx, cy, rayon);
+    du_mode('souffle', cx, cy, rayon);   // une caisse larguée (surprises.js)
     // On copie la liste : toucher_zombie peut retirer des zombies pendant la boucle
     for (const z of zombies.slice()) {
         if (murets && Murets.protege(cx, cy, z)) continue;
@@ -170,6 +171,11 @@ function update_balles(dt, largeurCanvas, hauteurCanvas) {
                     return false;
                 }
             }
+        }
+        // Une caisse larguée (surprises.js), si personne n'est devant
+        if (du_mode('ouvre_caisse', trajet, cible)) {
+            if (p.type === 'grenade') exploser(p);
+            return false;
         }
         if (cible) {
             if (p.type === 'grenade') exploser(p);

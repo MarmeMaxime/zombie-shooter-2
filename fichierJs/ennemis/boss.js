@@ -110,8 +110,8 @@ function cracher() {
 
 function gerer_boss(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     if (!boss) {
-        // En mode Vagues, c'est la vague qui fait venir le boss (vagues.js)
-        if (etat.variante !== 'vagues' && etat.variante !== 'campagne' && tempsJeu >= prochainBoss) faire_apparaitre_boss(largeurCanvas, hauteurCanvas);
+        // Les autres modes que le Classique font venir leurs boss eux-mêmes
+        if (!MODES[etat.variante] && tempsJeu >= prochainBoss) faire_apparaitre_boss(largeurCanvas, hauteurCanvas);
         return;
     }
     const cfg = CONFIG.boss;

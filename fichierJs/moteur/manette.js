@@ -35,7 +35,6 @@
     let tirManette = false;
     let avanceManette = false;
     let boucleLancee = false;
-    let boutiqueDepuis = 0;  // ouverture de la boutique des Vagues (A tenu pour tirer ne la saute pas)
 
     function lire(gp) {
         const b = {};
@@ -81,10 +80,8 @@
             if (Object.keys(BOUTONS).some(appui)) document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' }));
             return;
         }
-        if (!visible('boutique-overlay')) boutiqueDepuis = 0;
-        else if (!boutiqueDepuis) boutiqueDepuis = performance.now();
         if (visible('boutique-overlay')) {   // boutique des vagues (la partie y est en pause, donc avant la pause)
-            if (performance.now() - boutiqueDepuis < 600) return;   // le temps de lâcher A
+            if (!Vagues.boutique_prete()) return;   // le temps de lâcher A
             // La croix passe d'une carte à l'autre et A la prend ; une fois l'amélioration choisie,
             // Start (ou A) lance la vague suivante
             if (naviguer('boutique-overlay', b, appui)) return;
@@ -103,6 +100,7 @@
             else if (appui('b')) cliquer('btn-return-menu');
             return;
         }
+        if (visible('choix-variante') && naviguer('choix-variante', b, appui)) return;   // (la croix va jusqu'aux petites cartes)
         // Ces deux écrans sont aussi dans ECRANS_FERMABLES (B pour revenir) : leurs autres boutons passent avant
         const choix = visible('choix-variante') && (appui('a') ? 'btn-classique' : appui('x') ? 'btn-vagues' : appui('y') ? 'btn-campagne' : null);
         if (choix) { cliquer(choix); return; }
@@ -113,7 +111,7 @@
         }
         if (visible('campagne-overlay') && appui('a')) { const d = document.getElementById('campagne-liste').dataset.derniere; if (d) Campagne.lancer(d); return; }
         // Les caisses, le vestiaire et les statistiques : la croix choisit (ouvrir, une tenue, un onglet…), A appuie
-        for (const id of ['premium-overlay', 'vestiaire-overlay', 'loot-overlay', 'stats-overlay']) if (visible(id) && naviguer(id, b, appui)) return;
+        for (const id of ['premium-overlay', 'vestiaire-overlay', 'loot-overlay', 'stats-overlay', 'mesure-overlay']) if (visible(id) && naviguer(id, b, appui)) return;
         const ouvert = ecran_ouvert();   // (les écrans à refermer avec B : menu.js)
         if (ouvert) { if (appui('b')) cliquer(ouvert[1]); return; }
         if (visible('main-menu') && appui('y') && visible('btn-continuer')) { cliquer('btn-continuer'); return; }

@@ -120,7 +120,7 @@ EXTENSIONS.push({
     dessiner(ctx) {
         if (!fumigenes.length && !fumees.length) return;
         const cfg = CONFIG.emeutier;
-        if (joueur_enfume()) draw_joueur(ctx);
+        if (joueur_enfume() && !du_mode('joueur_derriere')) draw_joueur(ctx);
         for (const f of fumigenes) {
             ctx.save();
             ctx.translate(Math.round(f.x), Math.round(f.y));

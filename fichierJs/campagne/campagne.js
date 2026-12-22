@@ -48,7 +48,7 @@ function arc_scene(c, x1, y1, x2, y2, instant, force = 1) {
 const Campagne = (() => {
     // Chaque réplique de la campagne reste à l'écran au moins 1 s avant de pouvoir être passée :
     // on tire avec Espace, on ne doit pas zapper un texte sans l'avoir vu
-    const LECTURE = 1000;
+    const LECTURE = CONFIG.lecture;
     const S = () => Sauvegarde.donnees.campagne;
     const mission = id => MISSIONS_CAMPAGNE.find(m => m.id === id);
     // Une valeur qui change selon le perso joué ({ soldat: …, brute: …, grenadier: … }), sinon la valeur elle-même
@@ -442,7 +442,7 @@ const Campagne = (() => {
     }
 
     function cacher_ecrans() {
-        for (const e of ['choix-variante', 'campagne-overlay', 'choix-perso-mission']) $(e).classList.add('hidden');
+        for (const e of ['choix-variante', 'mesure-overlay', 'campagne-overlay', 'choix-perso-mission']) $(e).classList.add('hidden');
     }
 
     /* Le choix du perso, au lancement d'une mission qui se joue au choix : une carte par perso
@@ -880,5 +880,7 @@ const Campagne = (() => {
         pouvoir: () => (m ? premiere('pouvoir') : null),
         cible: () => (m ? premiere('cible') : null),   // où la mission veut le perso (sa hauteur), ou null
         finir: victoire => { if (m && !fini) terminer(victoire); }, voir_scene,   // la console de triche
+        reussie: reussieUneFois,
+        connue: id => introVue(id) || reussieUneFois(id),   // le joueur a déjà vu cette mission (sur_mesure.js : son décor)
         soin: () => { soins++; } };
 })();

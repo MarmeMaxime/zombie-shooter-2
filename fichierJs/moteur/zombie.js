@@ -272,7 +272,7 @@ function grogner(dt) {
 // Qui fait venir les monstres : le mode Vagues, la mission de campagne, ou les apparitions classiques
 function piloter_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     // Entraînement : seuls les zombies placés par le sergent ; pendant un boss, seules ses invocations
-    if (MODES[etat.variante]) du_mode('maj', dt);   // Vagues et Campagne font venir leurs monstres eux-mêmes
+    if (MODES[etat.variante]) du_mode('maj', dt);   // les autres modes que le Classique font venir leurs monstres eux-mêmes
     else if (!boss && !etat.tuto) gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu);
     if (!etat.tuto) gerer_boss(dt, largeurCanvas, hauteurCanvas, tempsJeu);
 }
@@ -410,30 +410,31 @@ const a_l_envers = z => z.type !== 'candidat' && TRICHES.moonwalk !== (z.danse >
 // Où tombe un point x de son dessin, s'il est retourné
 const retourner = (z, x) => (a_l_envers(z) ? 2 * z.x + z.taille - x : x);
 
+function draw_zombie(ctx, z) {
+    if (z.teleport && z.teleport.annonce) dessiner_annonce(ctx, z);
+
+    const comp = comportement(z);
+    const retourne = a_l_envers(z);
+    if (retourne) { ctx.save(); ctx.translate(2 * z.x + z.taille, 0); ctx.scale(-1, 1); }
+    if (comp.dessiner) comp.dessiner(ctx, z);
+    else { const imgs = images_zombie(z); ctx.drawImage(imgs[z.etape % imgs.length], z.x, z.y, z.taille, z.taille); }
+    if (retourne) ctx.restore();
+
+    // Barre de vie des zombies blessés (celle d'un boss est en haut de l'écran)
+    if (z !== boss && z.pv < z.pvMax && !sous_terre(z)) {
+        const largeur = z.taille - 16;
+        ctx.fillStyle = '#400';
+        ctx.fillRect(z.x + 8, z.y - 6, largeur, 4);
+        ctx.fillStyle = '#f33';
+        ctx.fillRect(z.x + 8, z.y - 6, largeur * z.pv / z.pvMax, 4);
+    }
+}
+
 function draw_zombies(ctx) {
     draw_cadavres(ctx);
     draw_crachats(ctx);
-    for (const z of zombies) {
-        if (z.teleport && z.teleport.annonce) dessiner_annonce(ctx, z);
-
-        const comp = comportement(z);
-        const retourne = a_l_envers(z);
-        if (retourne) { ctx.save(); ctx.translate(2 * z.x + z.taille, 0); ctx.scale(-1, 1); }
-        if (comp.dessiner) comp.dessiner(ctx, z);
-        else { const imgs = images_zombie(z); ctx.drawImage(imgs[z.etape % imgs.length], z.x, z.y, z.taille, z.taille); }
-        if (retourne) ctx.restore();
-
-        if (z === boss) continue;   // la barre de vie d'un boss est en haut de l'écran
-
-        // Barre de vie des zombies blessés
-        if (z.pv < z.pvMax && !sous_terre(z)) {
-            const largeur = z.taille - 16;
-            ctx.fillStyle = '#400';
-            ctx.fillRect(z.x + 8, z.y - 6, largeur, 4);
-            ctx.fillStyle = '#f33';
-            ctx.fillRect(z.x + 8, z.y - 6, largeur * z.pv / z.pvMax, 4);
-        }
-    }
+    // (un train passe : ceux qui sont derrière lui sont dessinés avant, surprises.js ; il rend les autres)
+    for (const z of du_mode('dessiner_derriere', ctx) || zombies) draw_zombie(ctx, z);
     dessiner_effets(ctx);
     draw_eclats(ctx);
     for (const e of EXTENSIONS) e.dessiner(ctx);
