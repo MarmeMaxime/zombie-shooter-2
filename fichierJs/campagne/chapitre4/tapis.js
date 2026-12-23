@@ -239,7 +239,7 @@ REGLES_MISSION.tapis = (() => {
                 for (const [dx, dy, l, couleur] of [[0, -11, 2, '#ffe060'], [-1, -9, 4, '#e84a7a'], [-2, -7, 6, '#f4f0e0'], [-3, -5, 8, '#e84a7a'], [-4, -3, 10, '#f4f0e0'], [-5, -1, 12, '#e84a7a']]) { ctx.fillStyle = couleur; ctx.fillRect(x + dx, y + dy, l, 2); }
             }
             // Un tube au néon qui fatigue : toute la lumière baisse, un instant
-            if (Math.sin(d.temps * 2.1) + Math.sin(d.temps * 13.7) > 1.75) { ctx.fillStyle = 'rgba(6, 10, 18, 0.16)'; ctx.fillRect(0, 0, MONDE.largeur, MONDE.hauteur); }
+            if (Math.sin(d.temps * 2.1) + Math.sin(d.temps * 13.7) > 1.75) { ctx.fillStyle = `rgba(6, 10, 18, ${doux(0.16)})`; ctx.fillRect(0, 0, MONDE.largeur, MONDE.hauteur); }
         },
         resume: mi => T('Récupérer {n} caisses marquées, puis ouvrir le bureau', { n: mi.tapis.caisses })
     };

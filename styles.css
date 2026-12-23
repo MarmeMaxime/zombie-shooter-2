@@ -101,7 +101,7 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .options-son { display: flex; flex-direction: column; gap: 6px; color: #ddd; font-size: 0.8rem; }
 .options-son label { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; }
 .options-son input[type=range] { width: 140px; accent-color: #ff3333; }
-#btn-son-actif, #btn-vibrations, #btn-touches-defaut { font-size: 0.8rem; padding: 4px 8px; }
+#btn-son-actif, #btn-vibrations, #btn-secousses, #btn-touches-defaut { font-size: 0.8rem; padding: 4px 8px; }
 .options-aide { color: #999; font-size: 0.7rem; margin: 0 0 6px; }
 #liste-touches { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
 .ligne-touche { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 8px; font-size: 0.78rem; text-align: left; }
@@ -155,17 +155,18 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .choix-variantes button:hover { background: #33290f; color: #fff; border-color: #ffd23c; }   /* (fond sombre : les textes de la carte restent lisibles) */
 .choix-variantes strong { font-size: 1rem; color: #fff; }
 .choix-variantes small { font-size: 0.72rem; color: #bbb; line-height: 1.35; }
-/* Boss à la chaîne et Partie sur mesure : deux cartes plus petites, sous les trois modes */
+/* Boss à la chaîne, Relais et Partie sur mesure : trois cartes plus petites, sous les trois modes */
 .choix-variantes.petites button { gap: 3px; padding: 7px 12px; }
-.choix-variantes.petites strong { font-size: 0.85rem; }
+.choix-variantes.petites strong { font-size: 0.82rem; }
+.choix-variantes button:disabled { opacity: 0.5; cursor: default; background: none; color: #fff; border-color: #fff; transform: none; }
 .choix-variantes button:focus { border-color: #ffd23c; outline: none; }
 .record-variante.sans { color: #999; }
 #btn-close-variante, #btn-vague-suivante { width: 100%; }
 
 /* Partie sur mesure (ecran_sur_mesure.js) */
-#mesure-overlay { background: rgba(0, 0, 0, 0.8); z-index: 220; }
-#mesure-overlay .mission-card { max-width: 660px; padding: 12px 24px; }
-#mesure-overlay h2 { margin: 0 0 10px; }
+#mesure-overlay, #relais-overlay { background: rgba(0, 0, 0, 0.8); z-index: 220; }
+#mesure-overlay .mission-card, #relais-overlay .mission-card { max-width: 660px; padding: 12px 24px; }
+#mesure-overlay h2, #relais-overlay h2 { margin: 0 0 10px; }
 .mesure-haut { display: flex; gap: 14px; }
 #mesure-apercu { width: 153px; height: 102px; border: 2px solid #777; box-sizing: border-box; flex: none; }
 .mesure-reglages { flex: 1; display: flex; flex-direction: column; gap: 6px; }
@@ -181,7 +182,28 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .mesure-note { color: #999; font-size: 0.72rem; margin: 9px 0; }
 .mesure-boutons { display: flex; gap: 8px; }
 .mesure-boutons button { flex: 1; width: auto; }
-#btn-mesure-jouer { background: #ff3333; color: #fff; border: none; font-weight: bold; }
+#btn-mesure-jouer, #btn-relais-jouer { background: #ff3333; color: #fff; border: none; font-weight: bold; }
+
+/* Relais : l'ordre de l'équipe (ecran_relais.js), ses têtes dans la barre du haut et à la fin (relais.js) */
+.relais-regle { color: #fff; font-size: 0.8rem; line-height: 1.35; margin: 0 0 12px; }
+#relais-equipe { display: flex; justify-content: center; gap: 12px; }
+.relais-carte { width: 140px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: #222; border: 2px solid #444; border-radius: 6px; }
+.relais-carte.premier { background: #33290f; border-color: #ffd23c; }
+.relais-carte em { font-style: normal; font-size: 0.76rem; font-weight: bold; color: #aaa; }
+.relais-carte.premier em, #relais-record { color: #ffd23c; }
+.relais-carte canvas { width: 72px; height: 72px; border: none; background: none; image-rendering: pixelated; }
+.relais-carte strong { color: #fff; font-size: 0.95rem; }
+.relais-fleches { display: flex; gap: 8px; align-self: stretch; }
+.relais-fleches button { flex: 1; width: auto; padding: 4px 0; font-size: 0.85rem; }
+.relais-fleches button:disabled { visibility: hidden; }
+#relais-record { font-size: 0.8rem; font-weight: bold; margin: 12px 0; }
+.relais-tete { width: 18px; height: 18px; margin-right: 3px; border: none; background: none; image-rendering: pixelated; }
+.relais-tete:last-child { margin-right: 0; }
+.relais-tete.joue { width: 24px; height: 24px; background: #33290f; outline: 1.5px solid #ffd23c; }
+.relais-tete.tombe { filter: grayscale(1) brightness(1.7); opacity: 0.6; }
+.relais-tenus { display: flex; justify-content: center; gap: 14px; margin-top: 6px; }
+.relais-tenus > span { display: flex; align-items: center; gap: 5px; }
+.relais-tenus canvas { width: 26px; height: 26px; border: none; background: none; image-rendering: pixelated; }
 
 /* Ceux du camp, derrière le menu (habitants.js, ecran_titre.js) : leur nom au survol, et ce qu'ils disent */
 #camp-nom, #camp-bulle { position: absolute; pointer-events: none; z-index: 1; }
@@ -596,11 +618,11 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
   position: absolute; inset: 0; pointer-events: none; z-index: 150; opacity: 0;
   background: radial-gradient(circle at 50% 45%, var(--couleur-loot, #fff) 0%, transparent 65%);
 }
-#loot-flash.actif.niveau-0 { animation: flash-loot 0.5s ease-out; --pic: 0.15; }
-#loot-flash.actif.niveau-1 { animation: flash-loot 0.7s ease-out; --pic: 0.35; }
-#loot-flash.actif.niveau-2 { animation: flash-loot 0.9s ease-out; --pic: 0.55; }
-#loot-flash.actif.niveau-3 { animation: flash-loot 1.4s ease-out, rayons 1.4s linear; --pic: 0.8; }
-#loot-flash.actif.niveau-4 { animation: flash-loot 1.8s ease-out, rayons 1.8s linear; --pic: 1; }
+#loot-flash.actif.niveau-0 { animation: flash-loot 0.5s ease-out; --pic: calc(0.15 * var(--doux, 1)); }
+#loot-flash.actif.niveau-1 { animation: flash-loot 0.7s ease-out; --pic: calc(0.35 * var(--doux, 1)); }
+#loot-flash.actif.niveau-2 { animation: flash-loot 0.9s ease-out; --pic: calc(0.55 * var(--doux, 1)); }
+#loot-flash.actif.niveau-3 { animation: flash-loot 1.4s ease-out, rayons 1.4s linear; --pic: calc(0.8 * var(--doux, 1)); }
+#loot-flash.actif.niveau-4 { animation: flash-loot 1.8s ease-out, rayons 1.8s linear; --pic: var(--doux, 1); }
 #loot-flash.niveau-3, #loot-flash.niveau-4 {
   background:
     radial-gradient(circle at 50% 45%, var(--couleur-loot) 0%, transparent 60%),
@@ -615,10 +637,10 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 @keyframes gagnante { 50% { transform: scale(1.22); } }
 
 /* Tremblements de l'écran, du léger au séisme */
-.tremble-1 { animation: tremble 0.25s linear 2; --amp: 2px; }
-.tremble-2 { animation: tremble 0.2s linear 3; --amp: 4px; }
-.tremble-3 { animation: tremble 0.15s linear 5; --amp: 7px; }
-.tremble-4 { animation: tremble 0.12s linear 7; --amp: 11px; }
+.tremble-1 { animation: tremble 0.25s linear 2; --amp: calc(2px * var(--doux, 1)); }
+.tremble-2 { animation: tremble 0.2s linear 3; --amp: calc(4px * var(--doux, 1)); }
+.tremble-3 { animation: tremble 0.15s linear 5; --amp: calc(7px * var(--doux, 1)); }
+.tremble-4 { animation: tremble 0.12s linear 7; --amp: calc(11px * var(--doux, 1)); }
 @keyframes tremble {
   0%, 100% { transform: translate(0, 0) rotate(0); }
   20% { transform: translate(calc(var(--amp) * -1), var(--amp)) rotate(-0.6deg); }
@@ -684,9 +706,9 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 #stats-aide { margin: 0 0 8px; min-height: 2.7em; font-size: 0.72rem; line-height: 1.35; color: #cdb0f5; }
 .stats-chiffre strong { font-size: 0.9rem; color: #fff; }
 .stats-chiffre small, #stats-records small, .stats-victime small { font-size: 0.62rem; color: #999; }
-#stats-records { width: 100%; border-collapse: collapse; font-size: 0.78rem; table-layout: fixed; }
-#stats-records th, #stats-records td { padding: 4px 6px; border: 1px solid #333; color: #aaa; }
-#stats-records td strong { color: #ffd700; }
+#stats-records, #stats-relais { width: 100%; border-collapse: collapse; font-size: 0.78rem; table-layout: fixed; }
+#stats-records th, #stats-records td, #stats-relais th, #stats-relais td { padding: 4px 6px; border: 1px solid #333; color: #aaa; }
+#stats-records td strong, #stats-relais td strong { color: #ffd700; }
 #stats-records td small { display: block; }
 .stats-vide { color: #666; font-size: 0.75rem; }
 #stats-chasse { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }

@@ -9,7 +9,7 @@ const Habitants = (() => {
     // Les endroits où s'arrêter (au niveau des pieds) et les chemins qui les relient, entre les tentes, le labo et la jeep
     const LIEUX = [[25, 125], [79, 125], [152, 125], [79, 216], [152, 212], [26, 222], [122, 216], [195, 218], [195, 276], [122, 248]];
     const CHEMINS = [[1], [0, 2, 3], [1, 4], [1, 5, 6], [2, 6, 7], [3], [3, 4, 9], [4, 8], [7], [6]];
-    const VITESSE = 26, PAS = 0.27, DUREE_BULLE = 5;
+    const VITESSE = 26, PAS = 0.135, DUREE_BULLE = 5;
 
     const GENS = {
         sergent: { couleur: '#c8d890', voix: 'voixSergent', repliques: [
@@ -118,7 +118,7 @@ const Habitants = (() => {
             if (h === sergent) { dessiner_sergent(c, CAMP.sergent.x, CAMP.sergent.y, t, SPRITES_SERGENT, h === parle && ageBulle < 2 && Math.floor(t * 7) % 2 === 0); continue; }
             const sprites = Loot.sprites(h.id), marche = h !== parle && h.attente <= 0;
             const img = marche ? sprites.marche[Math.floor(h.temps / PAS) % sprites.marche.length] : sprites.arret;
-            const buste = marche ? (h.temps % PAS > PAS / 2 ? 1 : 0) : (Math.sin(t * Math.PI * 1.2 + h.id.length) > 0.2 ? 1 : 0);   // il rebondit, ou il respire
+            const buste = !marche && Math.sin(t * Math.PI * 1.2 + h.id.length) > 0.2 ? 1 : 0;   // il respire
             const x = Math.round(h.x) - 32, y = Math.round(h.y) - 62;
             c.save();
             c.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -126,8 +126,7 @@ const Habitants = (() => {
             c.ellipse(h.x, h.y, 15, 3.5, 0, 0, Math.PI * 2);
             c.fill();
             if (h.aGauche) { c.translate(2 * x + 64, 0); c.scale(-1, 1); }
-            const aura = Loot.dessiner_aura(c, h.id, img, x, y, 64, 64, t);
-            dessiner_corps(c, image_filtree(img, aura ? '' : Loot.filtre(h.id, t)), x, y, 64, buste);
+            Loot.dessiner_debout(c, Loot.skin_equipe(h.id), img, x, y, 64, buste, t);
             c.restore();
         }
     }

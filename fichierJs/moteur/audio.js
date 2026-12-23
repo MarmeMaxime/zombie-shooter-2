@@ -241,11 +241,11 @@ const Son = (() => {
     const FICHIERS = {
         // armes/ (le fusil : armes/america.mp3, sonTir plus haut)
         pompe: 'armes/rebecca', grenade: 'armes/grenada', foudre: 'armes/zeus', foudreImpact: 'armes/zeus-partage',
-        explosion: 'armes/boom', pschitt: 'armes/petard-mouillee',
+        explosion: 'armes/boom', artifice: 'armes/artifiSon-bouquet', pschitt: 'armes/petard-mouillee',
         // pouvoirs/
         pouvoirPret: 'pouvoirs/pouvoir-pret', rafale: 'pouvoirs/rafale', onde: 'pouvoirs/onde', sifflement: 'pouvoirs/sifflement', orage: 'pouvoirs/orage',
         // joueur/ : une vie perdue, un succès (ou un niveau des Vagues)
-        degat: 'joueur/skill-issue', succes: 'joueur/timothe',
+        degat: 'joueur/skill-issue', succes: 'joueur/timothe', chevre: 'joueur/chevreSon',
         // zombies/
         mort: 'zombies/gg', grognement: 'zombies/grognement', grognementTank: 'zombies/grognement-tank', cri: 'zombies/cri-joggeur',
         eclatement: 'zombies/sploutch', soin: 'zombies/soin', esquive: 'zombies/tu-miss', ricochet: 'zombies/foutu-ricochet',
@@ -272,13 +272,14 @@ const Son = (() => {
     };
     // Les MP3 enregistrés depuis les sons synthétisés (outils/sons/) ont déjà leur volume : joués tels quels
     const VOLUME_FICHIER = 1, VOLUME_BOUCLE = 1;
+    const VOLUMES = { chevre: 0.4, artifice: 0.5 };   // … sauf ceux-là, trop forts tels quels
     // Ceux qui changent un peu à chaque fois (comme leur version synthétisée) : une hauteur un peu différente
-    const VARIES = new Set(['grognement', 'grognementTank', 'clang', 'armure', 'voixSergent', 'voixBrutus', 'voixLabo', 'voixMira', 'voixCommandant', 'voixRadio', 'voixOdette', 'voixLassie']);
+    const VARIES = new Set(['grognement', 'grognementTank', 'clang', 'armure', 'chevre', 'voixSergent', 'voixBrutus', 'voixLabo', 'voixMira', 'voixCommandant', 'voixRadio', 'voixOdette', 'voixLassie']);
     const charges = {};   // les fichiers chargés (un fichier absent n'y est jamais)
     for (const [nom, chemin] of Object.entries(FICHIERS)) {
         const a = new Audio();
         a.preload = 'auto';
-        a.volume = VOLUME_FICHIER;
+        a.volume = VOLUMES[nom] ?? VOLUME_FICHIER;
         a.addEventListener('canplaythrough', () => { charges[nom] = a; }, { once: true });
         a.src = `./assets/son/bruitages/${chemin}.mp3`;
     }
@@ -584,6 +585,8 @@ const Son = (() => {
             bruit(0.15, 2.4, { vol: 0.5, filtre: 420, filtreFin: 60 });
             ton(48, 0.1, 1.8, { type: 'sawtooth', vol: 0.06, f2: 32 });
         },
+        // Kasane Teto : la fusée monte au lancer (son feu d'artifice, lui, est un fichier)
+        fusee: (vitesse = 1) => { ton(900 * vitesse, 0, 0.32 / vitesse, { vol: 0.07, f2: 2600 * vitesse }); bruit(0, 0.3 / vitesse, { vol: 0.025, filtre: 9000 }); },
         pschitt: () => bruit(0, 0.35, { vol: 0.12, filtre: 5000, filtreFin: 2500, type: 'highpass' }),
         // Le Candidat (candidat.js) : le muselet qu'il tord, et le bouchon qui part
         muselet: () => [0, 0.09, 0.18].forEach(d => ton(1500 + d * 1800, d, 0.05, { type: 'triangle', vol: 0.07 })),
@@ -1922,7 +1925,7 @@ const Son = (() => {
         vibrations: () => reglages.vibrations,
         volume: quoi => reglages[quoi],
         sortieMusique: () => (contexte(), sortieMusique),
-        effet: nom => { if (!fichier(nom) && BRUITAGES[nom]) BRUITAGES[nom](); },   // le MP3, sinon le son synthétisé
+        effet: (nom, vitesse = 1) => { if (!fichier(nom, vitesse) && BRUITAGES[nom]) BRUITAGES[nom](vitesse); },   // le MP3, sinon le son synthétisé (vitesse : plus grave ou plus aigu)
         fichier,   // seulement le MP3 (false s'il manque : à l'appelant de jouer autre chose)
         FICHIERS,  // le nom du fichier de chaque bruitage (outils/sons/exporter.html)
         chanter,

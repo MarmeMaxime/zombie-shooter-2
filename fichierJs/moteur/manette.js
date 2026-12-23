@@ -111,7 +111,7 @@
         }
         if (visible('campagne-overlay') && appui('a')) { const d = document.getElementById('campagne-liste').dataset.derniere; if (d) Campagne.lancer(d); return; }
         // Les caisses, le vestiaire et les statistiques : la croix choisit (ouvrir, une tenue, un onglet…), A appuie
-        for (const id of ['premium-overlay', 'vestiaire-overlay', 'loot-overlay', 'stats-overlay', 'mesure-overlay']) if (visible(id) && naviguer(id, b, appui)) return;
+        for (const id of ['premium-overlay', 'vestiaire-overlay', 'loot-overlay', 'stats-overlay', 'mesure-overlay', 'relais-overlay']) if (visible(id) && naviguer(id, b, appui)) return;
         const ouvert = ecran_ouvert();   // (les écrans à refermer avec B : menu.js)
         if (ouvert) { if (appui('b')) cliquer(ouvert[1]); return; }
         if (visible('main-menu') && appui('y') && visible('btn-continuer')) { cliquer('btn-continuer'); return; }

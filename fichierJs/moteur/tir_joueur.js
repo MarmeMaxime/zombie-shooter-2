@@ -8,11 +8,17 @@ const img_balle = chargerImage('./assets/bullet.jpg');
 let projectiles = [];
 let explosions = [];
 let arcs = [];          // arcs électriques de la foudre en chaîne
+// Au relais (relais.js), qui a tiré quoi : { tir : le numéro de son premier tir, perso, skin }.
+// Ce qui est encore en l'air quand un autre prend sa place reste à son auteur. Vide dans les autres modes.
+let auteurs = [];
+const noter_auteur = () => auteurs.push({ tir: compteurTirs + 1, perso: joueur.perso, skin: Loot.skin_equipe(joueur.perso) });
+const auteur_du_tir = tir => auteurs.findLast(a => a.tir <= tir) || { perso: joueur.perso, skin: Loot.skin_equipe(joueur.perso) };
 
 function reset_balles() {
     projectiles = [];
     explosions = [];
     arcs = [];
+    auteurs = [];
 }
 
 let compteurTirs = 0;
@@ -26,6 +32,7 @@ function creer_projectile(tireur, arme, props) {
         hauteur: 10,
         degats: arme.degats + (Math.random() < tireur.critique ? 1 : 0) + (tireur.incendiaire ? 1 : 0),   // (critique et munitions incendiaires : mode Vagues)
         feu: Boolean(tireur.incendiaire),
+        charge: pouvoir.rafale > 0 && tenue_unique() === 'prototype',   // sa balle laisse une traînée bleue (rien que pour les yeux)
         portee: arme.portee || Infinity,  // distance restante avant disparition
         tir: compteurTirs,                // les plombs d'une même salve partagent ce numéro
         ...props
@@ -98,7 +105,10 @@ function tirer(tireur) {
     const arme = tireur.arme;
     Son.effet(CONFIG.personnages[tireur.perso].arme);   // chaque arme a son propre son
     compteurTirs++;
+    tireur.animTir = CONFIG.joueur.dureeAnimTir;
+    tireur.depuisTir = 0;
     TIRS[CONFIG.personnages[tireur.perso].arme](tireur, arme);
+    if (tenue_unique() === 'teto') Son.effet('fusee', 0.9 + Math.random() * 0.25);
 }
 
 /* ---------- Explosion de grenade ---------- */
@@ -126,9 +136,9 @@ function exploser(p) {
         const dy = Math.max(h.y - cy, 0, cy - (h.y + h.hauteur));
         if (dx * dx + dy * dy <= rayon * rayon) toucher_zombie(z, p.degats, p.tir);
     }
-    const skin = Loot.skin_equipe(joueur.perso);
-    if (skin && skin.paillettes) {
-        // Skin « Kasane Teto » : l'explosion part en paillettes (rose, rouge, blanc, or)
+    const teto = auteur_du_tir(p.tir).skin?.unique === 'teto';
+    if (teto) {
+        // Skin « Kasane Teto » : un feu d'artifice, l'explosion part en paillettes (rose, rouge, blanc, or)
         const paillettes = [];
         for (let i = 0; i < 26; i++) {
             const angle = Math.random() * Math.PI * 2, v = rayon * (0.6 + Math.random() * 1.4);
@@ -137,6 +147,7 @@ function exploser(p) {
         explosions.push({ x: cx, y: cy, rayon, age: 0, duree: 0.8, paillettes });
     } else explosions.push({ x: cx, y: cy, rayon, age: 0 });
     Son.effet('explosion');
+    if (teto) Son.effet('artifice', 0.9 + Math.random() * 0.25);
     Son.vibrer(0.35, 50);
 }
 
@@ -252,7 +263,12 @@ function draw_balles(ctx) {
             ctx.globalAlpha = 1;
         }
         if (p.type === 'balle') {
-            ctx.drawImage(img_balle, p.x, p.y, p.largeur, p.hauteur);
+            if (p.charge) {
+                ctx.globalAlpha = 0.75; ctx.fillStyle = '#1478f0'; ctx.fillRect(p.x - 40, p.y, 40 + p.largeur, p.hauteur);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#5ae6ff'; ctx.fillRect(p.x - 26, p.y + 2, 26 + p.largeur, p.hauteur - 4);
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(p.x - 6, p.y + 3.5, 6 + p.largeur, p.hauteur - 7);
+            } else ctx.drawImage(img_balle, p.x, p.y, p.largeur, p.hauteur);
         } else if (p.type === 'plomb') {
             ctx.fillStyle = '#ffd541';
             ctx.fillRect(p.x, p.y, p.largeur, p.hauteur);

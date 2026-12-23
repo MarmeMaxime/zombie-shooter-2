@@ -33,11 +33,12 @@ const Sauvegarde = (() => {
         missions: [],
         persosDebloques: ['soldat'],
         son: { actif: true, musique: 0.8, effets: 0.8, vibrations: true },   // réglages du son (activé de base)
-        options: { langue: 'fr', touches: {}, conseils: true, tutoPropose: false, conseilsVus: [] },                               // langue, touches choisies (options.js)
+        options: { langue: 'fr', touches: {}, conseils: true, effetsReduits: false, tutoPropose: false, conseilsVus: [] },                               // langue, touches choisies (options.js)
         bestiaire: [],
         nouveautes: [],   // tenues et monstres pas encore regardés (nouveautes.js)
         campagne: { introVue: false, intros: {}, missions: {}, meilleurs: {}, parfaites: {}, chapitres: {}, secrets: {}, exploits: {} },   // campagne.js : intros vues, missions réussies (normal, hardcore, cafe), records
         surMesure: { decor: 'desert', nuit: false, vitesse: 1, sans: [] },   // la partie sur mesure (sur_mesure.js) ; sans : les monstres renvoyés
+        relais: { ordre: [], records: {} },   // l'ordre de l'équipe, et ses meilleurs temps (relais.js : « 3-hardcore » : secondes)
         titre: ''
     });
 
@@ -98,6 +99,7 @@ const Sauvegarde = (() => {
             if (p.meilleurTemps) garder(p.meilleurTemps, Number.isFinite);
             for (const [cle, v] of Object.entries(p)) if (typeof v === 'number' && !Number.isFinite(v)) delete p[cle];
         }
+        garder(d.relais.records, v => Number.isFinite(v) && v >= 0);
         garder(d.loot.equipes, v => typeof v === 'string');
         garder(d.loot.dechets, v => Number.isFinite(v) && v >= 0);
         garder(d.options.touches, v => Array.isArray(v) && v.every(c => typeof c === 'string'));

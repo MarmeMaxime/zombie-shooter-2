@@ -272,8 +272,8 @@ function grogner(dt) {
 // Qui fait venir les monstres : le mode Vagues, la mission de campagne, ou les apparitions classiques
 function piloter_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     // Entraînement : seuls les zombies placés par le sergent ; pendant un boss, seules ses invocations
-    if (MODES[etat.variante]) du_mode('maj', dt);   // les autres modes que le Classique font venir leurs monstres eux-mêmes
-    else if (!boss && !etat.tuto) gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu);
+    du_mode('maj', dt);   // les autres modes que le Classique et le Relais font venir leurs monstres eux-mêmes
+    if (comme_classique() && !boss && !etat.tuto) gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu);
     if (!etat.tuto) gerer_boss(dt, largeurCanvas, hauteurCanvas, tempsJeu);
 }
 
@@ -310,6 +310,7 @@ function zombie_passe(z) {
     fin_boss();
     secouer_ecran(3);
     // (en campagne, c'est la mission qui échoue : campagne.js s'en charge)
+    // (au relais, il n'emporte que celui qui joue : le suivant est intouchable un instant)
     if (etat.variante !== 'campagne') for (let k = 0; k < CONFIG.boss.degatsSiPasse; k++) perdre_vie();
 }
 

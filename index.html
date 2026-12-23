@@ -172,6 +172,7 @@
           </div>
           <div class="choix-variantes petites">
             <button id="btn-chaine"><strong>👹 BOSS À LA CHAÎNE</strong><small>Les quatre boss d'affilée, contre la montre.</small><em class="record-variante" id="record-chaine"></em></button>
+            <button id="btn-relais"><strong>🏁 RELAIS</strong><small>Toute l'équipe à la suite, une seule vie chacun.</small><em class="record-variante" id="record-relais"></em></button>
             <button id="btn-mesure"><strong>⚙ PARTIE SUR MESURE</strong><small>Choisis le décor, la nuit, la vitesse et les monstres.</small><em class="record-variante sans">Pour s'amuser : sans récompense</em></button>
           </div>
           <button id="btn-close-variante">RETOUR</button>
@@ -196,6 +197,20 @@
           <div class="mesure-boutons">
             <button id="btn-mesure-jouer">JOUER</button>
             <button id="btn-close-mesure">RETOUR</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Relais : qui commence, qui suit (ecran_relais.js) -->
+      <div id="relais-overlay" class="ecran hidden">
+        <div class="mission-card">
+          <h2>RELAIS</h2>
+          <p class="relais-regle">Toute l'équipe à la suite, une seule vie chacun. Quand l'un tombe, le suivant prend sa place avec son pouvoir prêt.</p>
+          <div id="relais-equipe"></div>
+          <p id="relais-record"></p>
+          <div class="mesure-boutons">
+            <button id="btn-relais-jouer">JOUER</button>
+            <button id="btn-close-relais">RETOUR</button>
           </div>
         </div>
       </div>
@@ -268,6 +283,8 @@
             <div id="stats-chiffres"></div>
             <h3>Records</h3>
             <table id="stats-records"></table>
+            <h3 id="stats-relais-titre">🏁 Relais</h3>
+            <table id="stats-relais"></table>
             <h3>Tableau de chasse</h3>
             <div id="stats-chasse"></div>
           </div>
@@ -452,6 +469,7 @@
             <label>🎵 Musique <input type="range" id="vol-musique" min="0" max="100" step="5"></label>
             <label>💥 Effets <input type="range" id="vol-effets" min="0" max="100" step="5"></label>
             <button id="btn-vibrations">Vibrations : activées</button>
+            <button id="btn-secousses">Secousses et flashs : normaux</button>
             <button id="btn-conseils">Conseils du sergent : activés</button>
           </div>
           <h3>Touches</h3>
@@ -486,6 +504,7 @@
     <script src="./fichierJs/moteur/audio.js"></script>
     <script src="./fichierJs/interface/options.js"></script>
     <!-- Les sprites (PNG d'assets/), avant les scripts qui les utilisent -->
+    <script src="./fichierJs/sprites/images_lisibles.js"></script>
     <script src="./fichierJs/sprites/images.js"></script>
     <script src="./fichierJs/sprites/creatures_sprites.js"></script>
     <script src="./fichierJs/decors/outils_decor.js"></script>
@@ -534,6 +553,7 @@
     <script src="./fichierJs/interface/cafe.js"></script>
     <script src="./fichierJs/interface/nouveautes.js"></script>
     <script src="./fichierJs/interface/lootbox.js"></script>
+    <script src="./fichierJs/interface/tenues_uniques.js"></script>
     <script src="./fichierJs/interface/premium.js"></script>
     <script src="./fichierJs/interface/vestiaire.js"></script>
     <script src="./fichierJs/interface/succes.js"></script>
@@ -550,6 +570,8 @@
     <script src="./fichierJs/moteur/chaine_boss.js"></script>
     <script src="./fichierJs/moteur/sur_mesure.js"></script>
     <script src="./fichierJs/interface/ecran_sur_mesure.js"></script>
+    <script src="./fichierJs/moteur/relais.js"></script>
+    <script src="./fichierJs/interface/ecran_relais.js"></script>
     <!-- La campagne : son histoire, rangée par chapitre (un fichier par mission, dans l'ordre), puis son moteur -->
     <script src="./fichierJs/campagne/histoire.js"></script>
     <script src="./fichierJs/campagne/chapitre1/chapitre.js"></script>

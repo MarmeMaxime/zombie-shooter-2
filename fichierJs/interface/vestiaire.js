@@ -60,10 +60,8 @@
         if (!img.complete || !img.naturalWidth) return;   // (pas encore chargée)
         const x = L / 2 - 32 - (tire ? 2 : 0), y = SOL - 62;
         if (essai.inconnue) { ctx.drawImage(image_filtree(img, 'brightness(0)'), x, y, 64, 64); return; }
-        const buste = marche ? (pas % 1 > 0.5 ? 1 : 0) : tire ? 1 : Math.sin(t * Math.PI * 1.2) > 0.2 ? 1 : 0;
-        if (def && def.aura) Loot.dessiner_skin(ctx, def, img, x, y, 64, 64, t);
-        dessiner_corps(ctx, def && def.aura ? img : image_filtree(img, Loot.filtre_skin(def, t)), x, y, 64, buste);
-        if (def && def.etoiles) draw_etoiles(ctx, img, def.etoiles, x, y, 64, buste, t);
+        const buste = marche ? 0 : tire ? 1 : Math.sin(t * Math.PI * 1.2) > 0.2 ? 1 : 0;
+        Loot.dessiner_debout(ctx, def, img, x, y, 64, buste, t);
     }
     function boucle(maintenant) {
         animation = visible() ? requestAnimationFrame(boucle) : null;

@@ -12,6 +12,7 @@ La progression est gardée dans le navigateur ; le menu 💾 permet de l'exporte
 - **🌊 Vagues** : des vagues à thème, une amélioration à choisir parmi deux après chacune, un boss toutes les 5 vagues. Et parfois une surprise : un train fantôme, une caisse larguée, le brouillard.
 - **📖 Campagne** : l'histoire du camp, en 4 chapitres de 5 missions.
 - **👹 Boss à la chaîne** : les quatre boss d'affilée, contre la montre.
+- **🏁 Relais** : toute l'équipe à la suite, une seule vie chacun, dans l'ordre de ton choix (il faut au moins deux persos).
 - **⚙ Partie sur mesure** : le décor, la nuit, la vitesse et les monstres de ton choix, sans récompense.
 
 Le camp du menu est vivant : clique sur ses habitants, ils ont des choses à dire.
@@ -23,10 +24,10 @@ Le camp du menu est vivant : clique sur ses habitants, ils ont des choses à dir
 | Monter / descendre | ↑ ↓, Z / W, S | stick gauche, croix |
 | Tirer | Espace | A ou gâchette droite |
 | Pouvoir spécial | E ou Maj | X, LB ou RB |
-| Acheter une vie (sauf en Vagues) | V | Y |
+| Acheter une vie (sauf en Vagues et au Relais) | V | Y |
 | Pause | Échap ou P | Start |
 
-Les touches, le son, les vibrations et la langue (français, anglais, espagnol… et zombie)
+Les touches, le son, les vibrations, les secousses et flashs (normaux ou réduits) et la langue (français, anglais, espagnol… et zombie)
 se règlent dans les Options ⚙️. L'aide-mémoire « ? » permet de refaire l'entraînement.
 
 ## Personnages

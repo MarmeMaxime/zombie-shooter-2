@@ -31,7 +31,7 @@ REGLES_MISSION.brutus = (() => {
         if (f.parle) return;
         f.x -= (f.averti ? 35 : 70) * MONDE.echelleX * dt;   // touché une fois, il avance prudemment
         f.chrono += dt;
-        if (f.chrono > 0.16) { f.chrono = 0; f.image = (f.image + 1) % 4; }
+        if (f.chrono > 0.08) { f.chrono = 0; f.image = (f.image + 1) % 8; }
         f.coup = Math.max(0, f.coup - dt);
         // Il cogne ceux qu'il rattrape
         for (const z of zombies.slice()) if (z.x > f.x - 40 && z.x < f.x + 40 && !est_boss(z.type)) {

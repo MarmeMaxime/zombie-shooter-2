@@ -219,7 +219,7 @@ const Surprises = (() => {
     // L'alerte, par-dessus la nuit : la voie clignote, et des flèches montrent d'où il arrive
     function dessiner_alerte(ctx) {
         if (!train || roule()) return;
-        const force = 0.5 + 0.5 * Math.sin(etat.temps * 12), s = train.versGauche ? 1 : -1;
+        const force = effets_reduits() ? 0.6 : 0.5 + 0.5 * Math.sin(etat.temps * 12), s = train.versGauche ? 1 : -1;
         ctx.save();
         ctx.globalAlpha = 0.15 + 0.25 * force;
         ctx.fillStyle = '#ff2a1a';

@@ -37,7 +37,7 @@
         const mx = Math.round(L + 10 + (xFin - L - 10) * arrivee);
         const versOuest = cfg.outro || cfg.seRetourne === false || scene.ligne < cfg.lignes.length - 1;
         const parleM = parle('mira');
-        const img = arrivee < 1 ? sp.marche[Math.floor(t * 7) % sp.marche.length] : sp.arret;
+        const img = arrivee < 1 ? sp.marche[Math.floor(t * 14) % sp.marche.length] : sp.arret;
         if (cfg.outro && !cfg.sec && cfg.lieu === 'route') {   // les flaques : seulement après l'orage d'« Averse »
             // Le sol trempé et les flaques, où se reflète le ciel qui se dégage
             c.fillStyle = 'rgba(40, 30, 22, 0.16)';
@@ -96,7 +96,7 @@
         // L'éclair : tout blanchit un instant
         if (scene.tonnerre && instant - scene.tonnerre < 450) {
             const e = 1 - (instant - scene.tonnerre) / 450;
-            c.fillStyle = 'rgba(238, 244, 255, ' + (0.55 * e) + ')';
+            c.fillStyle = 'rgba(238, 244, 255, ' + doux(0.55 * e) + ')';
             c.fillRect(0, 0, L, 400);
         }
     }

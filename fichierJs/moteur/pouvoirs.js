@@ -27,6 +27,7 @@ const pouvoir_pret = () => TRICHES.pouvoir || pouvoir.charge >= kills_requis();
 
 function reset_pouvoir(perso) {
     Object.assign(pouvoir, { id: CONFIG.personnages[perso].pouvoir, charge: 0, rafale: 0, obus: [], ondes: [], eclair: 0, reduction: 1 });
+    TenuesUniques.reset();
     maj_hud_pouvoir();
 }
 
@@ -68,7 +69,8 @@ const POUVOIRS = {
     // L'onde part de Brutus et file vers la droite (update_pouvoir la fait avancer et frapper)
     onde() {
         const ox = joueur.x + joueur.taille / 2, oy = joueur.y + joueur.taille * 0.8;
-        pouvoir.ondes.push({ x: ox, y: oy, age: 0, front: ox, touches: new Set(), cailloux: [] });
+        pouvoir.ondes.push({ x: ox, y: oy, age: 0, front: ox, touches: new Set(), cailloux: [], tir: ++compteurTirs });
+        joueur.depuisOnde = 0;   // (le béret et la chèvre du Vétéran s'envolent)
         secouer_ecran(4);
         Son.effet('onde');
     },
@@ -80,14 +82,16 @@ const POUVOIRS = {
         for (let k = 0; k < cfg.obus; k++) {
             const z = cibles[k];
             const c = z ? centre_zombie(z) : { x: MONDE.largeur * (0.35 + Math.random() * 0.5), y: y_aleatoire(MONDE.hauteur) + 30 };
-            pouvoir.obus.push({ x: c.x, y: c.y, chrono: cfg.delai + k * cfg.intervalle, suit: z || null, coup });
+            pouvoir.obus.push({ x: c.x, y: c.y, chrono: cfg.delai + k * cfg.intervalle, suit: z || null, coup, tir: ++compteurTirs });
         }
+        joueur.foreuse = 1.4;   // (les anglaises de Teto se mettent à forer)
         Son.effet('sifflement');
     },
 
     orage(cfg) {
         const coup = {};   // défi « d'un seul coup » : tout l'Orage compte pour un coup (Missions.groupe)
         const frapper = fn => (typeof Missions !== 'undefined' ? Missions.groupe(coup, fn) : fn());
+        if (tenue_unique() === 'celeste') TenuesUniques.tomber(zombies_visibles());
         for (const z of zombies_visibles()) frapper(() => {
             const c = centre_zombie(z);
             arcs.push({ points: [{ x: c.x + (Math.random() - 0.5) * 60, y: -20 }, { x: c.x + (Math.random() - 0.5) * 30, y: c.y / 2 }, c], age: 0 });
@@ -107,7 +111,6 @@ function update_pouvoir(dt) {
         pouvoir.rafale = Math.max(0, pouvoir.rafale - dt);
         if (joueur.rechargeTir === 0) {
             joueur.rechargeTir = cfg_pouvoir().cadence;
-            joueur.animTir = CONFIG.joueur.dureeAnimTir;
             tirer(joueur);
         }
     }
@@ -116,7 +119,7 @@ function update_pouvoir(dt) {
         o.chrono -= dt;
         if (o.suit && zombies.includes(o.suit)) Object.assign(o, centre_zombie(o.suit));
         if (o.chrono <= 0) {
-            const boum = () => exploser({ x: o.x - 5, y: o.y - 5, largeur: 10, hauteur: 10, rayon: CONFIG.armes.grenade.rayon, degats: CONFIG.armes.grenade.degats, tir: ++compteurTirs, duCiel: true });
+            const boum = () => exploser({ x: o.x - 5, y: o.y - 5, largeur: 10, hauteur: 10, rayon: CONFIG.armes.grenade.rayon, degats: CONFIG.armes.grenade.degats, tir: o.tir, duCiel: true });
             if (o.coup && typeof Missions !== 'undefined') Missions.groupe(o.coup, boum); else boum();
         }
     }
@@ -131,10 +134,9 @@ function update_pouvoir(dt) {
             const c = centre_zombie(z);
             if (c.x < o.x - z.taille * 0.3 || c.x > o.front) continue;
             o.touches.add(z);
-            compteurTirs++;   // chaque zombie est un coup à part (l'Anti-émeute perd un PV)
-            // (mais pour le défi « d'un seul coup », toute l'onde compte pour un coup)
-            if (typeof Missions !== 'undefined') Missions.groupe(o, () => toucher_zombie(z, onde.degats, compteurTirs));
-            else toucher_zombie(z, onde.degats, compteurTirs);
+            // (pour le défi « d'un seul coup », toute l'onde compte pour un coup)
+            if (typeof Missions !== 'undefined') Missions.groupe(o, () => toucher_zombie(z, onde.degats, o.tir));
+            else toucher_zombie(z, onde.degats, o.tir);
         }
         // Des pierres jaillissent le long de la fissure
         if (o.front < MONDE.largeur) for (let k = 0; k < 3; k++) o.cailloux.push({ x: o.front + (Math.random() - 0.5) * 10, y: 20 + Math.random() * (MONDE.hauteur - 40), age: 0 });
@@ -143,6 +145,7 @@ function update_pouvoir(dt) {
     }
     pouvoir.ondes = pouvoir.ondes.filter(o => o.front < MONDE.largeur + 40 || o.cailloux.length);
     pouvoir.eclair = Math.max(0, pouvoir.eclair - dt);
+    TenuesUniques.maj_pluie(dt);
 }
 
 /* ---------- Dessin ---------- */
@@ -150,11 +153,15 @@ function draw_pouvoir(ctx) {
     ctx.save();
     // Rafale : halo doré autour du soldat (pas dans la fumée : il le trahirait)
     if (pouvoir.rafale > 0 && !dans_la_fumee(joueur.x + joueur.taille / 2, joueur.y + joueur.taille / 2)) {
-        ctx.globalAlpha = 0.25 + 0.15 * Math.sin(performance.now() / 50);
-        ctx.fillStyle = '#ffd23c';
-        ctx.beginPath();
-        ctx.ellipse(joueur.x + joueur.taille / 2, joueur.y + joueur.taille / 2, joueur.taille * 0.6, joueur.taille * 0.7, 0, 0, Math.PI * 2);
-        ctx.fill();
+        const cy = joueur.y + joueur.taille / 2;
+        if (tenue_unique() === 'prototype') TenuesUniques.aura_rafale(ctx, joueur.x + 18, cy, CONFIG.pouvoirs.rafale.duree - pouvoir.rafale, performance.now() / 1000);
+        else {
+            ctx.globalAlpha = 0.25 + 0.15 * Math.sin(performance.now() / 50);
+            ctx.fillStyle = '#ffd23c';
+            ctx.beginPath();
+            ctx.ellipse(joueur.x + joueur.taille / 2, cy, joueur.taille * 0.6, joueur.taille * 0.7, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
     }
     // Onde de choc : le choc au pied de Brutus, puis la fissure qui file jusqu'au bout de l'écran
     for (const o of pouvoir.ondes) {
@@ -214,7 +221,7 @@ function draw_pouvoir(ctx) {
 function draw_flash_pouvoir(ctx) {
     if (pouvoir.eclair <= 0) return;
     ctx.save();
-    ctx.globalAlpha = pouvoir.eclair * 2;
+    ctx.globalAlpha = doux(pouvoir.eclair * 2);
     ctx.fillStyle = '#e8f6ff';
     ctx.fillRect(0, 0, MONDE.largeur, MONDE.hauteur);
     ctx.restore();

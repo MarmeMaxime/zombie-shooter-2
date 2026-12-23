@@ -21,7 +21,7 @@ const CONFIG = {
         // En dessous de 120 en hardcore, les zombies rapides deviennent impossibles à suivre
         vitesse: { normal: 120, hardcore: 120 },
         dureeAnimTir: 0.3,        // durée d'affichage du sprite de tir
-        dureeImageMarche: 0.27
+        dureeImageMarche: 0.135
     },
 
     // Position du canon par rapport au coin haut-gauche du joueur

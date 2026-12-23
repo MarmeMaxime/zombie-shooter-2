@@ -3,16 +3,16 @@
    ========================================================================= */
 function chargerImage(src) {
     const img = new Image();
-    img.src = src;
+    img.src = src_lisible(src);
     return img;
 }
 
-// Images d'un perso ou d'une tenue : un dossier avec arret.png, tir.png, marche1..4.png
+// Images d'un perso ou d'une tenue : un dossier avec arret.png, tir.png, marche1..8.png
 function charger_sprites(dossier) {
     return {
         arret: chargerImage(`./assets/${dossier}/arret.png`),
         tir: chargerImage(`./assets/${dossier}/tir.png`),
-        marche: [1, 2, 3, 4].map(n => chargerImage(`./assets/${dossier}/marche${n}.png`))
+        marche: [1, 2, 3, 4, 5, 6, 7, 8].map(n => chargerImage(`./assets/${dossier}/marche${n}.png`))
     };
 }
 
@@ -36,7 +36,12 @@ const joueur = {
 
     rechargeTir: 0,      // temps restant avant de pouvoir retirer
     animTir: 0,          // temps restant d'affichage du sprite de tir
-    gachetteRelachee: true
+    gachetteRelachee: true,
+
+    // Rien que pour les yeux : les tenues uniques (tenues_uniques.js)
+    depuisTir: 99, depuisOnde: 99,   // secondes depuis son dernier tir, son dernier pouvoir (la chèvre du Vétéran sursaute)
+    foreuse: 0,                      // les anglaises de Teto tournent encore, en secondes
+    energie: 0, force: 0             // les lignes du Prototype s'emballent pendant la Rafale (force : de 0 à 1)
 };
 
 // État des commandes (clavier et manette écrivent au même endroit)
@@ -47,19 +52,32 @@ function reset_joueur(mode, perso) {
     joueur.perso = perso;
     joueur.arme = CONFIG.armes[CONFIG.personnages[perso].arme];
     joueur.sprites = Loot.sprites(perso);   // tenue équipée (lootbox) ou sprites de base
+    oublier_gestes();
     joueur.y = 200;
     // Vitesse de base du mode, multipliée par celle du personnage (le Soldat est le plus mobile)
     joueur.vitesse = CONFIG.joueur.vitesse[mode] * (CONFIG.personnages[perso].vitesse || 1);
-    joueur.tempsImage = 0;
-    joueur.etapeMarche = 0;
-    joueur.rechargeTir = 0;
     joueur.multCadence = 1;
     joueur.critique = 0;   // Vagues : chance qu'un projectile fasse un dégât de plus
     joueur.incendiaire = false;   // Vagues : munitions incendiaires, un dégât de plus pendant une vague
-    joueur.animTir = 0;
-    joueur.touche = 0;   // le flash rouge (et le recul) du coup qui a tué, dans la partie d'avant
     joueur.gachetteRelachee = true;
     relacher_commandes();
+}
+
+// Un autre prend sa place en pleine partie (relais.js, triche.js) : son arme, sa tenue, son pouvoir, sa vitesse
+function remplacer_joueur(id) {
+    const vitesse = p => CONFIG.personnages[p].vitesse || 1;
+    joueur.vitesse *= vitesse(id) / vitesse(etat.perso);
+    joueur.arme = CONFIG.armes[CONFIG.personnages[id].arme];
+    joueur.sprites = Loot.sprites(id);
+    joueur.perso = etat.perso = id;
+    joueur.etapeMarche = 0;
+    Object.assign(pouvoir, { id: CONFIG.personnages[id].pouvoir, rafale: 0 });
+}
+
+// Rien ne reste des gestes d'avant : ceux de la dernière partie (dont le flash rouge du coup qui a tué),
+// ou, au relais, ceux du perso qui vient de tomber
+function oublier_gestes() {
+    Object.assign(joueur, { tempsImage: 0, etapeMarche: 0, rechargeTir: 0, animTir: 0, touche: 0, depuisTir: 99, depuisOnde: 99, foreuse: 0, energie: 0, force: 0 });
 }
 
 function relacher_commandes() {
@@ -84,7 +102,6 @@ function update_joueur(dt, hauteurCanvas) {
     if (commandes.tir && joueur.gachetteRelachee && joueur.rechargeTir === 0) {
         joueur.gachetteRelachee = false;
         joueur.rechargeTir = joueur.arme.delai * joueur.multCadence;   // Vagues : tir plus rapide
-        joueur.animTir = CONFIG.joueur.dureeAnimTir;
         tirer(joueur);
     }
 
@@ -98,23 +115,38 @@ function update_joueur(dt, hauteurCanvas) {
     } else {
         joueur.tempsImage = 0;
     }
-    joueur.touche = Math.max(0, (joueur.touche || 0) - dt);
+    joueur.touche = Math.max(0, joueur.touche - dt);
+    animer_tenue(dt);
 }
+
+// Ce que retiennent les tenues uniques, d'une image à l'autre
+function animer_tenue(dt) {
+    joueur.foreuse = Math.max(0, joueur.foreuse - dt);
+    joueur.depuisTir += dt;
+    const avant = joueur.depuisOnde;
+    joueur.depuisOnde += dt;
+    if (avant < TenuesUniques.BELE && joueur.depuisOnde >= TenuesUniques.BELE && tenue_unique() === 'veteran') Son.effet('chevre');
+    joueur.force = Math.max(0, Math.min(1, joueur.force + (pouvoir.rafale > 0 ? 6 : -1.5) * dt));
+    joueur.energie += dt * (0.8 + 2.4 * joueur.force);
+}
+// Celle que porte le joueur : 'prototype', 'veteran', 'teto', 'celeste', ou undefined
+const tenue_unique = () => Loot.skin_equipe(joueur.perso)?.unique;
 
 // Appelée quand le joueur perd une vie : il clignote en rouge et recule un peu
 function joueur_touche() { joueur.touche = 0.5; }
 
 /* ---------- Dessin animé du joueur ----------
-   En plus des images (arrêt, tir, 4 de marche), le corps est animé en deux
+   En plus des images (arrêt, tir, 8 de marche), le corps est animé en deux
    parties, buste et jambes, coupées à la hanche :
    - arrêt : il respire (le buste monte et descend d'un pixel)
-   - marche : le buste rebondit à chaque demi-pas (8 positions au lieu de 4)
+   - marche : rien de plus, le balancement est déjà dans les images
    - tir : recul de l'arme et du buste
    - perte d'une vie : clignote en rouge et recule
-   Ça marche pour tous les personnages et toutes les tenues, sans images en plus. */
+   Ça marche pour tous les personnages et toutes les tenues. */
 const HANCHE_JOUEUR = 0.62;      // hauteur de la hanche dans le sprite (fraction depuis le haut)
+const FILTRE_TOUCHE = 'brightness(1.4) sepia(1) hue-rotate(-50deg) saturate(6)';
 
-// Les jambes (fixes), puis le buste décalé verticalement (aussi dans la cabine du vestiaire)
+// Les jambes (fixes), puis le buste décalé verticalement
 function dessiner_corps(ctx, img, x, y, t, busteY) {
     const nw = img.naturalWidth || img.width || 64, nh = img.naturalHeight || img.height || 64;
     ctx.drawImage(img, 0, nh * HANCHE_JOUEUR, nw, nh * (1 - HANCHE_JOUEUR), x, y + t * HANCHE_JOUEUR, t, t * (1 - HANCHE_JOUEUR));
@@ -122,78 +154,26 @@ function dessiner_corps(ctx, img, x, y, t, busteY) {
 }
 
 function draw_joueur(ctx) {
-    let img = joueur.sprites.arret;
-    if (joueur.animTir > 0) img = joueur.sprites.tir;
-    else if (joueur.bouge) img = joueur.sprites.marche[joueur.etapeMarche];
+    const temps = performance.now() / 1000, tire = joueur.animTir > 0, unique = tenue_unique(), fore = unique === 'teto' && joueur.foreuse > 0;
+    let img = tire ? joueur.sprites.tir : joueur.bouge ? joueur.sprites.marche[joueur.etapeMarche] : joueur.sprites.arret;
+    if (fore) img = TenuesUniques.teto_foreuse(img, tire, temps);
+    else if (unique === 'teto' && !tire && !joueur.bouge) img = TenuesUniques.teto_repos(img, temps);
 
-    const t = joueur.taille, px = t / 64;                   // un pixel du sprite
-    const temps = performance.now() / 1000;
     let busteY = 0, dx = 0;
-    if (joueur.animTir > 0) {
+    if (tire) {
         // Recul : tout le corps part en arrière au moment du coup, puis revient
         const r = joueur.animTir / CONFIG.joueur.dureeAnimTir;
-        dx = -2 * px * Math.max(0, r * 2 - 1);
-        busteY = r > 0.6 ? px : 0;
-    } else if (joueur.bouge) {
-        busteY = joueur.tempsImage > CONFIG.joueur.dureeImageMarche / 2 ? px : 0;   // rebond à mi-pas
-    } else {
-        busteY = Math.sin(temps * Math.PI * 1.2) > 0.2 ? px : 0;                  // respiration
-    }
-    if (joueur.touche > 0) dx -= 3 * px * (joueur.touche / 0.5);
+        if (unique !== 'veteran') dx = -2 * Math.max(0, r * 2 - 1);   // (lui a le sien, et sa chèvre avec)
+        busteY = r > 0.6 ? 1 : 0;
+    } else if (!joueur.bouge) busteY = Math.sin(temps * Math.PI * 1.2) > 0.2 ? 1 : 0;   // respiration
+    if (joueur.touche > 0) dx -= 3 * (joueur.touche / 0.5);
 
     // Filtre : clignotement rouge quand il est touché, sinon le skin équipé
-    const clignote = joueur.touche > 0 && Math.floor(joueur.touche * 16) % 2 === 0;
+    const filtre = joueur.touche > 0 && Math.floor(joueur.touche * 16) % 2 === 0 ? FILTRE_TOUCHE : '';
     const x = joueur.x + dx, y = joueur.y;
-    // Une aura (préparée une fois, lootbox.js) se dessine derrière, puis le sprite sans filtre par-dessus
-    const aura = !clignote && Loot.dessiner_aura(ctx, joueur.perso, img, x, y, t, t, temps);
-    const filtre = clignote ? 'brightness(1.4) sepia(1) hue-rotate(-50deg) saturate(6)' : aura ? '' : Loot.filtre(joueur.perso, temps);
-    const src = image_filtree(img, filtre);   // (filtre préparé une fois : images.js)
-    dessiner_corps(ctx, src, x, y, t, busteY);
-    const skin = Loot.skin_equipe(joueur.perso);
-    if (skin && skin.etoiles && !clignote) draw_etoiles(ctx, img, skin.etoiles, x, y, t, busteY, temps);
-}
-
-// Skin « Renarde céleste » : des étoiles qui scintillent dans le pelage.
-// Les pixels du pelage sont repérés une fois par image (par leur couleur) ; si le navigateur
-// refuse de lire l'image (jeu ouvert sans serveur), on garde seulement les étoiles fixes du sprite.
-const PELAGE = new Map();
-function pixels_pelage(img, couleurs) {
-    if (PELAGE.has(img)) return PELAGE.get(img);
-    if (!img.complete || !img.naturalWidth) return null;
-    let liste = [];
-    try {
-        const c = document.createElement('canvas');
-        c.width = img.naturalWidth; c.height = img.naturalHeight;
-        const g = c.getContext('2d');
-        g.drawImage(img, 0, 0);
-        const d = g.getImageData(0, 0, c.width, c.height).data;
-        const voulues = new Set(couleurs.map(h => parseInt(h, 16)));
-        for (let i = 0; i < d.length; i += 4) {
-            if (d[i + 3] > 200 && voulues.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) liste.push([(i / 4) % c.width, Math.floor(i / 4 / c.width)]);
-        }
-    } catch (e) { liste = []; }
-    const res = { liste, nw: img.naturalWidth, nh: img.naturalHeight };
-    PELAGE.set(img, res);
-    return res;
-}
-function draw_etoiles(ctx, img, couleurs, x, y, t, busteY, temps) {
-    const p = pixels_pelage(img, couleurs);
-    if (!p || !p.liste.length) return;
-    const sx = t / p.nw, sy = t / p.nh;
-    ctx.save();
-    // 6 étoiles à la fois, chacune vit 0,8 s à une place tirée au sort (de façon stable)
-    for (let k = 0; k < 6; k++) {
-        const cycle = temps / 0.8 + k / 6, n = Math.floor(cycle), vie = cycle - n;
-        const h = Math.abs(Math.sin((n * 7 + k * 13) * 12.9898) * 43758.5453) % 1;
-        const [px, py] = p.liste[Math.floor(h * p.liste.length)];
-        const ex = x + (px + 0.5) * sx, ey = y + (py + 0.5) * sy + (py < p.nh * HANCHE_JOUEUR ? busteY : 0);
-        const a = Math.sin(vie * Math.PI), r = sx * (0.6 + 1.4 * a);
-        ctx.globalAlpha = a;
-        ctx.fillStyle = k % 3 ? '#ffffff' : '#ffe14d';
-        ctx.fillRect(ex - sx / 2, ey - r, sx, r * 2);
-        ctx.fillRect(ex - r, ey - sx / 2, r * 2, sx);
-    }
-    ctx.restore();
+    Loot.dessiner_debout(ctx, Loot.skin_equipe(joueur.perso), img, x, y, joueur.taille, busteY, temps,
+        { filtre, energie: joueur.energie, force: joueur.force, pas: joueur.bouge ? joueur.etapeMarche : -1, tir: joueur.depuisTir, onde: joueur.depuisOnde });
+    if (fore) TenuesUniques.teto_etincelles(ctx, x, y + busteY, temps);
 }
 
 /* =========================================================================

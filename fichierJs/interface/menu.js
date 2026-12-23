@@ -112,7 +112,7 @@ const ECRANS_FERMABLES = [
     ['options-overlay', 'btn-close-options'], ['premium-overlay', 'btn-close-premium'], ['vestiaire-overlay', 'btn-close-vestiaire'], ['bizarre-overlay', 'btn-bizarre-non'], ['loot-overlay', 'btn-close-loot'],
     ['perso-overlay', 'btn-close-perso'], ['missions-overlay', 'btn-close-missions'], ['bestiaire-overlay', 'btn-close-bestiaire'], ['succes-overlay', 'btn-close-succes'],
     ['stats-overlay', 'btn-close-stats'], ['save-overlay', 'btn-close-save'], ['tutorial-overlay', 'btn-close-tuto'], ['tuto-proposition', 'btn-proposition-non'],
-    ['choix-perso-mission', 'btn-close-choix-perso'], ['mesure-overlay', 'btn-close-mesure'], ['choix-variante', 'btn-close-variante'], ['campagne-overlay', 'btn-close-campagne']
+    ['choix-perso-mission', 'btn-close-choix-perso'], ['mesure-overlay', 'btn-close-mesure'], ['relais-overlay', 'btn-close-relais'], ['choix-variante', 'btn-close-variante'], ['campagne-overlay', 'btn-close-campagne']
 ];
 const ecran_ouvert = () => ECRANS_FERMABLES.find(([ecran]) => !$(ecran).classList.contains('hidden'));
 document.addEventListener('keydown', e => {
@@ -150,6 +150,7 @@ function afficher_records_variantes() {
     $('record-chaine').textContent = b.temps > 0
         ? '🏅 ' + T('Record de {nom} : {n}', { nom: perso, n: ChaineBoss.duree(b.temps) })
         : T('Pas encore de record pour {perso}', { perso });
+    afficher_carte_relais();
 }
 
 function lancer_combat(variante) {

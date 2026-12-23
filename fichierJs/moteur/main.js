@@ -5,11 +5,13 @@ const canvas = document.getElementById('jeu');
 
 /* ---------- Le mode de jeu en cours ----------
    Classique n'a pas de module ; les autres en ont un : Vagues (vagues.js), Campagne (campagne.js),
-   Boss à la chaîne (chaine_boss.js) et Partie sur mesure (sur_mesure.js).
+   Boss à la chaîne (chaine_boss.js), Partie sur mesure (sur_mesure.js) et Relais (relais.js).
    Le moteur demande au mode ce qui change chez lui (son décor, son miroir, sa fin de mission…)
    par du_mode('decor'), sans tester le mode lui-même : un mode qui n'a pas la fonction ne fait rien.
    (Ils sont chargés après ce fichier : on ne les lit qu'au moment de l'appel.) */
-const MODES = { vagues: () => Vagues, campagne: () => Campagne, chaine: () => ChaineBoss, mesure: () => SurMesure };
+const MODES = { vagues: () => Vagues, campagne: () => Campagne, chaine: () => ChaineBoss, mesure: () => SurMesure, relais: () => Relais };
+// Les monstres, les boss et la nuit y viennent tout seuls (le Relais ne change que celui qui joue)
+const comme_classique = () => etat.variante === 'classique' || etat.variante === 'relais';
 function du_mode(nom, ...args) {
     const module = MODES[etat.variante] && MODES[etat.variante]();
     return module && module[nom] ? module[nom](...args) : undefined;
@@ -75,10 +77,12 @@ function dessiner() {
     draw_zombies(ctx);
     draw_balles(ctx);
     draw_pouvoir(ctx);
+    du_mode('dessiner_bulle', ctx);   // celui qui vient de prendre le relais
     if (!joueur_enfume() && !du_mode('joueur_derriere')) draw_joueur(ctx);   // (dans la fumée ou derrière un train, il est déjà dessiné, dessous : emeutier.js, surprises.js)
     du_mode('dessiner_nuit', ctx);   // une mission de nuit
     du_mode('dessiner_dessus', ctx);   // les charges en vol, les sous-titres…
     Nuit.dessiner(ctx);   // Classique et Vagues : la nuit qui tombe de temps en temps
+    TenuesUniques.dessiner_pluie(ctx);   // l'Orage de la Renarde céleste : elles éclairent la nuit
     du_mode('dessiner_alerte', ctx);   // le train qui arrive : on doit la voir même de nuit
     draw_flash_pouvoir(ctx);
     for (const calque of TRICHES.calques) calque(ctx);
@@ -316,15 +320,19 @@ const maj_temps = () => { ui.temps.textContent = minutes_secondes(du_mode('chron
 
 function maj_hud() {
     ui.score.textContent = etat.score;
-    ui.vies.textContent = etat.vies > 3 ? '❤️×' + etat.vies : '❤️'.repeat(Math.max(0, etat.vies));
-    ui.vies.classList.toggle('derniere', etat.vies === 1);
+    const equipe = du_mode('vies', ui.vies);   // (au relais, des têtes à la place des cœurs)
+    if (!equipe) ui.vies.textContent = etat.vies > 3 ? '❤️×' + etat.vies : '❤️'.repeat(Math.max(0, etat.vies));
+    ui.vies.classList.toggle('derniere', !equipe && etat.vies === 1);
     maj_temps();
     ui.prixVie.textContent = etat.prixVie;
-    const achatPossible = etat.variante !== 'vagues' && etat.score >= etat.prixVie;
+    const achatPossible = achat_permis() && etat.score >= etat.prixVie;
     ui.score.classList.toggle('score-ready', achatPossible);
     ui.achatVie.classList.toggle('achetable', achatPossible);
     if (achatPossible && typeof Conseils !== 'undefined') Conseils.score_vert();
 }
+
+// Tous ceux qui ont joué dans cette partie (au relais, il peut y en avoir quatre)
+const ont_joue = () => du_mode('ont_joue') || [etat.perso];
 
 // Le milieu de la barre ne touche jamais les côtés : s'il manque de place, le temps saute, puis le texte rétrécit
 function ajuster_milieu() {
@@ -357,9 +365,10 @@ function payer_vie(plafond) {
     etat.prixVie = Math.min(plafond, Math.floor(etat.prixVie * CONFIG.multiplicateurPrixVie));
 }
 
+// Mode Vagues : les vies s'achètent uniquement entre deux vagues (vagues.js) ; au relais, jamais
+const achat_permis = () => etat.variante !== 'vagues' && etat.variante !== 'relais';
 function acheter_vie() {
-    // Mode Vagues : les vies s'achètent uniquement entre deux vagues (vagues.js)
-    if (!etat.enCours || etat.variante === 'vagues' || etat.score < etat.prixVie) return;
+    if (!etat.enCours || !achat_permis() || etat.score < etat.prixVie) return;
     payer_vie(CONFIG.prixVieMax);
     maj_hud();
 }
@@ -368,6 +377,7 @@ function perdre_vie() {
     if (!etat.enCours) return;
     // Mission de campagne déjà finie (camion détruit, boss passé) : son débriefing s'ouvre, on ne meurt plus
     if (du_mode('termine')) return;
+    if (du_mode('intouchable')) return;   // il vient de prendre le relais
     if (etat.tuto) {   // entraînement : on montre le coup, sans retirer de vie
         Son.effet('degat');
         joueur_touche();
@@ -383,8 +393,8 @@ function perdre_vie() {
     Son.vibrer(1, 200);
     Missions.degat();
     joueur_touche();
-    // (mode Vagues : la trousse de secours relève le joueur une fois)
-    if (etat.vies <= 0 && !du_mode('trousse')) game_over();
+    // (mode Vagues : la trousse de secours relève le joueur une fois ; au relais, le suivant prend sa place)
+    if (etat.vies <= 0 && !du_mode('trousse') && !du_mode('releve')) game_over();
 }
 
 /* ---------- Boucle principale ---------- */
@@ -444,6 +454,7 @@ function arreter_boucle() {
 function init_game(mode, perso, tuto = false, variante = 'classique', mission = null) {
     arreter_boucle(); // garantit qu'une seule boucle tourne à la fois
     redimensionner();   // le canvas est affiché : la vraie largeur du monde, avant de placer quoi que ce soit
+    if (variante === 'relais') perso = Relais.equipe_choisie()[0];   // (même quand on rejoue : le premier, pas le dernier tombé)
 
     const sousCafe = !tuto && Sauvegarde.donnees.sousCafe;
     Object.assign(etat, {
@@ -503,6 +514,7 @@ function quitter_partie() {
     arreter_boucle();
     if (pauseDiscussion) mettre_discussion_en_pause(false);
     ecran_pause.classList.add('hidden');
+    du_mode('garder');     // le record de l'équipe (relais.js), gardé même si on abandonne
     Sauvegarde.sauver();   // les dernières secondes de la partie (victimes, temps…) ne sont pas perdues
     Son.pauseBoucles(false);
     if (typeof couper_voix_diva === 'function') couper_voix_diva();

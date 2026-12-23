@@ -206,13 +206,14 @@ const Triche = (() => {
             faire([qui]) {
                 const id = trouver_perso(qui);
                 hors_campagne();
+                if (etat.variante === 'relais') refuser('Pas pendant un relais : l\'équipe est déjà choisie.');
                 changer_perso(id);
                 return `Perso : ${CONFIG.personnages[id].nom}.`;
             } },
         { nom: 'nuit', desc: 'Faire tomber la nuit, ou lever le jour (Classique et Vagues)',
             faire() {
                 hors_campagne();
-                if (boss && etat.variante === 'classique') refuser('Pas pendant un boss : le jour se relèverait aussitôt.');
+                if (boss && comme_classique()) refuser('Pas pendant un boss : le jour se relèverait aussitôt.');
                 reprendre();
                 Nuit.basculer();
             } },
@@ -361,13 +362,8 @@ const Triche = (() => {
     }
     // Le nouveau perso prend la place de l'autre : son arme, sa tenue, son pouvoir (les améliorations des Vagues restent)
     function changer_perso(id) {
-        const vitesse = p => CONFIG.personnages[p].vitesse || 1;
-        joueur.vitesse *= vitesse(id) / vitesse(etat.perso);
-        joueur.arme = CONFIG.armes[CONFIG.personnages[id].arme];
-        joueur.sprites = Loot.sprites(id);
-        joueur.perso = etat.perso = id;
-        joueur.etapeMarche = 0;
-        Object.assign(pouvoir, { id: CONFIG.personnages[id].pouvoir, charge: 0, rafale: 0 });
+        remplacer_joueur(id);
+        pouvoir.charge = 0;
         maj_hud_pouvoir();
         etat.recordAvant = { ...Records.lire(id, Records.mode(), etat.variante) };   // (l'écran de fin compare avec les siens)
     }
@@ -479,7 +475,7 @@ const Triche = (() => {
             images++;
             const ecoule = performance.now() - mesure;
             if (ecoule < 250) return;
-            const mode = etat.variante === 'campagne' ? etat.mission : etat.variante === 'vagues' ? `vague ${etat.vague}` : { chaine: 'boss à la chaîne', mesure: 'sur mesure' }[etat.variante] || 'classique';
+            const mode = etat.variante === 'campagne' ? etat.mission : etat.variante === 'vagues' ? `vague ${etat.vague}` : { chaine: 'boss à la chaîne', mesure: 'sur mesure', relais: 'relais' }[etat.variante] || 'classique';
             panneau.textContent = [`${Math.round(images * 1000 / ecoule)} images/s`, `${mode} (${etat.mode})`, `${zombies.length} monstres`,
                 `${etat.temps.toFixed(1)} s`, `perso : y ${Math.round(joueur.y)}`, `vitesse × ${TRICHES.vitesse}`].join('\n');
             images = 0;

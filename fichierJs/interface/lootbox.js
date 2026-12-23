@@ -50,7 +50,7 @@ const LOOT = {
             texte: 'Pour les cérémonies et les médailles. Les taches de zombie partent à l\'eau froide.' },
         soldat_cyber: { nom: 'Cyber-soldat', rarete: 'legendaire', perso: 'soldat',
             texte: 'Elle affiche la date, l\'heure et le nombre de zombies. Le dernier chiffre clignote en rouge.' },
-        soldat_prototype: { nom: 'Prototype du labo', rarete: 'unique', perso: 'soldat', aura: '#3cf0ff',
+        soldat_prototype: { nom: 'Prototype du labo', rarete: 'unique', perso: 'soldat', unique: 'prototype', aura: '#3cf0ff',
             texte: 'Sortie du labo sans autorisation. Elle brille, et personne là-bas ne sait dire pourquoi.' },
 
         brute_marcel: { nom: 'Marcel blanc', rarete: 'commun', perso: 'brute',
@@ -63,7 +63,7 @@ const LOOT = {
             texte: 'Il a une liste. Les zombies sont tous dessus, et pas du bon côté.' },
         brute_catch: { nom: 'Légende du catch', rarete: 'legendaire', perso: 'brute',
             texte: 'Invaincu depuis qu\'il a mis le masque. Il l\'a mis ce matin.' },
-        brute_veteran: { nom: 'Vétéran des Trois Collines', rarete: 'unique', perso: 'brute',
+        brute_veteran: { nom: 'Vétéran des Trois Collines', rarete: 'unique', perso: 'brute', unique: 'veteran',
             texte: 'Son ancienne tenue de la guerre des Trois Collines. Elle lui va encore, en retenant sa respiration.' },
 
         mira_rousse: { nom: 'Rousse incendiaire', rarete: 'commun', perso: 'grenadier',
@@ -76,7 +76,7 @@ const LOOT = {
             texte: 'Crème solaire, serviette, grenades. Elle n\'a rien oublié.' },
         mira_cyber: { nom: 'Néon Runner', rarete: 'legendaire', perso: 'grenadier',
             texte: 'Se voit à deux kilomètres. La discrétion n\'a jamais été son domaine.' },
-        mira_teto: { nom: 'Kasane Teto', rarete: 'unique', perso: 'grenadier', paillettes: true,
+        mira_teto: { nom: 'Kasane Teto', rarete: 'unique', perso: 'grenadier', unique: 'teto',
             texte: 'Deux couettes en vrille et une voix qui porte. Baguette non fournie.' },
 
         lassie_arctique: { nom: 'Renarde arctique', rarete: 'commun', perso: 'lassie',
@@ -89,7 +89,7 @@ const LOOT = {
             texte: 'Des pois, un ruban et quelques milliers de volts.' },
         lassie_kyubi: { nom: 'Kyūbi aux neuf queues', rarete: 'legendaire', perso: 'lassie',
             texte: 'Neuf queues. Passer une porte demande de l\'organisation.' },
-        lassie_celeste: { nom: 'Renarde céleste', rarete: 'unique', perso: 'lassie', etoiles: ['2A3272', '1A1E4A', '3A44A0', '202662', '6A7AD8'],
+        lassie_celeste: { nom: 'Renarde céleste', rarete: 'unique', perso: 'lassie', unique: 'celeste', etoiles: ['2A3272', '1A1E4A', '3A44A0', '202662', '6A7AD8'],
             texte: 'Un morceau de ciel nocturne cousu dans la fourrure. Les étoiles bougent vraiment.' },
 
         or: { nom: 'Or massif', rarete: 'legendaire', filtre: 'sepia(1) saturate(5) brightness(1.1)',
@@ -250,9 +250,8 @@ const Loot = (() => {
         sauver();
     }
 
-    // Filtre d'une tenue (t en secondes, pour l'arc-en-ciel animé et l'aura qui pulse)
+    // Filtre d'une tenue (t en secondes, pour l'arc-en-ciel animé)
     function filtre_skin(skin, t = 0) {
-        if (skin && skin.aura) return `drop-shadow(0 0 ${(3 + 2 * Math.sin(t * 4)).toFixed(1)}px ${skin.aura})`;
         if (!skin || skin.perso) return '';
         if (skin.anime) return `hue-rotate(${Math.round((t * 120) % 360 / 6) * 6}deg) saturate(1.8)`;   // (par pas de 6° : 60 images en cache)
         return skin.filtre || '';
@@ -261,31 +260,18 @@ const Loot = (() => {
 
     /* Un sprite avec les effets d'une tenue (skin : sa définition), en (x, y), taille l × h (par défaut sa taille réelle).
        Le filtre n'est jamais appliqué en dessinant (trop cher) : le sprite filtré est préparé une
-       fois (images.js : image_filtree), puis recopié.
-       Une aura (un halo qui pulse) est préparée avec une marge autour du sprite ; son flou garde la
-       même taille à l'écran qu'avant (le flou d'un filtre ne grandit pas avec l'agrandissement du
-       dessin : on le divise par l'échelle pour le préparer en pixels du sprite). */
-    const MARGE_AURA = 10;
+       fois (images.js : image_filtree), puis recopié. Les tenues uniques ont leur propre dessin (tenues_uniques.js). */
     function dessiner_skin(ctx, skin, img, x, y, l = null, h = null, t = 0) {
-        const w = img.naturalWidth || img.width || 64, hh = img.naturalHeight || img.height || 64;
-        l = l ?? w; h = h ?? hh;
-        if (skin && skin.aura) {
-            const m = ctx.getTransform(), echelle = Math.hypot(m.a, m.b) * (l / w) || 1;
-            const flou = Math.max(0.25, Math.round((3 + 2 * Math.sin(t * 4)) / echelle * 4) / 4);   // (au quart de pixel : peu de toiles)
-            const toile = image_filtree(img, `drop-shadow(0 0 ${flou}px ${skin.aura})`, MARGE_AURA);
-            const m2 = toile === img ? 0 : MARGE_AURA, kx = l / w, ky = h / hh;
-            ctx.drawImage(toile, x - m2 * kx, y - m2 * ky, toile.width * kx, toile.height * ky);
-            return;
-        }
+        l = l ?? (img.naturalWidth || img.width || 64); h = h ?? (img.naturalHeight || img.height || 64);
+        if (skin && skin.unique && TenuesUniques.dessiner(ctx, skin, img, x, y, l, h, t)) return;
         ctx.drawImage(image_filtree(img, filtre_skin(skin, t)), x, y, l, h);
     }
     const dessiner = (ctx, perso, ...suite) => dessiner_skin(ctx, LOOT.skins[L().equipes[perso]], ...suite);   // la tenue que le perso porte
-    // Seulement le halo de l'aura, derrière un sprite dessiné en morceaux (le joueur en partie) ; false sans aura
-    function dessiner_aura(ctx, perso, img, x, y, l, h, t = 0) {
-        const skin = LOOT.skins[L().equipes[perso]];
-        if (!skin || !skin.aura) return false;
-        dessiner(ctx, perso, img, x, y, l, h, t);
-        return true;
+    /* Un perso debout, buste et jambes séparés (buste : de combien de pixels il descend).
+       etat : ce que fait le joueur, pour sa tenue unique ; etat.filtre (il est touché) passe avant celui de la tenue */
+    function dessiner_debout(ctx, skin, img, x, y, taille, buste, t, etat = {}) {
+        if (skin && skin.unique && TenuesUniques.dessiner(ctx, skin, img, x, y, taille, taille, t, buste, etat)) return;
+        dessiner_corps(ctx, image_filtree(img, etat.filtre || filtre_skin(skin, t)), x, y, taille, buste);
     }
 
     // Sprites d'une tenue dédiée (chargés à la première demande), sinon ceux du perso
@@ -299,7 +285,7 @@ const Loot = (() => {
     const sprites = perso => sprites_skin(perso, connu(L().equipes[perso]) ? L().equipes[perso] : null);
 
     return {
-        ouvrir, cafe_ouvert, ouvrir_cafe, acheter_grains, chances_cafe, gagner, equiper, filtre, filtre_skin, dessiner, dessiner_skin, dessiner_aura, tirer_objet, rarete, sprites, sprites_skin, poids_effectifs,
+        ouvrir, cafe_ouvert, ouvrir_cafe, acheter_grains, chances_cafe, gagner, equiper, filtre, filtre_skin, dessiner, dessiner_skin, dessiner_debout, tirer_objet, rarete, sprites, sprites_skin, poids_effectifs,
         solde: () => L().cranes,
         grains: () => L().grains,
         equipe: perso => (connu(L().equipes[perso]) ? L().equipes[perso] : null),

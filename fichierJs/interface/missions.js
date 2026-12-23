@@ -32,7 +32,7 @@ const Records = {
         return p;
     },
     lire(perso, mode, variante) {
-        if (variante === 'mesure') return { temps: 0, score: 0 };   // (sur mesure, rien n'est gardé)
+        if (variante === 'mesure' || variante === 'relais') return { temps: 0, score: 0 };   // (sur mesure, rien n'est gardé ; au relais, le record est à l'équipe)
         const p = Records.migrer(perso);
         const cle = mode + '-' + variante;
         // (un nouveau record part de zéro : le meilleur temps du perso mélange tous les modes, campagne comprise)
@@ -42,7 +42,7 @@ const Records = {
     // Garde le meilleur de chaque valeur pour la partie en cours (pas pendant l'entraînement)
     maj(valeurs) {
         // (Boss à la chaîne : son record est le temps le plus court, chaine_boss.js s'en occupe)
-        if (etat.tuto || etat.triche || etat.variante === 'campagne' || etat.variante === 'chaine') return;
+        if (etat.tuto || etat.triche || ['campagne', 'chaine', 'relais'].includes(etat.variante)) return;
         const r = Records.lire(etat.perso, Records.mode(), etat.variante);
         for (const [cle, v] of Object.entries(valeurs)) r[cle] = Math.max(r[cle] || 0, v);
     }
@@ -193,10 +193,10 @@ const Missions = (() => {
     // Tout ce qui meurt pendant fn compte comme un seul coup (cle : l'Orage lancé, l'Onde de choc)
     function groupe(cle, fn) { groupeEnCours = cle; try { fn(); } finally { groupeEnCours = undefined; } }
 
-    function verifier() {
-        const p = statsPerso(etat.perso);
+    function verifier(perso = etat.perso) {
+        const p = statsPerso(perso);
         let nouvelle = false;
-        for (const m of MISSIONS[etat.perso] || []) {
+        for (const m of MISSIONS[perso] || []) {
             if (faites().includes(m.id) || m.valeur(p) < m.objectif) continue;
             faites().push(m.id);
             Sauvegarde.donnees.loot.cranes += m.recompense;
@@ -213,7 +213,7 @@ const Missions = (() => {
 
     // Appelé à chaque zombie tué pendant une partie
     function zombie_tue(type, tir) {
-        const p = statsPerso(etat.perso);
+        const perso = auteur_du_tir(tir).perso, p = statsPerso(perso);   // (au relais, celui qui a tiré est peut-être déjà tombé)
         p.tues[type] = (p.tues[type] || 0) + 1;
         p.total++;
         if (est_boss(type)) p.boss++;
@@ -221,19 +221,19 @@ const Missions = (() => {
         // plusieurs images (les plombs volent), on les compte donc par tir, pendant quelques secondes
         const cle = groupeEnCours ?? tir;   // un pouvoir (Orage, Onde de choc) compte pour un seul coup
         if (cle !== undefined) {
-            const c = parTir.get(cle) || { n: 0, t: etat.temps };
+            const c = parTir.get(cle) || { n: 0, t: etat.temps, perso };
             c.n++;
             parTir.set(cle, c);
         }
-        verifier();
+        verifier(perso);
     }
 
     // Fin de chaque image : le plus de zombies morts « d'un seul coup » (même tir, même explosion)
     function fin_image() {
         for (const [tir, c] of parTir) {
             if (c.n > 1) {
-                const p = statsPerso(etat.perso);
-                if (c.n > p.coupMax) { p.coupMax = c.n; verifier(); }
+                const p = statsPerso(c.perso);
+                if (c.n > p.coupMax) { p.coupMax = c.n; verifier(c.perso); }
             }
             if (etat.temps - c.t > 3) parTir.delete(tir);   // (le Tapis et l'onde s'étalent sur quelques secondes)
         }
@@ -244,15 +244,17 @@ const Missions = (() => {
 
     function seconde() {
         const p = statsPerso(etat.perso);
-        p.meilleurTemps[etat.mode] = Math.max(p.meilleurTemps[etat.mode] || 0, Math.floor(etat.temps));
-        p.meilleurScore = Math.max(p.meilleurScore, etat.gagnes);
-        p.sansDegat = Math.max(p.sansDegat, Math.floor(etat.temps - debutSansDegat));
+        if (etat.variante !== 'relais') {   // (tenir longtemps à quatre n'est l'exploit de personne en particulier)
+            p.meilleurTemps[etat.mode] = Math.max(p.meilleurTemps[etat.mode] || 0, Math.floor(etat.temps));
+            p.meilleurScore = Math.max(p.meilleurScore, etat.gagnes);
+            p.sansDegat = Math.max(p.sansDegat, Math.floor(etat.temps - debutSansDegat));
+        }
         Records.maj(etat.variante === 'vagues' ? { score: etat.gagnes } : { temps: Math.floor(etat.temps), score: etat.gagnes });
         verifier();
     }
 
     function fin_partie() {
-        statsPerso(etat.perso).parties++;
+        for (const perso of ont_joue()) statsPerso(perso).parties++;
         seconde();
     }
 

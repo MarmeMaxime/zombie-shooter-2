@@ -155,7 +155,7 @@ const Orage = (() => {
                 for (let k = 1; k <= 6; k++) { x += (hasard(o.foudreX + k) - 0.5) * 40; y = k * 14; ctx.lineTo(x, y); }
                 ctx.stroke();
             }
-            ctx.globalAlpha = 0.45 * o.eclair * (o.eclair > 0.7 && o.eclair < 0.8 ? 0.4 : 1);   // il vacille
+            ctx.globalAlpha = doux(0.45 * o.eclair * (o.eclair > 0.7 && o.eclair < 0.8 ? 0.4 : 1));   // il vacille
             ctx.fillStyle = '#eef4ff';
             ctx.fillRect(0, 0, W, H);
         }

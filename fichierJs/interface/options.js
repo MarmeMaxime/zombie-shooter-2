@@ -90,6 +90,11 @@ const Touches = (() => {
     return { action, libelle, liste, nom, changer, par_defaut, maj_affichages };
 })();
 
+/* ---------- Secousses et flashs ----------
+   Réduits, l'écran bouge et s'illumine cinq fois moins. Ça ne change que l'image, jamais les règles. */
+const effets_reduits = () => Sauvegarde.donnees.options.effetsReduits;
+const doux = force => (effets_reduits() ? force * 0.2 : force);   // une secousse, ou l'opacité d'un flash
+
 /* ---------- Écran des options ---------- */
 const Options = (() => {
     const ecran = $('options-overlay');
@@ -102,6 +107,8 @@ const Options = (() => {
         $('btn-son-actif').textContent = Son.estActif() ? T('Son : activé') : T('Son : coupé');
         $('btn-vibrations').textContent = Son.vibrations() ? T('Vibrations : activées') : T('Vibrations : coupées');
         $('btn-conseils').textContent = Sauvegarde.donnees.options.conseils ? T('Conseils du sergent : activés') : T('Conseils du sergent : coupés');
+        $('btn-secousses').textContent = effets_reduits() ? T('Secousses et flashs : réduits') : T('Secousses et flashs : normaux');
+        document.documentElement.style.setProperty('--doux', doux(1));   // (les tremblements et la lumière des caisses : styles.css)
         for (const quoi in curseurs) curseurs[quoi].value = Math.round(Son.volume(quoi) * 100);
     }
 
@@ -167,6 +174,12 @@ const Options = (() => {
     $('btn-conseils').addEventListener('click', () => {
         const o = Sauvegarde.donnees.options;
         o.conseils = !o.conseils;
+        Sauvegarde.sauver();
+        maj_son();
+    });
+    $('btn-secousses').addEventListener('click', () => {
+        const o = Sauvegarde.donnees.options;
+        o.effetsReduits = !o.effetsReduits;
         Sauvegarde.sauver();
         maj_son();
     });

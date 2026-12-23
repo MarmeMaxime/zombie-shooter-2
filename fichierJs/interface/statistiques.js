@@ -68,6 +68,17 @@
         return td;
     }
 
+    // Les meilleurs temps du Relais, par difficulté et par nombre de persos : seulement une fois qu'on y a joué, avec tous les persos
+    function remplir_relais() {
+        const lignes = [['normal', 'Normal'], ['hardcore', 'Hardcore'], ['cafe', '☕ Sous café']].filter(([mode]) => mode !== 'cafe' || connait_cafe());
+        const cases = lignes.map(([mode, nom]) => [nom, ...[2, 3, 4].map(n => Relais.meilleur(n, mode))]);
+        const vide = onglet || !cases.some(([, ...temps]) => temps.some(Boolean));
+        for (const id of ['stats-relais-titre', 'stats-relais']) $(id).classList.toggle('hidden', Boolean(vide));
+        $('stats-relais').replaceChildren(
+            el('tr', '', el('th'), ...[2, 3, 4].map(n => el('th', '', T('À {n}', { n })))),
+            ...cases.map(([nom, ...temps]) => el('tr', '', el('th', '', T(nom)), ...temps.map(s => (s ? el('td', '', el('strong', '', duree(s))) : el('td', 'stats-vide', '—'))))));
+    }
+
     function chasse() {
         const tues = onglet ? statsPerso(onglet).tues : Sauvegarde.donnees.stats.tues;
         // (le Pourri est compté à la mort de son Rampant : f.compte)
@@ -88,6 +99,7 @@
         $('stats-records').replaceChildren(
             el('tr', '', el('th'), avec_aide(el('th', '', T('♾ CLASSIQUE')), 'classique'), avec_aide(el('th', '', T('🌊 VAGUES')), 'vagues')),
             ...[['normal', 'Normal'], ['hardcore', 'Hardcore'], ...(connait_cafe() ? [['cafe', 'Sous café']] : [])].map(([mode, nom]) => el('tr', '', el('th', '', T(nom)), avec_aide(record(mode, 'classique'), 'classique'), avec_aide(record(mode, 'vagues'), 'vagues'))));
+        remplir_relais();
         $('stats-chasse').replaceChildren(...chasse());
     }
 

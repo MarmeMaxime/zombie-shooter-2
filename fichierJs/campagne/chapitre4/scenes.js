@@ -20,7 +20,7 @@
     function dessiner_centrale_scene(c, L, t, instant, scene) {
         const cfg = scene.cfg, parle = scene.parle;
         const saute = qui => (parle(qui) ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0);
-        const xG = Math.round(L * 0.62);   // le grillage de la centrale
+        const xG = Math.round(L * 0.5) + 6;   // le grillage de la centrale (Odette tient à gauche de la bulle)
         c.drawImage(decor_ligne(L, 400), 0, 0);
         c.drawImage(decor_centrale(400), xG - CENTRALE.grillage, 0);
         animer_centrale(c, xG - CENTRALE.grillage, t);
@@ -48,7 +48,7 @@
         if (scene.lassie) {
             const a = Math.min(1, (instant - scene.lassie) / 2200), sp = Loot.sprites('lassie');
             const x = Math.round(xG + 150 - 282 * a);   // (de l'allée, derrière le grillage, à xG - 132)
-            perso_('lassie', a < 1 ? sp.marche[Math.floor(t * 8) % sp.marche.length] : sp.arret, x, 200 - saute('lassie'), true);
+            perso_('lassie', a < 1 ? sp.marche[Math.floor(t * 16) % sp.marche.length] : sp.arret, x, 200 - saute('lassie'), true);
             // L'étincelle entre ses doigts
             if (scene.etincelle && instant - scene.etincelle < 900) {
                 const e = (instant - scene.etincelle) / 900;
@@ -88,7 +88,7 @@
         const XM = Math.round(L * 0.26), YM = 184;                   // Mira
         // Tout tremble : l'explosion, puis le sol qui se fend
         c.save();
-        const tremble = (boum >= 0 && boum < 0.6 ? 5 * (1 - boum / 0.6) : 0) + (fissure >= 0 && chute < 0 ? 1.5 : 0) + (chute >= 0 && chute < 0.8 ? 4 : 0);
+        const tremble = doux((boum >= 0 && boum < 0.6 ? 5 * (1 - boum / 0.6) : 0) + (fissure >= 0 && chute < 0 ? 1.5 : 0) + (chute >= 0 && chute < 0.8 ? 4 : 0));
         if (tremble) c.translate((Math.random() - 0.5) * tremble, (Math.random() - 0.5) * tremble);
         c.drawImage(decor_ligne(L, 400), 0, 0);
         const ombre = (x, y, l) => { c.fillStyle = 'rgba(26, 24, 20, 0.3)'; c.fillRect(x, y, l, 4); };
@@ -163,7 +163,7 @@
         }
         // L'explosion : l'éclair blanc, la boule de feu, puis la fumée qui monte et s'étale
         if (boum >= 0) {
-            if (boum < 0.15) { c.fillStyle = 'rgba(255, 250, 230, ' + (1 - boum / 0.15) * 0.8 + ')'; c.fillRect(0, 0, L, 400); }
+            if (boum < 0.15) { c.fillStyle = 'rgba(255, 250, 230, ' + doux((1 - boum / 0.15) * 0.8) + ')'; c.fillRect(0, 0, L, 400); }
             if (boum < 0.5) {
                 const f = boum / 0.5;
                 c.fillStyle = 'rgba(255, 200, 80, ' + (1 - f) + ')'; c.beginPath(); c.arc(XR - 30, YR, 20 + 70 * f, 0, Math.PI * 2); c.fill();
@@ -281,7 +281,7 @@
             ombre(x, y);
             c.save();
             c.translate(x + 64, y - saute('brutus')); c.scale(-1, 1);   // (tourné vers Lassie)
-            Loot.dessiner(c, 'brute', marche && sp.marche ? sp.marche[Math.floor(t * 8) % sp.marche.length] : sp.arret, 0, 0, 64, 64, t);
+            Loot.dessiner(c, 'brute', marche && sp.marche ? sp.marche[Math.floor(t * 16) % sp.marche.length] : sp.arret, 0, 0, 64, 64, t);
             c.restore();
             // Le plâtre qu'il a sur les épaules
             c.fillStyle = '#ece4dc'; for (let k = 0; k < 7; k++) c.fillRect(x + 22 + (k * 11) % 22, y + 16 + (k * 5) % 9 - saute('brutus'), 2, 1);
@@ -388,7 +388,7 @@
             if (livraison >= 0) {
                 ombre(xb, yb);
                 const sp = Loot.sprites('brute');
-                Loot.dessiner(c, 'brute', g < 1 && sp.marche ? sp.marche[Math.floor(t * 8) % sp.marche.length] : sp.arret, xb, yb - saute('brutus'), 64, 64, t);
+                Loot.dessiner(c, 'brute', g < 1 && sp.marche ? sp.marche[Math.floor(t * 16) % sp.marche.length] : sp.arret, xb, yb - saute('brutus'), 64, 64, t);
                 const porte = g < 1, cx = porte ? xb + 36 : xb + 62, cy = porte ? yb + 14 + Math.round(Math.sin(t * 16)) : yb + 40;
                 if (!porte) rect(cx - 2, cy + 18, 50, 4, 'rgba(20, 8, 6, 0.4)');
                 for (const [dx, dy] of [[0, 0], [23, 0], [0, -19], [23, -19], [11, -38]]) caisse(cx + (porte ? dx * 0.5 : dx), cy + dy);

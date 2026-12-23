@@ -285,8 +285,10 @@ const Succes = (() => {
     function seconde() {
         if (etat.triche) return;
         const st = SV().stats;
-        st.meilleurTemps[etat.mode] = Math.max(Number(st.meilleurTemps[etat.mode]) || 0, Math.floor(etat.temps));
-        st.meilleurScore[etat.mode] = Math.max(Number(st.meilleurScore[etat.mode]) || 0, etat.gagnes);
+        if (etat.variante !== 'relais') {   // (comme pour les défis : missions.js)
+            st.meilleurTemps[etat.mode] = Math.max(Number(st.meilleurTemps[etat.mode]) || 0, Math.floor(etat.temps));
+            st.meilleurScore[etat.mode] = Math.max(Number(st.meilleurScore[etat.mode]) || 0, etat.gagnes);
+        }
         if (typeof Missions !== 'undefined') Missions.seconde();
         verifier();
         if (++secondes % 10 === 0) Sauvegarde.sauver();   // les compteurs ne sont pas perdus en cas de fermeture
@@ -296,7 +298,7 @@ const Succes = (() => {
         if (etat.triche) return;
         const st = SV().stats;
         st.parties++;
-        if (!st.persosJoues.includes(etat.perso)) st.persosJoues.push(etat.perso);
+        for (const perso of ont_joue()) if (!st.persosJoues.includes(perso)) st.persosJoues.push(perso);
         if (typeof Missions !== 'undefined') Missions.fin_partie();
         seconde();
         Sauvegarde.sauver();

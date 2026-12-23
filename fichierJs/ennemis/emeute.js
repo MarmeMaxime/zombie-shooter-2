@@ -50,7 +50,7 @@ function dessiner_emeute(ctx, z) {
         ctx.strokeStyle = 'rgba(30, 40, 50, 0.9)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        const x0 = z.x + 14, y0 = z.y + 22;
+        const x0 = z.x + 11, y0 = z.y + 22;
         ctx.moveTo(x0 + 1, y0); ctx.lineTo(x0 + 4, y0 + 6); ctx.lineTo(x0 + 2, y0 + 11);
         ctx.lineTo(x0 + 5, y0 + 17); ctx.moveTo(x0 + 4, y0 + 6); ctx.lineTo(x0 + 6, y0 + 4);
         ctx.stroke();

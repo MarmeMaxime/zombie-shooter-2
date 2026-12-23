@@ -18,7 +18,18 @@ const NEONS_METRO = [[0.12, 40], [0.38, 40], [0.64, 40], [0.9, 40], [0.25, 362],
 // L'œil des monstres dont la tête bouge en marchant, image par image (pixels du sprite)
 const OEIL_ZOMBIE = [[28, 8], [27, 8], [26, 8], [25, 8], [25, 8], [27, 8]];
 const OEIL_TANK = [[27, 7], [30, 7], [27, 7], [32, 7], [29, 7], [34, 7], [30, 6], [29, 6], [28, 6], [28, 7], [33, 7], [29, 7]];   // et la magical girl
-const OEIL_BOXEUR = { marche: [[24, 12], [24, 11], [24, 10], [24, 10], [24, 10], [24, 11]], esquive: [[21, 17], [18, 22], [18, 22], [21, 17]] };
+const a_hauteur = (x, ys) => ys.map(y => [x, y]), a_largeur = (y, xs) => xs.map(x => [x, y]);
+const OEIL_BOXEUR = { marche: a_hauteur(24, [10, 9, 9, 9, 9, 9, 10, 9, 8, 8, 8, 9]), esquive: [[20, 14], [17, 17], [17, 17], [20, 14]] };
+const OEIL_JOGGEUR = { marche: a_largeur(8, [28, 28, 27, 27, 26, 26, 25, 25, 25, 25, 27, 27]), course: a_hauteur(26, [8, 9, 10, 12, 10, 9]), essouffle: a_hauteur(12, [28, 29]) };
+const OEIL_EMEUTE = { garde: a_hauteur(24, [10, 11, 11, 11, 11, 10]), sans: a_hauteur(20, [10, 11, 12, 14, 13, 11]) };
+const OEIL_PONDEUSE = a_largeur(9, [29, 32, 29, 34, 31, 36, 32, 31, 30, 30, 35, 31]);
+const OEIL_INFIRMIER = { marche: a_hauteur(24, [8, 9, 9, 10, 9, 9, 8, 9, 9, 11, 9, 9]), soin: [[25, 8]] };
+const OEIL_RAMPANT = [[4, 28], [4, 28], [5, 27], [4, 27], [4, 28], [4, 28], [4, 27], [4, 27]];
+// Le brassard de l'Infirmier seul (ses rouges et sa croix), tel qu'il est sur l'image du moment
+const BRASSARD = new Set([0xd8302e, 0xb02428, 0x8e1a1e, 0xfbf6ea]);
+const brassard = img => image_derivee(img, 'brassard', (p, poser) => {
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.l; x++) if (!BRASSARD.has(p.couleur(x, y))) poser(x, y, 0, 0);
+});
 
 /* Où briller dans le noir : l'œil de chaque sprite (en pixels du sprite, coin haut
    gauche). Ils sont tous de profil, tournés vers la gauche : un seul œil. */
@@ -28,15 +39,15 @@ function yeux(z) {
     switch (z.type) {
         case 'joggeur': {
             const e = z.joggeur && z.joggeur.etat;
-            return e === 'course' || e === 'cri' ? [[17, 14]] : e === 'essouffle' ? [[16, 29]] : [[23, 12]];
+            return image(OEIL_JOGGEUR[e] || OEIL_JOGGEUR.marche);
         }
-        case 'infirmier': return [[24, 11]];
-        case 'emeute': return [[25, 14]];
-        case 'pondeuse': return [[25, 15]];
+        case 'infirmier': return image(z.soin && z.soin.anim > 0 ? OEIL_INFIRMIER.soin : OEIL_INFIRMIER.marche);
+        case 'emeute': return image(images_zombie(z) === SPRITES_EMEUTE.sans ? OEIL_EMEUTE.sans : OEIL_EMEUTE.garde);
+        case 'pondeuse': return image(OEIL_PONDEUSE);
         case 'tombe': return [];   // une pierre tombale n'a pas d'yeux
         case 'larve': return [[7, 28]];
         case 'pourri': return [[28, 8]];      // tirés du Zombie : son œil à lui
-        case 'rampant': return [[7, 30]];
+        case 'rampant': return image(OEIL_RAMPANT);
         case 'promeneur': return [[28, 8]];
         case 'emeutier': return [[28, 8]];    // (son œil dépasse du bandana)
         case 'chien': return [[10, 24]];
@@ -61,7 +72,7 @@ function dessiner_lampe(ctx, neons, intensite = 1) {
         { cone: true, x, y, longueur: MONDE.largeur * 0.62, angle: 0.34, force: 1 },
         { x: joueur.x + 32, y: joueur.y + 34, r: 70, force: 0.85 }
     ];
-    if (joueur.animTir > 0) lumieres.push({ x: x + 30, y, r: 260, force: 0.55 });   // éclair du coup de feu
+    if (joueur.animTir > 0) lumieres.push({ x: x + 30, y, r: 260, force: doux(0.55) });   // éclair du coup de feu
     // Les néons du quai qui grésillent encore (métro)
     if (neons) {
         const t = etat.temps;
@@ -92,11 +103,15 @@ function dessiner_lampe(ctx, neons, intensite = 1) {
             if (!dans_la_fumee(x, y)) ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
         }
     }
-    // La croix rouge de l'Infirmier (sur sa coiffe) se voit dans le noir : on sait qui viser en premier
-    ctx.fillStyle = '#ff4040';
+    // Le brassard de l'Infirmier se voit dans le noir : on sait qui viser en premier
     for (const z of zombies) if (z.type === 'infirmier') {
-        const cx = Math.round(z.x + 28), cy = Math.round(z.y + 5);
-        ctx.fillRect(cx - 1, cy - 3, 2, 6); ctx.fillRect(cx - 3, cy - 1, 6, 2);
+        const images = images_zombie(z), img = images[z.etape % images.length];
+        if (!pixels_image(img)) continue;
+        ctx.save();
+        ctx.translate(a_l_envers(z) ? z.x + z.taille : z.x, z.y);
+        if (a_l_envers(z)) ctx.scale(-1, 1);
+        ctx.drawImage(brassard(img), 0, 0, z.taille, z.taille);
+        ctx.restore();
     }
     ctx.restore();
 }
@@ -121,7 +136,7 @@ const Nuit = (() => {
         niveau = cible = 0;
         restant = 0;
         neons = null;
-        prochaine = actif() && etat.variante === 'classique' ? entre(CONFIG.nuit.premiere) : 0;
+        prochaine = actif() && comme_classique() ? entre(CONFIG.nuit.premiere) : 0;
         if (actif()) nuit(brouillon, MONDE.largeur, MONDE.hauteur, [
             { cone: true, x: 100, y: 200, longueur: 300, angle: 0.34, force: 1 }, { x: 100, y: 200, r: 70, force: 0.85 }
         ], 0.5);
@@ -141,8 +156,8 @@ const Nuit = (() => {
 
     function maj(dt) {
         if (!actif()) return;
-        // Classique : la nuit vient et repart toute seule ; en Vagues, c'est la vague qui décide (regler)
-        if (etat.variante === 'classique') {
+        // Classique et Relais : la nuit vient et repart toute seule ; en Vagues, c'est la vague qui décide (regler)
+        if (comme_classique()) {
             if (cible === 0) {
                 prochaine -= dt;
                 if (prochaine <= 0 && !boss) tomber();   // pas pendant un combat de boss : il est assez dur comme ça

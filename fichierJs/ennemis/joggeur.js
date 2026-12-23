@@ -109,7 +109,7 @@ function dessiner_joggeur(ctx, z) {
         const t = performance.now() / 300;
         for (let k = 0; k < 2; k++) {
             ctx.beginPath();
-            ctx.arc(z.x + 10 - ((t + k * 0.5) % 1) * 12, z.y + 30 - k * 4, 3, 0, Math.PI * 2);
+            ctx.arc(z.x + 7 - ((t + k * 0.5) % 1) * 12, z.y + 33 - k * 4, 3, 0, Math.PI * 2);
             ctx.fill();
         }
         ctx.restore();

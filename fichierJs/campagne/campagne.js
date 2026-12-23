@@ -45,6 +45,37 @@ function arc_scene(c, x1, y1, x2, y2, instant, force = 1) {
     c.restore();
 }
 
+// Ce que dit un perso sans arrêter le jeu, en bas de l'écran : « Mira : … », sur deux lignes au plus
+// (st : { qui, texte, t }, t depuis combien de temps il est là, sur sa durée ; aussi relais.js)
+const DUREE_SOUS_TITRE = 4.5;
+function dessiner_sous_titre(ctx, st, duree = DUREE_SOUS_TITRE) {
+    const e = MONDE.echelle, W = ctx.canvas.width;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = 'bold ' + Math.max(11, Math.round(12 * e)) + 'px monospace';
+    const maxL = Math.min(W - 40, 760 * e);
+    // Découpé en lignes une seule fois (de nouveau si l'écran change de taille)
+    if (st.e !== e || st.W !== W) {
+        const nom = typeof Instructeur !== 'undefined' ? Instructeur.nom(st.qui) : st.qui;
+        // Espaces insécables de la typographie française : « », ! ? : ; ne restent jamais seuls en début de ligne
+        const texte = T('{qui} : « {texte} »', { qui: T(nom), texte: T(st.texte) }).replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+        const lignes = [''];
+        for (const mot of texte.split(' ')) { const l = lignes[lignes.length - 1]; if (ctx.measureText(l + ' ' + mot).width > maxL && l) lignes.push(mot); else lignes[lignes.length - 1] = l ? l + ' ' + mot : mot; }
+        Object.assign(st, { e, W, lignes });
+    }
+    const lignes = st.lignes, h = Math.max(14, Math.round(16 * e)), y0 = ctx.canvas.height - MONDE.decalageY - (lignes.length * h + 16 * e);
+    const alpha = Math.min(1, st.t * 4, (duree - st.t) * 2);
+    ctx.globalAlpha = alpha * 0.7;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(W / 2 - maxL / 2 - 10, y0 - 6, maxL + 20, lignes.length * h + 12);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#ffe8f4';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    lignes.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * h));
+    ctx.restore();
+}
+
 const Campagne = (() => {
     // Chaque réplique de la campagne reste à l'écran au moins 1 s avant de pouvoir être passée :
     // on tire avec Espace, on ne doit pas zapper un texte sans l'avoir vu
@@ -201,7 +232,7 @@ const Campagne = (() => {
     // Appelée à chaque image à la place des apparitions du mode classique (zombie.js)
     function maj(dt) {
         if (!m || fini) return;
-        if (sousTitre && (sousTitre.t += dt) > 4.5) sousTitre = null;
+        if (sousTitre && (sousTitre.t += dt) > DUREE_SOUS_TITRE) sousTitre = null;
         // (une règle peut tout arrêter : compte à rebours, arrivée de Brutus, centrale en vue…)
         let stop = false;
         for (const r of avec('maj')) if (r.maj(dt)) stop = true;
@@ -315,33 +346,7 @@ const Campagne = (() => {
     // Par-dessus tout le reste : ce que dessinent les règles, et ce que dit un perso sans arrêter le jeu
     function dessiner_dessus(ctx) {
         if (m) for (const r of avec('dessiner_dessus')) r.dessiner_dessus(ctx);
-        if (!sousTitre) return;
-        // Sous-titre en bas de l'écran : « Mira : … », sur deux lignes au plus
-        const e = MONDE.echelle, W = ctx.canvas.width, st = sousTitre;
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.font = 'bold ' + Math.max(11, Math.round(12 * e)) + 'px monospace';
-        const maxL = Math.min(W - 40, 760 * e);
-        // Découpé en lignes une seule fois (de nouveau si l'écran change de taille)
-        if (st.e !== e || st.W !== W) {
-            const nom = instructeur_la() ? Instructeur.nom(st.qui) : st.qui;
-            // Espaces insécables de la typographie française : « », ! ? : ; ne restent jamais seuls en début de ligne
-            const texte = T('{qui} : « {texte} »', { qui: T(nom), texte: T(st.texte) }).replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
-            const lignes = [''];
-            for (const mot of texte.split(' ')) { const l = lignes[lignes.length - 1]; if (ctx.measureText(l + ' ' + mot).width > maxL && l) lignes.push(mot); else lignes[lignes.length - 1] = l ? l + ' ' + mot : mot; }
-            Object.assign(st, { e, W, lignes });
-        }
-        const lignes = st.lignes, h = Math.max(14, Math.round(16 * e)), y0 = ctx.canvas.height - MONDE.decalageY - (lignes.length * h + 16 * e);
-        const alpha = Math.min(1, sousTitre.t * 4, (4.5 - sousTitre.t) * 2);
-        ctx.globalAlpha = alpha * 0.7;
-        ctx.fillStyle = '#000';
-        ctx.fillRect(W / 2 - maxL / 2 - 10, y0 - 6, maxL + 20, lignes.length * h + 12);
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = '#ffe8f4';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        lignes.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * h));
-        ctx.restore();
+        if (sousTitre) dessiner_sous_titre(ctx, sousTitre);
     }
 
     // Mission de nuit : à la lampe (nuit.js), avec les néons du quai dans le métro
@@ -442,7 +447,7 @@ const Campagne = (() => {
     }
 
     function cacher_ecrans() {
-        for (const e of ['choix-variante', 'mesure-overlay', 'campagne-overlay', 'choix-perso-mission']) $(e).classList.add('hidden');
+        for (const e of ['choix-variante', 'mesure-overlay', 'relais-overlay', 'campagne-overlay', 'choix-perso-mission']) $(e).classList.add('hidden');
     }
 
     /* Le choix du perso, au lancement d'une mission qui se joue au choix : une carte par perso
@@ -677,7 +682,7 @@ const Campagne = (() => {
             const M = cfg.mira, arrivee = Math.min(1, t / 2.6);
             const mx = Math.round(M.depuis + (M.x - M.depuis) * arrivee);
             const parleM = ligne && ligne.qui === 'mira' && Instructeur.parleEncore();
-            const sp = Loot.sprites('grenadier'), img = arrivee < 1 && M.depuis !== M.x ? sp.marche[Math.floor(t * 7) % sp.marche.length] : sp.arret;   // (déjà là : elle ne marche pas)
+            const sp = Loot.sprites('grenadier'), img = arrivee < 1 && M.depuis !== M.x ? sp.marche[Math.floor(t * 14) % sp.marche.length] : sp.arret;   // (déjà là : elle ne marche pas)
             c.save();
             c.translate(M.versDroite ? mx : mx + 64, M.y - (parleM ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0));
             if (!M.versDroite) c.scale(-1, 1);
@@ -691,7 +696,7 @@ const Campagne = (() => {
             const lx = Math.round(Lc.depuis + (Lc.x - Lc.depuis) * arrivee);
             const parleL = ligne && ligne.qui === 'lassie' && Instructeur.parleEncore();
             const marche = arrivee < 1 && Lc.depuis !== Lc.x;
-            const sp = Loot.sprites('lassie'), img = marche && sp.marche ? sp.marche[Math.floor(t * 7) % sp.marche.length] : sp.arret;
+            const sp = Loot.sprites('lassie'), img = marche && sp.marche ? sp.marche[Math.floor(t * 14) % sp.marche.length] : sp.arret;
             const versDroite = Lc.versDroite && !marche;   // (arrivée, elle se tourne vers les autres)
             c.save();
             c.translate(versDroite ? lx : lx + 64, Lc.y - (parleL ? Math.round(Math.abs(Math.sin(t * 10)) * 1.5) : 0));
@@ -733,7 +738,7 @@ const Campagne = (() => {
         // Sirène : l'écran clignote en rouge
         if (scene.sirene) {
             c.setTransform(1, 0, 0, 1, 0, 0);
-            c.fillStyle = `rgba(200, 0, 0, ${0.12 + 0.12 * Math.sin((instant - scene.sirene) / 120)})`;
+            c.fillStyle = `rgba(200, 0, 0, ${0.12 + doux(0.12) * Math.sin((instant - scene.sirene) / 120)})`;
             c.fillRect(0, 0, toile.width, toile.height);
         }
     }
