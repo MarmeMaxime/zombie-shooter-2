@@ -35,7 +35,7 @@ const Triche = (() => {
     }
     function sur_le_terrain() {
         en_jeu();
-        if (Boxe.actif()) refuser('Pas pendant le combat de boxe.');
+        if (ring_en_cours()) refuser('Pas pendant le combat de boxe.');
         if (Vagues.enBoutique()) refuser('Lance d\'abord la vague suivante.');
     }
     // On ferme la console et les réglages, et la partie reprend tout de suite
@@ -207,6 +207,7 @@ const Triche = (() => {
                 const id = trouver_perso(qui);
                 hors_campagne();
                 if (etat.variante === 'relais') refuser('Pas pendant un relais : l\'équipe est déjà choisie.');
+                if (joueurs.length > 1) refuser('Pas à deux : choisissez vos persos avant la partie.');
                 changer_perso(id);
                 return `Perso : ${CONFIG.personnages[id].nom}.`;
             } },
@@ -225,11 +226,11 @@ const Triche = (() => {
                 return 'Gilet, trousse, munitions et barricade.';
             } },
 
-        { nom: 'surprise', args: '[nom]', desc: 'Un événement surprise du mode Vagues : train, caisse, brouillard',
+        { nom: 'surprise', args: '[nom]', desc: 'Un événement surprise du mode Vagues : train (aussi en Classique, à deux et sur mesure), caisse, brouillard',
             faire([nom]) {
                 if (!Surprises.SORTES.includes(nom)) refuser('Au choix : train, caisse, brouillard.');
                 sur_le_terrain();
-                if (etat.variante !== 'vagues') refuser('Seulement en mode Vagues.');
+                if (etat.variante !== 'vagues' && !(nom === 'train' && MODES[etat.variante]().phare)) refuser('Seulement en mode Vagues.');
                 if (!Surprises.lancer(nom)) refuser('Pas de voie libre ici : il faut des rails, sans barricade dessus.');
                 reprendre();
             } },
@@ -339,7 +340,7 @@ const Triche = (() => {
                 const total = combien(n, 20, 100);
                 sur_le_terrain();
                 reprendre();
-                for (let k = 0; k < total; k++) chute.push({ x: MONDE.largeur * (0.35 + Math.random() * 0.55), sol: y_aleatoire(MONDE.hauteur), hauteur: 420 + k * 60 + Math.random() * 60, sens: Math.random() < 0.5 ? -1 : 1 });
+                PluieDeChiens.tomber(total);   // (bizarreries.js)
             } }
     ];
     const connues = COMMANDES.filter(c => c.nom);
@@ -357,9 +358,11 @@ const Triche = (() => {
     // Géants, minis, ou de nouveau normaux si on redemande la même taille (aussi pour ceux déjà là)
     function tailler(facteur, message) {
         const taille = TRICHES.taille === facteur ? 1 : facteur;
-        for (const z of zombies) if (!est_boss(z.type)) changer_taille(z, taille);
-        return regler('taille', taille, taille === 1 ? 'Taille normale.' : message);
+        regler('taille', taille);
+        retailler();
+        return taille === 1 ? 'Taille normale.' : message;
     }
+    function retailler() { for (const z of zombies) if (!est_boss(z.type)) changer_taille(z, facteur_taille(z)); }
     // Le nouveau perso prend la place de l'autre : son arme, sa tenue, son pouvoir (les améliorations des Vagues restent)
     function changer_perso(id) {
         remplacer_joueur(id);
@@ -370,8 +373,8 @@ const Triche = (() => {
 
     // Tout ce qui dure s'arrête (sauf la partie : si elle a été trichée, elle le reste)
     function tout_arreter() {
-        for (const z of zombies) if (!est_boss(z.type)) changer_taille(z, 1);
         Object.assign(TRICHES, { invincible: false, pouvoir: false, gel: false, vitesse: 1, taille: 1, seul: null, decor: null, camp: null, inverse: false, moonwalk: false, calques: [] });
+        retailler();
         Ivresse.regler(0);
         Disco.regler(0);
         if (panneau) basculer_infos();
@@ -428,37 +431,6 @@ const Triche = (() => {
         cadre(hitbox(joueur.x, joueur.y, joueur.taille), '#3cff7a');
         ctx.restore();
     }
-    /* La pluie de Chiens : ils tombent du ciel, leur ombre au sol, puis repartent en courant */
-    let chute = [];
-    EXTENSIONS.push({
-        reset() { chute = []; },
-        maj(dt) {
-            for (const c of chute) c.hauteur -= 420 * dt;
-            for (const c of chute.filter(x => x.hauteur <= 0)) {
-                const z = creer_zombie('chien', MONDE.largeur, MONDE.hauteur);
-                z.x = c.x;
-                z.y = c.sol + 64 - z.taille;
-            }
-            chute = chute.filter(c => c.hauteur > 0);
-        },
-        dessiner(ctx) {
-            const image = SPRITES_PROMENEUR.chien[0], t = CONFIG.chien.taille * TRICHES.taille;
-            for (const c of chute) {
-                if (c.hauteur > 460) continue;
-                const x = c.x + t / 2, sol = c.sol + 64;
-                ctx.save();
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-                ctx.beginPath();
-                ctx.ellipse(x, sol, t * 0.4 * (1 - c.hauteur / 700), 4, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.translate(x, sol - t / 2 - c.hauteur);
-                ctx.rotate(c.sens * c.hauteur / 60);
-                ctx.drawImage(image, -t / 2, -t / 2, t, t);
-                ctx.restore();
-            }
-        }
-    });
-
     /* Les infos, dans le coin de l'écran pendant la partie */
     let panneau = null, images = 0, mesure = 0;
     function basculer_infos() {
@@ -475,7 +447,7 @@ const Triche = (() => {
             images++;
             const ecoule = performance.now() - mesure;
             if (ecoule < 250) return;
-            const mode = etat.variante === 'campagne' ? etat.mission : etat.variante === 'vagues' ? `vague ${etat.vague}` : { chaine: 'boss à la chaîne', mesure: 'sur mesure', relais: 'relais' }[etat.variante] || 'classique';
+            const mode = etat.variante === 'campagne' ? etat.mission : etat.variante === 'vagues' ? `vague ${etat.vague}` : { chaine: 'boss à la chaîne', mesure: 'sur mesure', relais: 'relais', duo: 'à deux', duel: 'duel', boxe: 'boxe' }[etat.variante] || 'classique';
             panneau.textContent = [`${Math.round(images * 1000 / ecoule)} images/s`, `${mode} (${etat.mode})`, `${zombies.length} monstres`,
                 `${etat.temps.toFixed(1)} s`, `perso : y ${Math.round(joueur.y)}`, `vitesse × ${TRICHES.vitesse}`].join('\n');
             images = 0;

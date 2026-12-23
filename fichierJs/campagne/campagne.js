@@ -447,7 +447,7 @@ const Campagne = (() => {
     }
 
     function cacher_ecrans() {
-        for (const e of ['choix-variante', 'mesure-overlay', 'relais-overlay', 'campagne-overlay', 'choix-perso-mission']) $(e).classList.add('hidden');
+        for (const e of ['choix-variante', 'mesure-overlay', 'regles-overlay', 'relais-overlay', 'deux-overlay', 'campagne-overlay', 'choix-perso-mission']) $(e).classList.add('hidden');
     }
 
     /* Le choix du perso, au lancement d'une mission qui se joue au choix : une carte par perso

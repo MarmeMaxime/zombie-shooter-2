@@ -74,9 +74,10 @@ function dessiner_fumee(ctx) {
 
 // De la fumée arrive sur le joueur : il est alors dessiné avant elle (ci-dessous), et non par-dessus
 // tout le reste (main.js) : elle le cache comme les zombies
-const joueur_enfume = () => fumees.some(p => Math.abs(p.x - joueur.x - joueur.taille / 2) < p.r + joueur.taille / 2 && Math.abs(p.y - joueur.y - joueur.taille / 2) < p.r + joueur.taille / 2);
+const joueur_enfume = j => fumees.some(p => Math.abs(p.x - j.x - j.taille / 2) < p.r + j.taille / 2 && Math.abs(p.y - j.y - j.taille / 2) < p.r + j.taille / 2);
 
 EXTENSIONS.push({
+    memeFige: true,
     reset() { fumigenes = []; fumees = []; },
     maj(dt) {
         const cfg = CONFIG.emeutier;
@@ -120,7 +121,7 @@ EXTENSIONS.push({
     dessiner(ctx) {
         if (!fumigenes.length && !fumees.length) return;
         const cfg = CONFIG.emeutier;
-        if (joueur_enfume() && !du_mode('joueur_derriere')) draw_joueur(ctx);
+        dessiner_joueurs(ctx, j => joueur_enfume(j) && !du_mode('joueur_derriere', j));
         for (const f of fumigenes) {
             ctx.save();
             ctx.translate(Math.round(f.x), Math.round(f.y));

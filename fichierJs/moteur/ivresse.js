@@ -18,10 +18,10 @@ const Ivresse = (() => {
     ];
     const BANDES = 256;    // l'image ondule par bandes, verticales puis horizontales
     const max = NIVEAUX.length - 1;
-    let niveau = 0, elan = 0;   // niveau : celui de la console ; sous café, c'est toujours le plus fort
+    let niveau = 0;   // celui de la console ; sous café, c'est toujours le plus fort
     let copie = null, ondulee = null;   // l'image de la partie, et celle qui ondule (on passe de l'une à l'autre)
 
-    function regler(n) { niveau = n; elan = 0; }
+    function regler(n) { niveau = n; for (const j of joueurs) j.elan = 0; }
 
     const force = () => (etat.sousCafe ? max : niveau);
 
@@ -37,9 +37,9 @@ const Ivresse = (() => {
     function direction(voulue, dt) {
         const n = NIVEAUX[force()];
         if (!n) return voulue;
-        elan += (voulue - elan) * Math.min(1, dt * n.reflexe);
-        if (!voulue && Math.abs(elan) < 0.02) elan = 0;   // arrêté pour de bon
-        return elan;
+        joueur.elan += (voulue - joueur.elan) * Math.min(1, dt * n.reflexe);
+        if (!voulue && Math.abs(joueur.elan) < 0.02) joueur.elan = 0;   // arrêté pour de bon
+        return joueur.elan;
     }
 
     function toile(ancienne, l, h) {

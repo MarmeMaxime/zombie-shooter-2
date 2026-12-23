@@ -14,6 +14,7 @@
    - electro (foudre de Lassie) : tremble et clignote avant de tomber
    - colosse (boss) : titube longtemps, tombe à genoux, s'écroule (séisme)
    - paillettes (magical girl) : tourne sur elle-même et se dissout en étoiles
+   - ballon (règle bizarre, bizarreries.js) : gonfle et s'envole
    sens : -1 = tombe vers la gauche (en avant), +1 = vers la droite (en arrière)
    hanche : hauteur de la hanche dans le sprite (fraction depuis le haut) */
 const MORTS = {
@@ -22,7 +23,8 @@ const MORTS = {
     glissade: { duree: 2.6, titube: 0, genoux: [0, 0.05], chute: [0.05, 0.28], sens: -1, recul: 0, hanche: 0.6, flaque: '#5a0808', glisse: 70 },
     electro: { duree: 2.6, titube: 0, genoux: [0.6, 0.78], chute: [0.78, 1.08], sens: -1, recul: 0, hanche: 0.6, flaque: '#5a0808', electro: 0.6 },
     colosse: { duree: 3.8, titube: 0.8, genoux: [0.8, 1.3], chute: [1.3, 1.9], sens: -1, recul: 0, hanche: 0.66, flaque: '#4a6a1a', tremble: true },
-    paillettes: { duree: 1.5 }
+    paillettes: { duree: 1.5 },
+    ballon: { duree: 3 }   // (la règle bizarre « Ballons »)
 };
 let cadavres = [];
 
@@ -33,12 +35,12 @@ function ajouter_cadavre(z) {
     // Style, couleurs, images propres à un type (TYPES_ZOMBIE.x.mort), éventuellement selon son état
     const type = TYPES_ZOMBIE[z.type];
     const propre = (typeof type.mort === 'function' ? type.mort(z) : type.mort) || {};
-    const style = propre.style || (z.foudroye ? 'electro' : 'face');
+    const style = bizarre('ballons') ? 'ballon' : propre.style || (z.foudroye ? 'electro' : 'face');
     const couleurs = style === 'paillettes' ? ['#ff6ec7', '#ffe14d', '#ffffff']
         : style === 'electro' ? ['#5ae6ff', '#c8f8ff', '#2ab8ff']
         : propre.couleurs ? propre.couleurs
         : style === 'colosse' ? ['#6a8a2a', '#8fa83e', '#3a5a1a'] : ['#8a0f0f', '#b01818', '#5a0808'];
-    const nombre = propre.particules || (style === 'colosse' ? 60 : 12);
+    const nombre = style === 'ballon' ? 0 : propre.particules || (style === 'colosse' ? 60 : 12);
     const sens = MORTS[style].sens || 1;
     const particules = Array.from({ length: nombre }, () => ({
         x: z.x + z.taille / 2, y: z.y + z.taille * 0.4,
@@ -160,13 +162,31 @@ function dessiner_corps_articule(ctx, c, p) {
     ctx.restore();
 }
 
+// Ballons : il gonfle, ses pieds quittent le sol, et il s'en va en se balançant
+function envoler(ctx, c) {
+    const gonfle = lisse(entre(c.age, 0, 0.45)), vol = Math.max(0, c.age - 0.35), haut = 60 * vol + 45 * vol * vol, t = c.taille;
+    ctx.save();
+    ctx.globalAlpha = 0.3 * Math.max(0, 1 - haut / 150);
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    ctx.ellipse(c.x + t / 2, c.y + t - 2, t * 0.32, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.translate(c.x + t / 2 + Math.sin(vol * 3) * 9, c.y + t / 2 - haut);
+    ctx.rotate(Math.sin(vol * 2.4) * 0.22);
+    ctx.scale(1 + 0.75 * gonfle + 0.05 * Math.sin(c.age * 9), 1 + 0.25 * gonfle);
+    ctx.drawImage(image_filtree(c.images[c.etape], c.age < 0.08 ? 'brightness(3)' : ''), -t / 2, -t / 2, t, t);
+    ctx.restore();
+}
+
 function draw_cadavres(ctx) {
     for (const c of cadavres) {
         const m = MORTS[c.style];
         const fin = m.duree - 0.5;
         const alpha = c.age < fin ? 1 : 1 - entre(c.age, fin, m.duree);
 
-        if (c.style === 'paillettes') {
+        if (c.style === 'ballon') envoler(ctx, c);
+        else if (c.style === 'paillettes') {
             // Magical girl : tourne sur elle-même en s'élevant, puis se dissout de haut en bas
             const coupe = c.taille * entre(c.age, 0.5, 1.3);
             ctx.save();

@@ -751,10 +751,14 @@ const EffetsLoot = (() => {
 
 /* =========================================================================
    INTERFACE : écran des caisses (roulette et café) ; le vestiaire est dans vestiaire.js
+   Au repos, on voit tout le comptoir de Monsieur Andrée (comptoir.js). On achète : il
+   secoue la caisse, la roulette descend devant, et bien après le résultat elle remonte :
+   ce qu'on a gagné est posé sur la caisse.
    ========================================================================= */
 const LootUI = (() => {
     const LARGEUR_CASE = 72;      // largeur d'une case + marge, en px
     const INDEX_GAGNANT = 34;
+    const DUREE = 4.2, RETOUR = 8;   // la roulette tourne, puis le comptoir revient (en s, après le résultat)
     let enCours = false;
     let ouvertures = 0;   // écran des caisses ouvert combien de fois (la musique qui revient après la fanfare)
 
@@ -777,7 +781,7 @@ const LootUI = (() => {
     function case_roulette(objet, balise = 'div') {
         const div = document.createElement(balise);
         div.className = 'loot-case';
-        div.style.borderColor = objet.rarete.couleur;
+        div.style.color = div.style.borderColor = objet.rarete.couleur;
         div.style.background = `linear-gradient(to top, ${objet.rarete.couleur}55, #151515 70%)`;
         div.appendChild(apercu(objet));
         return div;
@@ -852,25 +856,22 @@ const LootUI = (() => {
     let syllabes = null;      // le rythme de sa voix
     // Son portrait et une phrase dans la zone z (clic : ce qui arrive si on clique dessus)
     function dire(z, phrase, { protip = false, clic = null } = {}) {
-        const bloc = document.createElement('div'), visage = document.createElement('img'), texte = document.createElement('p'), nom = document.createElement('b');
+        const bloc = document.createElement('div'), texte = document.createElement('p'), nom = document.createElement('b');
         bloc.className = 'replique';
-        visage.src = Cafe.PORTRAITS.repos;
-        visage.alt = '';
         nom.textContent = T('Monsieur Andrée') + (protip ? ' · 💡 ' + T('Protip') : '');
         texte.append(nom, phrase);
-        bloc.append(visage, texte);
+        Andree.humeur('calme');
+        bloc.append(Andree.portrait(), texte);
         if (clic) bloc.addEventListener('click', clic);
         z.style.color = '';
         z.replaceChildren(bloc);
         // Une syllabe, un mouvement de bouche ; il se tait si sa phrase n'est plus à l'écran
-        let reste = Math.min(14, Math.ceil(texte.lastChild.length / 5)) * 2;
-        Cafe.parler(reste * 0.075);
+        let reste = Math.min(14, Math.ceil(texte.lastChild.length / 5));
+        Andree.parler(reste * 0.15);
         clearInterval(syllabes);
         syllabes = setInterval(() => {
-            if (--reste < 0 || !bloc.offsetParent) { clearInterval(syllabes); visage.src = Cafe.PORTRAITS.repos; return; }
-            visage.src = reste % 2 ? Cafe.PORTRAITS.parle : Cafe.PORTRAITS.repos;
-            if (reste % 2) SonLoot.voix();
-        }, 75);
+            if (--reste < 0 || !bloc.offsetParent) { clearInterval(syllabes); Andree.taire(); } else SonLoot.voix();
+        }, 150);
     }
     const parler = liste => dire($('loot-resultat'), T(piocher(liste)), { protip: liste === 'protips', clic: bavarder });
     const dit = phrase => dire($('loot-resultat'), phrase, { clic: bavarder });   // une phrase précise (cafe_bizarre.js)
@@ -879,8 +880,32 @@ const LootUI = (() => {
     function bavarder() {
         if (enCours) return;
         Cafe.ranger();
+        comptoir('repos');
         parler(++bavardages % 3 ? onglet : 'protips');
     }
+
+    /* ---------- Les deux scènes ---------- */
+    // Où en est la roulette : 'repos' (on voit tout le comptoir), 'range' (elle attend au-dessus), 'devant',
+    // 'remonte', puis 'pose' (ce qu'on a gagné est sur la caisse, surtout pas avant). styles.css fait le reste.
+    let retour = null;
+    function comptoir(etape) {
+        clearTimeout(retour);
+        $('loot-overlay').dataset.comptoir = etape;
+        if (etape === 'repos' || etape === 'range') $('loot-fenetre').classList.remove('loot-revele');
+        if (etape === 'remonte') retour = setTimeout(comptoir, 400, 'pose');
+    }
+    // Les objets de la scène se touchent à la souris ; Monsieur Andrée, lui, se met à parler
+    function animer_scene(toile, scene) {
+        const sous = e => { const b = toile.getBoundingClientRect(), x = (e.clientX - b.left) / b.width; return [enCours ? null : scene.viser(x, (e.clientY - b.top) / b.height), x]; };
+        toile.addEventListener('mousemove', e => { toile.style.cursor = sous(e)[0] ? 'pointer' : ''; });
+        toile.addEventListener('click', e => {
+            const [chose, x] = sous(e);
+            if (chose) chose[0] ? scene.toucher(chose, x) : bavarder();
+        });
+        // (rien ne bouge ni ne grogne derrière une autre fenêtre : la boutique premium, le vestiaire…)
+        return () => animer_toile(toile, dt => { if ([...document.querySelectorAll('.modale:not(.hidden)')].at(-1) === $('loot-overlay')) scene.image(toile, dt); });
+    }
+    const SCENES = { caisse: animer_scene($('caisse-scene'), Comptoir), cafe: animer_scene($('cafe-scene'), Cafe) };
 
     function choisir_onglet(nom) {
         if (enCours) return;
@@ -892,7 +917,8 @@ const LootUI = (() => {
         $('onglet-cafe').classList.toggle('actif', cafe);
         $('loot-titre').textContent = T(cafe ? 'RÉSERVE DU TORRÉFACTEUR' : 'CAISSE DE RAVITAILLEMENT DOUTEUSE');
         Cafe.ranger();
-        if (cafe) Cafe.montrer($('cafe-scene'), Loot.grains);
+        comptoir('repos');
+        SCENES[nom]();
         parler(nom);
     }
 
@@ -911,9 +937,10 @@ const LootUI = (() => {
         enCours = true;
         maj_soldes();
         parler('attenteCafe');
+        Andree.humeur('attente');
         SonLoot.ouverture();
-        SonLoot.suspense(4.2);
-        Cafe.moudre({ image: Loot.sprites_skin(o.perso, o.skin).arret, filtre: o.filtre, anime: o.anime }, o.rarete.couleur);
+        SonLoot.suspense(DUREE);
+        Cafe.moudre({ image: Loot.sprites_skin(o.perso, o.skin).arret, filtre: o.filtre, anime: o.anime, couleur: o.rarete.couleur });
         fin_ouverture(() => {
             ecrire_resultat({ ...o, nom: `${o.nom} · ${CONFIG.personnages[o.perso].nom}` }, res.doublon
                 ? T('Vous aviez déjà tout. Beau joueur, Monsieur Andrée rend {n} grains.', { n: LOOT.cafe.compensation }) : o.texte, !res.doublon);
@@ -942,6 +969,16 @@ const LootUI = (() => {
         return b;
     }
 
+    // Le résultat d'une caisse, à droite de son portrait qui réagit
+    function a_cote_de_lui(...elements) {
+        const bloc = document.createElement('div'), texte = document.createElement('div'), visage = Andree.portrait();
+        bloc.className = 'resultat';
+        visage.addEventListener('click', bavarder);
+        texte.append(...elements);
+        bloc.append(visage, texte);
+        $('loot-resultat').replaceChildren(bloc);
+    }
+
     // Le titre à la couleur de la rareté, puis une phrase
     function ecrire_resultat(o, texte, nouveau) {
         const zone = $('loot-resultat'), titre = document.createElement('strong');
@@ -950,7 +987,7 @@ const LootUI = (() => {
         if (nouveau) titre.append(bouton_equiper(o));
         const detail = document.createElement('span');
         detail.textContent = texte;
-        zone.replaceChildren(titre, detail);
+        if (onglet === 'cafe') zone.replaceChildren(titre, detail); else a_cote_de_lui(titre, detail);
     }
 
     function afficher_resultat(res) {
@@ -967,8 +1004,12 @@ const LootUI = (() => {
         Succes.apres_caisse(o);
     }
 
-    // Le cadre prend la couleur de la rareté, la case gagnante s'illumine, le son et les effets suivent
+    // Le cadre prend la couleur de la rareté, la case gagnante s'illumine, le son et les effets suivent ;
+    // la roulette remonte un moment après
     function reveler(o) {
+        tirage.fin = performance.now();
+        $('loot-gain').replaceChildren(case_roulette(o));
+        retour = setTimeout(comptoir, RETOUR * 1000, 'remonte');
         const fenetre = $('loot-fenetre');
         fenetre.style.setProperty('--couleur-loot', o.rarete.couleur);
         relancer(fenetre, 'loot-revele');
@@ -981,9 +1022,7 @@ const LootUI = (() => {
     // Plusieurs caisses d'un coup : un résumé par rareté, puis tout le butin en petites cases
     const ORDRE_RARETES = ['unique', 'mythique', 'legendaire', 'epique', 'rare', 'commun'];
     function afficher_lot(lot, meilleur) {
-        const zone = $('loot-resultat');
-        zone.replaceChildren();
-        zone.style.color = meilleur.objet.rarete.couleur;
+        $('loot-resultat').style.color = meilleur.objet.rarete.couleur;
         const titre = document.createElement('strong');
         const parRarete = ORDRE_RARETES.map(id => [Loot.rarete(id), lot.filter(r => r.objet.rarete.id === id).length]).filter(([, n]) => n);
         titre.textContent = parRarete.map(([r, n]) => `${r.nom} ×${n}`).join(' · ');
@@ -1009,26 +1048,45 @@ const LootUI = (() => {
             }
             grille.appendChild(c);
         }
-        zone.append(titre, detail, grille);
+        a_cote_de_lui(titre, detail, grille);
         reveler(meilleur.objet);
         for (const r of lot) Succes.apres_caisse(r.objet);
     }
 
-    // Cliquetis à chaque case qui passe sous le curseur
-    function suivre_roulette(bande, largeurFenetre, debut) {
+    // Le tirage en cours : { objets: ceux de la bande, res: le gagnant, debut, fin: l'heure du résultat }
+    let tirage = null;
+    const niveau = o => ORDRE_RARETES.length - 1 - ORDRE_RARETES.indexOf(o.rarete.id);   // de 0 (commun) à 5 (unique)
+    // Ce qu'il en pense : son monocle saute, un sourcil se lève, il range discrètement le doublon…
+    // et si un bien plus bel objet est passé à une case près, il a d'abord mal pour nous
+    function reagir(rate, age) {
+        const { objet, doublon } = tirage.res;
+        Andree.humeur(niveau(objet) >= 3 ? 'monocle' : rate && age < 1.6 ? 'presque' : objet.type === 'dechet' ? 'sourcil' : doublon ? 'doublon' : 'calme');
+    }
+    // Pendant que la roulette tourne, puis tant qu'elle reste devant : un cliquetis à chaque case qui passe
+    // sous le curseur, ce qui vaut cher luit en s'approchant, et celui qu'on a raté d'une case bat encore un moment
+    function suivre_roulette(largeurFenetre) {
+        const t = tirage, cases = [...$('loot-bande').children], centre = largeurFenetre / 2, gagnant = niveau(t.res.objet);
+        const chers = t.objets.flatMap((o, i) => (niveau(o) >= 3 ? [i] : []));
+        const rates = chers.filter(i => Math.abs(i - INDEX_GAGNANT) === 1 && niveau(t.objets[i]) > gagnant);
+        const borner = v => Math.max(0, Math.min(1, v));
         let derniere = -1;
-        const centre = largeurFenetre / 2;
-        function boucle_tick() {
-            if (!enCours) return;
-            const m = new DOMMatrixReadOnly(getComputedStyle(bande).transform);
-            const index = Math.floor((centre - m.m41 - 4) / LARGEUR_CASE);
-            if (index !== derniere && index >= 0) {
-                derniere = index;
-                SonLoot.tick(Math.min(1, (performance.now() - debut) / 4200));
+        requestAnimationFrame(function image() {
+            if (t !== tirage || $('loot-overlay').dataset.comptoir !== 'devant') return;
+            const age = (performance.now() - (t.fin || t.debut)) / 1000;
+            if (t.fin) {
+                for (const i of chers) cases[i].style.setProperty('--luit', rates.includes(i) ? borner((RETOUR - age) / 1.5) * (0.55 + 0.45 * Math.cos(age * 7)) : 0);
+                reagir(rates.length > 0, age);
+            } else {
+                const x = new DOMMatrixReadOnly(getComputedStyle($('loot-bande')).transform).m41, index = Math.floor((centre - x - 4) / LARGEUR_CASE);
+                if (index !== derniere && index >= 0) {
+                    derniere = index;
+                    SonLoot.tick(Math.min(1, age / DUREE));
+                }
+                for (const i of chers) cases[i].style.setProperty('--luit', borner((age - 1.8) / 1.2) * borner(1 - Math.abs(x + i * LARGEUR_CASE + 36 - centre) / 150));
+                Andree.tendre(borner((age - 1.6) / 2));
             }
-            requestAnimationFrame(boucle_tick);
-        }
-        requestAnimationFrame(boucle_tick);
+            requestAnimationFrame(image);
+        });
     }
 
     function ouvrir_caisse(nombre = 1) {
@@ -1041,23 +1099,28 @@ const LootUI = (() => {
         enCours = true;
         maj_soldes();
         parler('attenteCaisse');
-        $('loot-fenetre').classList.remove('loot-revele');
+        Andree.tendre(0);
+        Andree.humeur('attente');
+        Comptoir.secouer();
         SonLoot.ouverture();
-        SonLoot.suspense(4.2);
+        SonLoot.suspense(DUREE);
         EffetsLoot.trembler(1);
 
         // Bande de faux objets, avec le vrai à l'index gagnant
         const bande = $('loot-bande');
         bande.style.transition = 'none';
         bande.style.transform = 'translateX(0)';
-        const cases = [];
+        tirage = { objets: [], res, debut: performance.now(), fin: 0 };
         for (let i = 0; i < INDEX_GAGNANT + 6; i++) {
             // Quelques légendaires « presque gagnés » juste à côté, comme dans les vrais jeux
             const faux = (i === INDEX_GAGNANT + 1 || i === INDEX_GAGNANT - 1) && Math.random() < 0.6
                 ? Loot.tirer_objet(true) : Loot.tirer_objet();
-            cases.push(case_roulette(i === INDEX_GAGNANT ? res.objet : faux));
+            tirage.objets.push(i === INDEX_GAGNANT ? res.objet : faux);
         }
-        bande.replaceChildren(...cases);
+        bande.replaceChildren(...tirage.objets.map(o => case_roulette(o)));
+        comptoir('range');
+        void bande.offsetWidth;
+        comptoir('devant');   // elle descend une fois qu'on a vu la caisse trembler (styles.css)
 
         const decalage = Math.random() * (LARGEUR_CASE - 20) - (LARGEUR_CASE - 20) / 2;
 
@@ -1065,9 +1128,10 @@ const LootUI = (() => {
             // Mesuré ici, une fois l'écran affiché et mis en page
             const largeurFenetre = $('loot-fenetre').clientWidth || 600;
             const cible = INDEX_GAGNANT * LARGEUR_CASE - largeurFenetre / 2 + LARGEUR_CASE / 2 + 4 + decalage;
-            bande.style.transition = 'transform 4.2s cubic-bezier(0.08, 0.6, 0.12, 1)';
+            bande.style.transition = `transform ${DUREE}s cubic-bezier(0.08, 0.6, 0.12, 1)`;
             bande.style.transform = `translateX(${-cible}px)`;
-            suivre_roulette(bande, largeurFenetre, performance.now());
+            tirage.debut = performance.now();
+            suivre_roulette(largeurFenetre);
         }));
 
         fin_ouverture(() => { if (lot.length > 1) afficher_lot(lot, res); else afficher_resultat(res); });
@@ -1105,7 +1169,6 @@ const LootUI = (() => {
     $('btn-grain').addEventListener('click', () => echanger(1));
     $('btn-grains-max').addEventListener('click', () => echanger(grains_achetables()));
     $('btn-moudre').addEventListener('click', moudre);
-    $('cafe-scene').addEventListener('click', bavarder);
     for (const i of document.querySelectorAll('[data-dessin]')) i.src = Cafe.IMAGES[i.dataset.dessin];
     $('btn-close-loot').addEventListener('click', () => {
         if (enCours) return;

@@ -4,18 +4,24 @@
 const canvas = document.getElementById('jeu');
 
 /* ---------- Le mode de jeu en cours ----------
-   Classique n'a pas de module ; les autres en ont un : Vagues (vagues.js), Campagne (campagne.js),
-   Boss à la chaîne (chaine_boss.js), Partie sur mesure (sur_mesure.js) et Relais (relais.js).
+   Chacun a son module : Classique (surprises.js), Vagues (vagues.js), Campagne (campagne.js),
+   Boss à la chaîne (chaine_boss.js), Partie sur mesure (sur_mesure.js), Relais (relais.js), À deux (duo.js) et Boxe (boxe_a_deux.js).
    Le moteur demande au mode ce qui change chez lui (son décor, son miroir, sa fin de mission…)
    par du_mode('decor'), sans tester le mode lui-même : un mode qui n'a pas la fonction ne fait rien.
    (Ils sont chargés après ce fichier : on ne les lit qu'au moment de l'appel.) */
-const MODES = { vagues: () => Vagues, campagne: () => Campagne, chaine: () => ChaineBoss, mesure: () => SurMesure, relais: () => Relais };
-// Les monstres, les boss et la nuit y viennent tout seuls (le Relais ne change que celui qui joue)
-const comme_classique = () => etat.variante === 'classique' || etat.variante === 'relais';
+const MODES = { classique: () => Classique, vagues: () => Vagues, campagne: () => Campagne, chaine: () => ChaineBoss, mesure: () => SurMesure, relais: () => Relais, duo: () => Duo, duel: () => Duel, boxe: () => BoxeADeux };
+// Les monstres, les boss et la nuit y viennent tout seuls (le Relais et le mode à deux ne changent que ceux qui jouent)
+const comme_classique = () => ['classique', 'relais', 'duo', 'duel'].includes(etat.variante);
+// Tenir longtemps à plusieurs n'est l'exploit de personne en particulier : seules les victimes comptent, à celui qui a tiré
+const collectif = () => ['relais', 'duo', 'duel'].includes(etat.variante);
 function du_mode(nom, ...args) {
     const module = MODES[etat.variante] && MODES[etat.variante]();
     return module && module[nom] ? module[nom](...args) : undefined;
 }
+// Rien que pour s'amuser : ni crânes, ni succès, ni défis, ni records
+const sans_recompense = variante => variante === 'mesure' || variante === 'boxe';
+// Le combat de boxe en cours (il remplace alors tout le reste) : celui de la campagne (boxe.js), ou le mode Boxe
+const ring_en_cours = () => (typeof Boxe !== 'undefined' && Boxe.actif() ? Boxe : etat.variante === 'boxe' && BoxeADeux.actif() ? BoxeADeux : null);
 const ctx = canvas.getContext('2d', { alpha: false });   // opaque (le décor couvre tout) : moins de travail pour l'affichage
 
 
@@ -72,19 +78,21 @@ function dessiner() {
 
     ctx.imageSmoothingEnabled = false;    // tout est en pixel art : net, sans flou
     ctx.drawImage(fond, 0, 0, MONDE.largeur, MONDE.hauteur);
-    if (typeof Boxe !== 'undefined' && Boxe.actif()) { Boxe.dessiner(ctx); return dessiner_effets_ecran(ctx); }   // le ring, la foule, les deux boxeurs
+    const ring = ring_en_cours();
+    if (ring) { ring.dessiner(ctx); return dessiner_effets_ecran(ctx); }   // le ring, la foule, les deux boxeurs
     du_mode('dessiner_sol', ctx);   // le camion à escorter…
     draw_zombies(ctx);
     draw_balles(ctx);
-    draw_pouvoir(ctx);
+    chacun(() => draw_pouvoir(ctx));
     du_mode('dessiner_bulle', ctx);   // celui qui vient de prendre le relais
-    if (!joueur_enfume() && !du_mode('joueur_derriere')) draw_joueur(ctx);   // (dans la fumée ou derrière un train, il est déjà dessiné, dessous : emeutier.js, surprises.js)
+    dessiner_joueurs(ctx, j => !joueur_enfume(j) && !du_mode('joueur_derriere', j));   // (dans la fumée ou derrière un train, il est déjà dessiné, dessous : emeutier.js, surprises.js)
     du_mode('dessiner_nuit', ctx);   // une mission de nuit
     du_mode('dessiner_dessus', ctx);   // les charges en vol, les sous-titres…
     Nuit.dessiner(ctx);   // Classique et Vagues : la nuit qui tombe de temps en temps
     TenuesUniques.dessiner_pluie(ctx);   // l'Orage de la Renarde céleste : elles éclairent la nuit
     du_mode('dessiner_alerte', ctx);   // le train qui arrive : on doit la voir même de nuit
-    draw_flash_pouvoir(ctx);
+    du_mode('dessiner_devant', ctx);   // à deux, leurs numéros
+    chacun(() => draw_flash_pouvoir(ctx));
     for (const calque of TRICHES.calques) calque(ctx);
     dessiner_effets_ecran(ctx);
 }
@@ -153,6 +161,7 @@ function mettre_en_pause(valeur, ecran = true) {
     if (valeur) {
         if (idAnimation !== null) cancelAnimationFrame(idAnimation);
         idAnimation = null;
+        if (du_mode('deux')) { ADeux.rendre_souris(); ADeux.attendre(ecran_pause, 600); }
         if (ecran) { Son.suspendreMusique(); Son.pauseBoucles(true); }   // quand le Sergent parle, la musique continue
         if (typeof suspendre_voix_diva === 'function') suspendre_voix_diva();   // (elle reprendra où en est son chant)
     } else {
@@ -162,6 +171,7 @@ function mettre_en_pause(valeur, ecran = true) {
         dernierInstant = performance.now();   // pas de « saut » de temps à la reprise
         if (idAnimation !== null) cancelAnimationFrame(idAnimation);   // (jamais deux boucles)
         idAnimation = requestAnimationFrame(boucle);
+        ADeux.reprendre();
     }
 }
 
@@ -233,8 +243,10 @@ document.addEventListener('keydown', e => {
     if (etat.enCours && Vagues.enBoutique()) return;        // la boutique est ouverte (etat.enCours d'abord : une touche pendant le chargement)
     // Les réglages sont ouverts (la partie reste en pause dessous)
     if (!document.getElementById('options-overlay').classList.contains('hidden')) return;
-    if (Touches.action(e.code) === 'pause' && (etat.enCours || scene_en_cours()) && !e.repeat) {
+    const pause = Touches.action(e.code) === 'pause' || (e.code === 'KeyP' && du_mode('touches'));
+    if (pause && (etat.enCours || scene_en_cours()) && !e.repeat) {
         e.preventDefault();
+        if (ADeux.vient_de_sortir() || ecran_pause.inert) return;
         if (ecran_pause.classList.contains('hidden')) ouvrir_pause(); else fermer_pause();
     }
 });
@@ -273,7 +285,7 @@ function avec_confirmation(id, action) {
         texte = null;
     };
     bouton.addEventListener('click', e => {
-        if (texte !== null || !etat.enCours || etat.tuto || etat.variante === 'mesure' || mission_finie()) { oublier(); action(); return; }
+        if (texte !== null || !etat.enCours || etat.tuto || sans_recompense(etat.variante) || mission_finie()) { oublier(); action(); return; }
         texte = bouton.textContent;
         bouton.textContent = T('SÛR ? CLIQUE ENCORE');
         bouton.classList.add('a-confirmer');
@@ -305,12 +317,16 @@ avec_confirmation('btn-pause-menu', () => {
 // Bandeau animé au centre de l'écran (vagues, nuit, objets ; mission : en plus petit)
 function afficher_bandeau(texte, mission = false) {
     const b = document.getElementById('bandeau-vague');
+    etat.bandeau = etat.temps;
     b.textContent = texte;
     b.classList.remove('hidden');
     b.classList.toggle('bandeau-mission', mission);
     b.classList.toggle('long', !mission && texte.length > 20);   // plus petit : il doit tenir sur une ligne
     relancer(b, 'anime');
 }
+
+// Une annonce est encore à l'écran : la suivante attend
+const bandeau_recent = () => etat.temps - etat.bandeau < 2.5;
 
 // 84 secondes : « 1:24 »
 const minutes_secondes = s => Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0');
@@ -320,6 +336,7 @@ const maj_temps = () => { ui.temps.textContent = minutes_secondes(du_mode('chron
 
 function maj_hud() {
     ui.score.textContent = etat.score;
+    du_mode('maj_hud');   // au duel, les points de chacun
     const equipe = du_mode('vies', ui.vies);   // (au relais, des têtes à la place des cœurs)
     if (!equipe) ui.vies.textContent = etat.vies > 3 ? '❤️×' + etat.vies : '❤️'.repeat(Math.max(0, etat.vies));
     ui.vies.classList.toggle('derniere', !equipe && etat.vies === 1);
@@ -365,25 +382,30 @@ function payer_vie(plafond) {
     etat.prixVie = Math.min(plafond, Math.floor(etat.prixVie * CONFIG.multiplicateurPrixVie));
 }
 
-// Mode Vagues : les vies s'achètent uniquement entre deux vagues (vagues.js) ; au relais, jamais
-const achat_permis = () => etat.variante !== 'vagues' && etat.variante !== 'relais';
+// Mode Vagues : les vies s'achètent uniquement entre deux vagues (vagues.js) ; au relais et au duel, jamais
+const achat_permis = () => !['vagues', 'relais', 'duel'].includes(etat.variante);
 function acheter_vie() {
-    if (!etat.enCours || !achat_permis() || etat.score < etat.prixVie) return;
+    if (!etat.enCours || !achat_permis() || bizarre('verre') || etat.score < etat.prixVie) return;
     payer_vie(CONFIG.prixVieMax);
     maj_hud();
 }
 
-function perdre_vie() {
+// Une attaque part : dessous(j) dit si ce joueur est dedans. Une seule vie en moins, même s'ils sont deux dessous
+// (au duel, chacun paie) ; rend true si elle a touché quelqu'un
+function frapper(dessous) {
+    const touches = joueurs.filter(dessous);
+    if (touches.length) perdre_vie(touches);
+    return touches.length > 0;
+}
+// touches : ceux qui prennent le coup (tous, si un monstre est passé)
+function perdre_vie(touches = joueurs) {
     if (!etat.enCours) return;
+    const sursaut = () => { for (const j of touches) joueur_touche(j); };
     // Mission de campagne déjà finie (camion détruit, boss passé) : son débriefing s'ouvre, on ne meurt plus
     if (du_mode('termine')) return;
     if (du_mode('intouchable')) return;   // il vient de prendre le relais
-    if (etat.tuto) {   // entraînement : on montre le coup, sans retirer de vie
-        Son.effet('degat');
-        joueur_touche();
-        return;
-    }
-    if (TRICHES.invincible) { Son.effet('degat'); joueur_touche(); return; }
+    if (du_mode('perd', touches)) return;   // au duel, des points
+    if (etat.tuto || TRICHES.invincible) { Son.effet('degat'); sursaut(); return; }   // (entraînement : on montre le coup, sans retirer de vie)
     // Mode Vagues : le gilet pare-balles encaisse le coup à sa place
     if (du_mode('gilet')) return;
     etat.vies--;
@@ -392,7 +414,7 @@ function perdre_vie() {
     Son.effet('degat');
     Son.vibrer(1, 200);
     Missions.degat();
-    joueur_touche();
+    sursaut();
     // (mode Vagues : la trousse de secours relève le joueur une fois ; au relais, le suivant prend sa place)
     if (etat.vies <= 0 && !du_mode('trousse') && !du_mode('releve')) game_over();
 }
@@ -427,11 +449,14 @@ function avancer_partie(dt) {
         if (!etat.tuto) Succes.seconde();   // l'entraînement ne compte pas
     }
 
-    // Mise à jour (un combat de boxe de la campagne remplace le tir : boxe.js)
-    if (typeof Boxe !== 'undefined' && Boxe.actif()) Boxe.maj(dt);
+    // Mise à jour (un combat de boxe remplace le tir)
+    const ring = ring_en_cours();
+    if (ring) ring.maj(dt);
     else {
-        update_joueur(dt, MONDE.hauteur);
-        update_pouvoir(dt);
+        chacun(() => { update_joueur(dt, MONDE.hauteur); update_pouvoir(dt); });
+        TenuesUniques.maj_pluie(dt);
+        du_mode('toujours', dt);
+        if (!etat.enCours) return;   // (le train de l'heure de pointe a pris la dernière vie)
         update_balles(dt, MONDE.largeur, MONDE.hauteur);
         update_zombies(dt, MONDE.largeur, MONDE.hauteur, etat.temps);
         Nuit.maj(dt);
@@ -454,9 +479,13 @@ function arreter_boucle() {
 function init_game(mode, perso, tuto = false, variante = 'classique', mission = null) {
     arreter_boucle(); // garantit qu'une seule boucle tourne à la fois
     redimensionner();   // le canvas est affiché : la vraie largeur du monde, avant de placer quoi que ce soit
+    joueurs.length = 1;   // (celui de la dernière partie à deux s'en va)
+    incarner(joueurs[0]);
+    Object.assign(joueur, { victimes: 0, tues: {}, points: 0, surBoss: 0, repit: 0 });
+    if (variante === 'duo' || variante === 'duel') perso = Duo.equipe()[0];
     if (variante === 'relais') perso = Relais.equipe_choisie()[0];   // (même quand on rejoue : le premier, pas le dernier tombé)
 
-    const sousCafe = !tuto && Sauvegarde.donnees.sousCafe;
+    const sousCafe = !tuto && variante !== 'boxe' && Sauvegarde.donnees.sousCafe;
     Object.assign(etat, {
         sousCafe,
         enCours: true,
@@ -474,8 +503,9 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
         victoire: false,
         offert: 0,              // points tombés du ciel (surprises.js) : ils se dépensent, mais ne font pas de crânes
         // une partie trichée ne compte ni pour les records, ni pour les succès (et sur mesure, rien ne compte jamais)
-        triche: triches_actives() || (variante === 'mesure' && !tuto),
+        triche: triches_actives() || (sans_recompense(variante) && !tuto),
         vague: 0,
+        bandeau: -9,            // quand la dernière annonce est passée
         vies: CONFIG.viesDepart,
         temps: 0,
         prixVie: CONFIG.prixVieDepart,
@@ -503,7 +533,9 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
 
     Vagues.arreter();
     Campagne.arreter();
+    BoxeADeux.arreter();
     du_mode('demarrer');
+    ADeux.installer();
     redimensionner();   // le canvas vient de s'afficher : on prend la taille de l'écran
     dessiner();   // tout de suite : sinon la dernière image de la partie d'avant (ses restes) s'affiche un instant
     dernierInstant = performance.now();
@@ -523,11 +555,12 @@ function quitter_partie() {
     if (typeof Tutoriel !== 'undefined') Tutoriel.arreter();
     if (typeof Instructeur !== 'undefined') Instructeur.cacher();
     relacher_commandes();
+    ADeux.ranger();
     Son.arreterMusique();
 }
 
 // Les points qui deviennent des crânes : ce qui reste, sans les points offerts (on dépense ceux-là d'abord)
-const points_en_cranes = () => (etat.variante === 'mesure' ? 0 : Math.min(etat.score, Math.max(etat.gagnes, etat.score - etat.offert)));
+const points_en_cranes = () => (sans_recompense(etat.variante) || etat.variante === 'duel' ? 0 : Math.min(etat.score, Math.max(etat.gagnes, etat.score - etat.offert)));
 
 function game_over() {
     quitter_partie();
@@ -543,6 +576,7 @@ function game_over() {
     remplir_bilan();   // … qui apparaissent donc dans le bilan
     ui.gameOver.classList.remove('hidden');
     ouvertureFin = performance.now();
+    if (du_mode('deux')) { ouvertureFin += 600; ADeux.attendre(ui.gameOver, 1200); }   // (l'autre tirait encore)
 }
 
 // Titre et texte de l'écran de fin : ceux d'origine (gardés au premier affichage,
@@ -554,9 +588,10 @@ function habiller_fin() {
     FIN_ORIGINE ??= { titre: carte.querySelector('h2').innerHTML, texte: carte.querySelector('.game-over-text').innerHTML };
     carte.querySelector('h2').innerHTML = FIN_ORIGINE.titre;
     carte.querySelector('.game-over-text').innerHTML = FIN_ORIGINE.texte;
-    carte.classList.remove('victoire', 'secrete');
+    carte.classList.remove('victoire', 'secrete', 'fin-deux');
     document.getElementById('btn-mission-suivante').classList.add('hidden');
     document.getElementById('btn-retour-campagne').classList.add('hidden');
+    document.getElementById('btn-echanger').classList.add('hidden');
     document.getElementById('btn-retry').firstChild.textContent = T('RÉESSAYER') + ' ';
     document.getElementById('final-secondes').classList.remove('hidden');
     du_mode('fin');
@@ -598,7 +633,7 @@ function remplir_bilan() {
 }
 
 // La même partie, depuis le début (écran de fin, ou RECOMMENCER dans la pause)
-const rejouer = () => init_game(etat.mode, etat.perso, false, etat.variante, etat.mission);
+const rejouer = () => init_game(etat.mode, du_mode('premier') || etat.perso, false, etat.variante, etat.mission);
 document.getElementById('btn-retry').addEventListener('click', rejouer);
 
 // Raccourcis de l'écran de fin : Entrée pour réessayer, Échap pour le menu. Une courte

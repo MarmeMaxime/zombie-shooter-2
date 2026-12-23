@@ -5,6 +5,7 @@
    monstres déjà découverts ; un boss par minute s'il en a invité.
    C'est pour s'amuser : la partie ne rapporte rien et ne compte pour rien
    (etat.triche est vrai dès le départ, et points_en_cranes rend 0 : main.js).
+   Et par-dessus, si on veut, des règles bizarres (bizarreries.js).
    Les réglages restent d'une fois sur l'autre (Sauvegarde.donnees.surMesure).
    ========================================================================= */
 const SurMesure = (() => {
@@ -59,6 +60,7 @@ const SurMesure = (() => {
     /* ---------- La partie ---------- */
     let speciaux = [], lesBoss = [], normaux = true, facteur = 1, place = LIEUX[0];
     let chrono = 0, prochain = 0, rangBoss = 0;
+    let premier = null;   // qui a commencé (la Roulette en change) : on rejoue avec lui
     const entre_boss = seuls => (normaux || speciaux.length ? ENTRE_BOSS : seuls);
 
     function demarrer() {
@@ -71,7 +73,9 @@ const SurMesure = (() => {
         chrono = 1;
         rangBoss = 0;
         prochain = entre_boss(2);
+        premier = joueur.perso;
         Nuit.regler(S().nuit, place.id === 'metro' ? NEONS_METRO : null);
+        Bizarreries.demarrer();
     }
 
     // Appelée à chaque image à la place des apparitions du mode classique (zombie.js)
@@ -80,9 +84,11 @@ const SurMesure = (() => {
         if (lesBoss.length && (prochain -= dt) <= 0) {
             faire_apparaitre_boss(MONDE.largeur, MONDE.hauteur, lesBoss[rangBoss++ % lesBoss.length]);
             boss.vitesse *= facteur;
+            if (bizarre('fausse_alerte')) Bizarreries.annoncer_boss();
             prochain = entre_boss(ENTRE_BOSS_SEULS);
             return;
         }
+        if (Bizarreries.maj(dt)) return;   // une alerte, et cette fois c'était vrai
         if ((chrono -= dt) > 0 || (!normaux && !speciaux.length)) return;
         const dehors = zombies.filter(z => z.type !== 'normal').length;
         const special = speciaux.length > 0 && dehors < SPECIAUX_MAX && (!normaux || Math.random() < PART_SPECIAUX);
@@ -95,7 +101,9 @@ const SurMesure = (() => {
     function fin() { document.querySelector('#game-over-overlay .game-over-text').textContent = T('C\'était pour s\'amuser : ni crânes, ni records.'); }
 
     return {
-        demarrer, maj, fin, record: () => '', decor: () => place.decor(),
+        ...TRAIN_PARFOIS,   // (il ne vient qu'à l'heure de pointe)
+        demarrer, maj, fin, record: () => '', decor: () => place.decor(), nom_decor: () => place.id, premier: () => premier,
+        toujours: Bizarreries.toujours, tue: Bizarreries.tue, fige: Bizarreries.fige, miroir: () => Bizarreries.a('miroir'),
         // Pour l'écran des réglages (ecran_sur_mesure.js)
         MONSTRES, connu, pris, basculer, lieu, lieu_suivant, changer_nuit, vitesse_suivante,
         nuit: () => S().nuit, vitesse: () => VITESSES[rang_vitesse()].texte

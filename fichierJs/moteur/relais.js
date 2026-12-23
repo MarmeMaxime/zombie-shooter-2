@@ -30,7 +30,6 @@ const Relais = (() => {
             entre: ['Batterie pleine. À qui le tour ?', 'Le premier qui dit "va chercher", je le laisse aux zombies.', 'Ça sent le brûlé. C\'est normal, j\'arrive.']
         }
     };
-    const ORATEURS = { soldat: 'soldat', brute: 'brutus', grenadier: 'mira', lassie: 'lassie' };   // (tutoriel.js : sa tête, son nom)
     const S = () => Sauvegarde.donnees.relais;
 
     let equipe = [], tenus = [];   // qui joue, dans l'ordre, et combien de secondes chacun a tenu
@@ -60,7 +59,7 @@ const Relais = (() => {
     const nom = id => CONFIG.personnages[id].nom;
     function parler(quand) {
         const l = REPLIQUES[equipe[rang]][quand];
-        sousTitre = { qui: ORATEURS[equipe[rang]], texte: l[Math.floor(Math.random() * l.length)], t: 0 };
+        sousTitre = { qui: ORATEURS_PERSOS[equipe[rang]], texte: l[Math.floor(Math.random() * l.length)], t: 0 };
     }
     // (init_game a déjà mis en place le premier de l'équipe)
     function demarrer() {
@@ -101,27 +100,12 @@ const Relais = (() => {
     }
 
     /* ---------- Dessin ---------- */
-    // La bulle de celui qui vient d'entrer, sous lui
-    function dessiner_bulle(ctx) {
-        if (repit <= 0) return;
-        const t = joueur.taille;
-        ctx.save();
-        ctx.fillStyle = ctx.strokeStyle = '#8fe0ff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(joueur.x + t / 2, joueur.y + t / 2, t * 0.62, t * 0.66, 0, 0, Math.PI * 2);
-        ctx.globalAlpha = 0.22 + 0.08 * Math.sin(etat.temps * 9);
-        ctx.fill();
-        ctx.globalAlpha = 0.9;
-        ctx.stroke();
-        ctx.restore();
-    }
     // Sa tête, avec la tenue qu'il porte
     function tete(id, classe) {
         const c = el('canvas', classe);
         c.width = c.height = 22;
         c.title = nom(id);
-        if (typeof Instructeur !== 'undefined') Instructeur.visage(c, false, ORATEURS[id]);
+        if (typeof Instructeur !== 'undefined') Instructeur.visage(c, false, ORATEURS_PERSOS[id]);
         return c;
     }
     // Dans la barre du haut, l'équipe à la place des cœurs : celui qui joue en grand, en gris ceux qui sont tombés
@@ -159,8 +143,9 @@ const Relais = (() => {
     const record = () => (battu && avant ? '🏅 ' + T('Nouveau record à {n} : {s} (avant : {m}) !', { n: equipe.length, s: minutes_secondes(etat.temps), m: minutes_secondes(avant) }) : '');
 
     return {
-        demarrer, maj, releve, vies, fin, record, garder, dessiner_bulle, equipe_choisie, deplacer, meilleur,
+        demarrer, maj, releve, vies, fin, record, garder, equipe_choisie, deplacer, meilleur,
         dessiner_dessus: ctx => { if (sousTitre) dessiner_sous_titre(ctx, sousTitre, SOUS_TITRE); },   // (campagne.js)
+        dessiner_bulle: ctx => { if (repit > 0) dessiner_bulle_joueur(ctx, joueur); },
         intouchable: () => repit > 0,
         ont_joue: () => equipe.slice(0, rang + 1)
     };

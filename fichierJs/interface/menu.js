@@ -112,7 +112,7 @@ const ECRANS_FERMABLES = [
     ['options-overlay', 'btn-close-options'], ['premium-overlay', 'btn-close-premium'], ['vestiaire-overlay', 'btn-close-vestiaire'], ['bizarre-overlay', 'btn-bizarre-non'], ['loot-overlay', 'btn-close-loot'],
     ['perso-overlay', 'btn-close-perso'], ['missions-overlay', 'btn-close-missions'], ['bestiaire-overlay', 'btn-close-bestiaire'], ['succes-overlay', 'btn-close-succes'],
     ['stats-overlay', 'btn-close-stats'], ['save-overlay', 'btn-close-save'], ['tutorial-overlay', 'btn-close-tuto'], ['tuto-proposition', 'btn-proposition-non'],
-    ['choix-perso-mission', 'btn-close-choix-perso'], ['mesure-overlay', 'btn-close-mesure'], ['relais-overlay', 'btn-close-relais'], ['choix-variante', 'btn-close-variante'], ['campagne-overlay', 'btn-close-campagne']
+    ['choix-perso-mission', 'btn-close-choix-perso'], ['regles-overlay', 'btn-close-regles'], ['mesure-overlay', 'btn-close-mesure'], ['relais-overlay', 'btn-close-relais'], ['deux-overlay', 'btn-close-deux'], ['choix-variante', 'btn-close-variante'], ['campagne-overlay', 'btn-close-campagne']
 ];
 const ecran_ouvert = () => ECRANS_FERMABLES.find(([ecran]) => !$(ecran).classList.contains('hidden'));
 document.addEventListener('keydown', e => {
@@ -151,13 +151,14 @@ function afficher_records_variantes() {
         ? '🏅 ' + T('Record de {nom} : {n}', { nom: perso, n: ChaineBoss.duree(b.temps) })
         : T('Pas encore de record pour {perso}', { perso });
     afficher_carte_relais();
+    afficher_carte_deux();
 }
 
-function lancer_combat(variante) {
+function lancer_combat(variante, mode = difficulte_choisie) {
     $('choix-variante').classList.add('hidden');
     afficher(ecrans.menu, false);
     afficher(ecrans.jeu, true);
-    init_game(difficulte_choisie, perso_choisi, false, variante);
+    init_game(mode, perso_choisi, false, variante);
 }
 $('btn-classique').addEventListener('click', () => lancer_combat('classique'));
 $('btn-vagues').addEventListener('click', () => lancer_combat('vagues'));

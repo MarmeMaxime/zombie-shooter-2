@@ -67,12 +67,12 @@ function yeux(z) {
 // intensite : de 0 (plein jour) à 1 (nuit noire), pour que la nuit tombe en douceur
 function dessiner_lampe(ctx, neons, intensite = 1) {
     if (intensite <= 0) return;
-    const x = joueur.x + CONFIG.canon.x, y = joueur.y + CONFIG.canon.y;
-    const lumieres = [
-        { cone: true, x, y, longueur: MONDE.largeur * 0.62, angle: 0.34, force: 1 },
-        { x: joueur.x + 32, y: joueur.y + 34, r: 70, force: 0.85 }
-    ];
-    if (joueur.animTir > 0) lumieres.push({ x: x + 30, y, r: 260, force: doux(0.55) });   // éclair du coup de feu
+    const lumieres = [];
+    for (const j of joueurs) {   // (à deux, chacun a sa lampe)
+        const x = j.x + CONFIG.canon.x, y = j.y + CONFIG.canon.y;
+        lumieres.push({ cone: true, x, y, longueur: MONDE.largeur * 0.62, angle: 0.34, force: 1 }, { x: j.x + 32, y: j.y + 34, r: 70, force: 0.85 });
+        if (j.animTir > 0) lumieres.push({ x: x + 30, y, r: 260, force: doux(0.55) });   // éclair du coup de feu
+    }
     // Les néons du quai qui grésillent encore (métro)
     if (neons) {
         const t = etat.temps;
@@ -160,7 +160,7 @@ const Nuit = (() => {
         if (comme_classique()) {
             if (cible === 0) {
                 prochaine -= dt;
-                if (prochaine <= 0 && !boss) tomber();   // pas pendant un combat de boss : il est assez dur comme ça
+                if (prochaine <= 0 && !boss && !bandeau_recent()) tomber();   // pas pendant un combat de boss : il est assez dur comme ça
             } else {
                 restant -= dt;
                 if (restant <= 0 || boss) lever();   // un boss arrive : le jour se lève (pas de combat de boss dans le noir)

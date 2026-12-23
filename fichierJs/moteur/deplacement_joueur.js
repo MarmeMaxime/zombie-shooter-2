@@ -19,7 +19,7 @@ function charger_sprites(dossier) {
 const SPRITES_PERSO = {};
 for (const id in CONFIG.personnages) SPRITES_PERSO[id] = charger_sprites('persos/' + CONFIG.personnages[id].sprites);
 
-const joueur = {
+const nouveau_joueur = () => ({
     x: CONFIG.joueur.x,
     y: 200,
     taille: CONFIG.joueur.taille,
@@ -41,12 +41,33 @@ const joueur = {
     // Rien que pour les yeux : les tenues uniques (tenues_uniques.js)
     depuisTir: 99, depuisOnde: 99,   // secondes depuis son dernier tir, son dernier pouvoir (la chèvre du Vétéran sursaute)
     foreuse: 0,                      // les anglaises de Teto tournent encore, en secondes
-    energie: 0, force: 0             // les lignes du Prototype s'emballent pendant la Rafale (force : de 0 à 1)
-};
+    energie: 0, force: 0,            // les lignes du Prototype s'emballent pendant la Rafale (force : de 0 à 1)
+    elan: 0,                         // quand il glisse (ivresse.js, savonnette)
 
-// État des commandes (clavier et manette écrivent au même endroit)
-// avancer : les missions où l'on avance (chapitre 4), en même temps que monter ou descendre
-const commandes = { haut: false, bas: false, tir: false, avancer: false };
+    // État des commandes (clavier et manette écrivent au même endroit)
+    // avancer : les missions où l'on avance (chapitre 4), en même temps que monter ou descendre
+    commandes: { haut: false, bas: false, tir: false, avancer: false },
+    pouvoir: null,                   // sa jauge et ses effets (pouvoirs.js)
+
+    // À deux : ce que chacun a abattu (à la fin), ses points au duel, ce qu'il a infligé au boss du moment, son répit
+    victimes: 0, tues: {}, points: 0, surBoss: 0, repit: 0
+});
+
+/* Ceux qui jouent : un seul, sauf à deux (duo.js). joueur, commandes et pouvoir sont toujours ceux
+   du même : le premier, ou celui dont on s'occupe le temps d'avec_joueur(). */
+let joueur = nouveau_joueur(), { commandes } = joueur;
+const joueurs = [joueur];
+function incarner(j) { joueur = j; ({ commandes, pouvoir } = j); }
+function avec_joueur(j, fn) {
+    if (j === joueur) return fn(j);
+    const avant = joueur;
+    incarner(j);
+    try { return fn(j); } finally { incarner(avant); }
+}
+const chacun = fn => { for (const j of joueurs) avec_joueur(j, fn); };
+const zone_joueur = j => hitbox(j.x, j.y, j.taille);
+// Celui que vise un monstre : le plus proche de cette hauteur
+const viser = cy => joueurs.reduce((proche, j) => (Math.abs(j.y + j.taille / 2 - cy) < Math.abs(proche.y + proche.taille / 2 - cy) ? j : proche));
 
 function reset_joueur(mode, perso) {
     joueur.perso = perso;
@@ -77,18 +98,21 @@ function remplacer_joueur(id) {
 // Rien ne reste des gestes d'avant : ceux de la dernière partie (dont le flash rouge du coup qui a tué),
 // ou, au relais, ceux du perso qui vient de tomber
 function oublier_gestes() {
-    Object.assign(joueur, { tempsImage: 0, etapeMarche: 0, rechargeTir: 0, animTir: 0, touche: 0, depuisTir: 99, depuisOnde: 99, foreuse: 0, energie: 0, force: 0 });
+    Object.assign(joueur, { tempsImage: 0, etapeMarche: 0, rechargeTir: 0, animTir: 0, touche: 0, depuisTir: 99, depuisOnde: 99, foreuse: 0, energie: 0, force: 0, elan: 0 });
 }
 
 function relacher_commandes() {
-    commandes.haut = commandes.bas = commandes.tir = commandes.tirAuto = commandes.avancer = false;
-    commandes.axe = 0;
+    for (const { commandes: c } of joueurs) {
+        c.haut = c.bas = c.tir = c.tirAuto = c.avancer = false;
+        c.axe = 0;
+    }
 }
 
 function update_joueur(dt, hauteurCanvas) {
     // Déplacement : stick de la manette (analogique, -1 à 1) s'il est utilisé, sinon le clavier
     // (haut + bas en même temps = immobile)
-    const direction = Ivresse.direction((commandes.axe || ((commandes.bas ? 1 : 0) - (commandes.haut ? 1 : 0))) * (TRICHES.inverse ? -1 : 1), dt);
+    const voulue = (commandes.axe || ((commandes.bas ? 1 : 0) - (commandes.haut ? 1 : 0))) * (TRICHES.inverse || bizarre('inverse') ? -1 : 1);
+    const direction = bizarre('savonnette') ? Bizarreries.glisser(voulue, dt) : Ivresse.direction(voulue, dt);
     joueur.bouge = direction !== 0 || joueur.avance;
     joueur.y += direction * joueur.vitesse * dt;
     joueur.y = Math.max(CONFIG.margeHaut, Math.min(hauteurCanvas - CONFIG.margeBas, joueur.y));
@@ -133,7 +157,7 @@ function animer_tenue(dt) {
 const tenue_unique = () => Loot.skin_equipe(joueur.perso)?.unique;
 
 // Appelée quand le joueur perd une vie : il clignote en rouge et recule un peu
-function joueur_touche() { joueur.touche = 0.5; }
+function joueur_touche(j = joueur) { j.touche = 0.5; }
 
 /* ---------- Dessin animé du joueur ----------
    En plus des images (arrêt, tir, 8 de marche), le corps est animé en deux
@@ -153,6 +177,24 @@ function dessiner_corps(ctx, img, x, y, t, busteY) {
     ctx.drawImage(img, 0, 0, nw, nh * HANCHE_JOUEUR, x, y + busteY, t, t * HANCHE_JOUEUR);
 }
 
+// Ceux qui répondent à lesquels(j), du plus loin au plus proche : celui du bas passe devant
+function dessiner_joueurs(ctx, lesquels) {
+    for (const j of joueurs.filter(lesquels).sort((a, b) => a.y - b.y)) avec_joueur(j, () => draw_joueur(ctx));
+}
+// La bulle de celui que rien ne peut toucher : il vient de prendre le relais (relais.js), ou un coup au duel (duo.js)
+function dessiner_bulle_joueur(ctx, j) {
+    const t = j.taille;
+    ctx.save();
+    ctx.fillStyle = ctx.strokeStyle = '#8fe0ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(j.x + t / 2, j.y + t / 2, t * 0.62, t * 0.66, 0, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.22 + 0.08 * Math.sin(etat.temps * 9);
+    ctx.fill();
+    ctx.globalAlpha = 0.9;
+    ctx.stroke();
+    ctx.restore();
+}
 function draw_joueur(ctx) {
     const temps = performance.now() / 1000, tire = joueur.animTir > 0, unique = tenue_unique(), fore = unique === 'teto' && joueur.foreuse > 0;
     let img = tire ? joueur.sprites.tir : joueur.bouge ? joueur.sprites.marche[joueur.etapeMarche] : joueur.sprites.arret;

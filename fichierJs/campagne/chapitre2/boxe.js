@@ -18,8 +18,7 @@
    ========================================================================= */
 const Boxe = (() => {
     let c = null, terminer = null;   // terminer(victoire) : à la fin du combat (la mission)
-    const ECH = 2.25;              // les deux boxeurs à la même échelle (mêmes pixels à l'écran)
-    const SOL = 334;               // ligne des pieds sur le ring (unités du monde)
+    const ECH = BOXE_ECH, SOL = RING_SOL;   // (ring_boxe.js)
 
     const alea = (a, b) => a + Math.random() * (b - a);
 
@@ -31,8 +30,7 @@ const Boxe = (() => {
             b: { pv: 100, etat: 'garde', t: 0, duree: 0, cool: 0, alterne: 0, rage: 0, debutEsq: -9, frappe: false },
             g: { pv: reglages.pv, pvMax: reglages.pv, etat: 'attente', t: 0, duree: 0, serie: 0, rate: false, parfait: false,
                 feinte: false, phase: 1, combo: 0, flash: 0, bloques: 0, cri: '', criT: 0, rugir: false },
-            textes: [], eclats: [], ferveur: 0.3, prec: { tir: true, esq: true }, parfaits: 0,
-            foule: creer_foule()
+            prec: { tir: true, esq: true }, parfaits: 0, ring: creer_ring()
         };
         maj_hud_rage();
     }
@@ -52,59 +50,7 @@ const Boxe = (() => {
         texte(T('COMBAT !'), MONDE.largeur / 2, 150, '#ffd060', 26, 1.4);
     }
 
-    /* ---------- La foule ---------- */
-    // Trois rangées de spectateurs derrière le ring (plus grands en se rapprochant),
-    // et le premier rang devant, vu de dos (boxe_sprites.js)
-    function creer_foule() {
-        const gens = [], W = MONDE.largeur, F = SPRITES_BOXE.foule;
-        [[1.35, 168], [1.5, 184], [1.65, 202]].forEach(([ech, y], rang) => {
-            for (let x = -10 + rang * 11; x < W + 20; x += 24 * ech * 0.62 + Math.random() * 6) {
-                if (rang === 2 && Math.abs(x - W / 2) < 30) continue;
-                gens.push({ x, y, ech, sprite: F.gens[Math.floor(Math.random() * F.gens.length)], phase: Math.random() * 6 });
-            }
-        });
-        for (let x = 10; x < W; x += 46 + Math.random() * 16) gens.push({ x, y: 412, ech: 2.25, sprite: { bas: F.dos[Math.floor(Math.random() * F.dos.length)] }, phase: Math.random() * 6, dos: true });
-        return gens;
-    }
-
-    function dessiner_foule(ctx, devant) {
-        const t = c.t, f = c.ferveur;
-        for (const p of c.foule) {
-            if (Boolean(p.dos) !== devant) continue;
-            const saut = Math.max(0, Math.sin(t * (4 + f * 6) + p.phase)) * (1 + f * 4);
-            // Les bras levés quand ça chauffe
-            const leve = !p.dos && f > 0.45 && Math.sin(t * 3 + p.phase * 2) > 0.1;
-            const img = leve ? p.sprite.haut : p.sprite.bas, l = 24 * p.ech;
-            ctx.drawImage(img, Math.round(p.x - l / 2), Math.round(p.y - l - saut), Math.round(l), Math.round(l));
-        }
-    }
-
-    /* ---------- Le ring (cordes et poteaux : derrière, puis devant les combattants) ---------- */
-    const RING = () => ({ g: MONDE.largeur / 2 - 270, d: MONDE.largeur / 2 + 270, haut: 222, bas: 350 });
-    function cordes(ctx, devant) {
-        const R = RING(), couleurs = ['#c83030', '#ece6da', '#2a4e9a'];
-        const yBase = devant ? R.bas : R.haut;
-        for (const x of [R.g, R.d]) {
-            ctx.fillStyle = '#1a1a1e'; ctx.fillRect(x - 4, yBase - 64, 8, 66);
-            ctx.fillStyle = devant ? '#c83030' : '#2a4e9a'; ctx.fillRect(x - 5, yBase - 66, 10, 8);
-        }
-        couleurs.forEach((col, i) => {
-            const y = yBase - 56 + i * 16;
-            ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(R.g, y + 3, R.d - R.g, 3);
-            ctx.fillStyle = col; ctx.fillRect(R.g, y, R.d - R.g, 3);
-        });
-        if (!devant) {
-            // Les cordes de côté, en perspective
-            for (const [x0, x1] of [[R.g, R.g - 14], [R.d, R.d + 14]]) couleurs.forEach((col, i) => {
-                ctx.strokeStyle = col; ctx.lineWidth = 3;
-                ctx.beginPath(); ctx.moveTo(x0, R.haut - 56 + i * 16); ctx.lineTo(x1, R.bas - 56 + i * 16); ctx.stroke();
-            });
-        }
-    }
-
-    /* ---------- Textes et éclats ---------- */
-    function texte(s, x, y, couleur = '#ffffff', taille = 14, duree = 0.9) { c.textes.push({ s, x, y, couleur, taille, age: 0, duree }); }
-    function eclat(x, y, gros) { c.eclats.push({ x, y, age: 0, gros }); }
+    const texte = (...t) => c.ring.texte(...t), eclat = (...e) => c.ring.eclat(...e);
 
     /* ---------- Rage (le ★) : on réutilise la jauge du pouvoir ---------- */
     function maj_hud_rage() {
@@ -191,7 +137,7 @@ const Boxe = (() => {
         eclat(gx - 10 + alea(-6, 6), gy + alea(-10, 10), gros);
         texte('-' + n, gx + alea(-14, 14), gy - 18, couleur, gros ? 16 : 12);
         if (mot) texte(mot, gx, gy - 40, couleur, 15, 1);
-        c.ferveur = Math.min(1, c.ferveur + (gros ? 0.25 : 0.08));
+        c.ring.chauffer((gros ? 0.25 : 0.08));
         if (gros) Son.effet('foule');
         if (g.pv <= 0) ko_gorille();
     }
@@ -249,7 +195,7 @@ const Boxe = (() => {
                     if (g.parfait) c.parfaits++;                    // (succès « Danse avec le gorille »)
                     texte(g.parfait ? T('PARFAIT !') : T('ESQUIVÉ !'), MONDE.largeur / 2 - 150, SOL - 150, g.parfait ? '#7aff9a' : '#c8e8ff', g.parfait ? 16 : 13, 0.8);
                     rage(g.parfait ? 15 : 8);
-                    c.ferveur = Math.min(1, c.ferveur + 0.1);
+                    c.ring.chauffer(0.1);
                 } else if (b.etat === 'uppercut') {
                     g.rate = true;   // l'uppercut que rien n'arrête : Brutus passe sous le coup
                 } else if (b.etat !== 'ko') {
@@ -278,7 +224,7 @@ const Boxe = (() => {
         g.cri = g.phase === 2 ? T('Tu frappes comme tu portes : de travers !') : T('Je vais te faire monter le piano… avec les dents !');
         g.criT = 2.2;
         Son.effet('rugissement');
-        c.ferveur = 1;
+        c.ring.chauffer(1);
     }
 
     function touche_brutus() {
@@ -292,7 +238,7 @@ const Boxe = (() => {
         eclat(MONDE.largeur / 2 - 92, SOL - 104, true);
         texte('-' + c.r.degats, MONDE.largeur / 2 - 110, SOL - 140, '#ff5a4a', 15);
         rage(4);
-        c.ferveur = Math.min(1, c.ferveur + 0.15);
+        c.ring.chauffer(0.15);
         if (b.pv <= 0) {
             changer_b('ko', 0);
             changer_g('recup', 99);
@@ -306,7 +252,7 @@ const Boxe = (() => {
         changer_g('ko', 0);
         changer_b('victoire', 0);
         c.fin = 2.6; c.issue = true;
-        c.ferveur = 1;
+        c.ring.chauffer(1);
         Son.effet('cloche');
         Son.effet('foule');
         secouer_ecran(5);
@@ -320,11 +266,7 @@ const Boxe = (() => {
         const e = entrees();
         maj_brutus(dt, e);
         maj_gorille(dt);
-        c.ferveur = Math.max(0.25, c.ferveur - dt * 0.12);
-        for (const x of c.textes) x.age += dt;
-        c.textes = c.textes.filter(x => x.age < x.duree);
-        for (const x of c.eclats) x.age += dt;
-        c.eclats = c.eclats.filter(x => x.age < 0.3);
+        c.ring.maj(dt);
         if (c.fin > 0) {
             c.fin -= dt;
             if (c.fin <= 0) { const issue = c.issue; c.fin = -1; terminer(issue); }
@@ -333,7 +275,7 @@ const Boxe = (() => {
 
     /* ---------- Dessin ---------- */
     function image_b() {
-        const S = SPRITES_BOXE.brutus, b = c.b, k = b.duree ? b.t / b.duree : 0;
+        const S = SPRITES_BOXE.boxeur('brute'), b = c.b, k = b.duree ? b.t / b.duree : 0;
         switch (b.etat) {
             case 'jab': return S.jab[b.t < 0.08 ? 0 : 1];
             case 'direct': return S.direct[b.t < 0.08 ? 0 : 1];
@@ -365,8 +307,7 @@ const Boxe = (() => {
     function dessiner(ctx) {
         if (!c) return;
         const W = MONDE.largeur, cx = W / 2, b = c.b, g = c.g;
-        dessiner_foule(ctx, false);
-        cordes(ctx, false);
+        c.ring.derriere(ctx);
         // Ombres au sol
         ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.beginPath(); ctx.ellipse(cx - 86, SOL - 2, 38, 7, 0, 0, Math.PI * 2); ctx.fill();
@@ -380,8 +321,7 @@ const Boxe = (() => {
         // (son vrai sprite : les pieds sur la dernière ligne, le corps vers la gauche de l'image)
         poser(ctx, image_b(), cx - 140 - BOXE_MARGE * ECH + (b.etat === 'ko' ? -24 : dxb), SOL - BOXE_PIEDS * ECH, BOXE_TOILE * ECH);
 
-        cordes(ctx, true);
-        dessiner_foule(ctx, true);
+        c.ring.devant(ctx);
 
         // Le « ! » : Gégé arme son coup (il rougit quand l'impact approche)
         if (g.etat === 'armer') {
@@ -394,38 +334,13 @@ const Boxe = (() => {
             ctx.fillStyle = k > 0.65 ? '#ff4a3a' : '#ffd060'; ctx.fillText('!', 0, 0);
             ctx.restore();
         }
-        // Les étoiles : il est sonné (ouvert) ou K.O.
-        if (g.etat === 'ouvert' || g.etat === 'ko') for (let k = 0; k < 4; k++) {
-            const a = c.t * 5 + k * Math.PI / 2;
-            ctx.fillStyle = k % 2 ? '#ffd060' : '#ffffff';
-            // (au-dessus de sa tête : debout, ou couché la tête à droite)
-            const ko = g.etat === 'ko';
-            const sx = Math.round((ko ? cx + 128 : cx - 10 + dxg) + Math.cos(a) * 22), sy = Math.round(SOL - (ko ? 46 : 140) + Math.sin(a) * 6);
-            ctx.fillRect(sx - 1, sy - 3, 2, 6); ctx.fillRect(sx - 3, sy - 1, 6, 2);
-        }
-        // Éclats des coups
-        for (const e of c.eclats) {
-            const rr = (e.gros ? 18 : 11) * (0.5 + e.age / 0.3);
-            ctx.globalAlpha = 1 - e.age / 0.3;
-            ctx.fillStyle = '#fff6c0';
-            for (let k = 0; k < 8; k++) {
-                const a = k * Math.PI / 4;
-                ctx.fillRect(Math.round(e.x + Math.cos(a) * rr) - 2, Math.round(e.y + Math.sin(a) * rr) - 2, 4, 4);
-            }
-            ctx.globalAlpha = 1;
-        }
+        // Il est sonné (ouvert) ou K.O. : les étoiles, au-dessus de sa tête (debout, ou couché la tête à droite)
+        if (g.etat === 'ko') c.ring.etoiles(ctx, cx + 128, SOL - 46);
+        else if (g.etat === 'ouvert') c.ring.etoiles(ctx, cx - 10 + dxg, SOL - 140);
+        c.ring.dessiner_eclats(ctx);
         // La bulle de Gégé quand il rugit
         if (g.criT > 0 && g.cri) bulle(ctx, g.cri, cx + 20, SOL - 222);
-        // Textes qui montent
-        ctx.textAlign = 'center';
-        for (const x of c.textes) {
-            const y = x.y - x.age * 30;
-            ctx.globalAlpha = Math.min(1, (x.duree - x.age) / 0.25);
-            ctx.font = `bold ${x.taille}px monospace`;
-            ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText(x.s, x.x, y);
-            ctx.fillStyle = x.couleur; ctx.fillText(x.s, x.x, y);
-        }
-        ctx.globalAlpha = 1;
+        c.ring.dessiner_textes(ctx);
         hud(ctx);
     }
 
@@ -442,26 +357,15 @@ const Boxe = (() => {
     // Les deux barres de vie, en haut, et la rage de Brutus
     function hud(ctx) {
         const W = MONDE.largeur, l = Math.min(260, W * 0.36), y = 124;   // sous la banderole, loin du HUD du haut
-        const barre = (x, part, couleur, nom, droite) => {
-            ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 2, y - 2, l + 4, 14);
-            ctx.fillStyle = '#3a1010'; ctx.fillRect(x, y, l, 10);
-            ctx.fillStyle = couleur; ctx.fillRect(droite ? x + l * (1 - part) : x, y, l * part, 10);
-            ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(droite ? x + l * (1 - part) : x, y, l * part, 2);
-            ctx.font = 'bold 12px monospace'; ctx.textAlign = droite ? 'right' : 'left';
-            ctx.lineWidth = 3; ctx.strokeStyle = '#000';
-            ctx.strokeText(nom, droite ? x + l : x, y - 6); ctx.fillStyle = '#ffffff'; ctx.fillText(nom, droite ? x + l : x, y - 6);
-        };
-        barre(16, c.b.pv / 100, c.b.pv > 35 ? '#4ad060' : '#e83a3a', 'BRUTUS', false);
-        barre(W - 16 - l, c.g.pv / c.g.pvMax, '#e8a030', 'GÉGÉ', true);
+        jauge_boxeur(ctx, 16, l, c.b.pv / 100, c.b.pv > 35 ? '#4ad060' : '#e83a3a', 'BRUTUS', false);
+        jauge_boxeur(ctx, W - 16 - l, l, c.g.pv / c.g.pvMax, '#e8a030', 'GÉGÉ', true);
         // Rage
         const pr = c.b.rage / 100;
         ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(14, y + 14, l * 0.6 + 4, 8);
         ctx.fillStyle = pr >= 1 && Math.floor(c.t * 6) % 2 ? '#fff0a0' : '#ff8a2a'; ctx.fillRect(16, y + 16, l * 0.6 * pr, 4);
         if (pr >= 1) {
-            ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
-            ctx.lineWidth = 3; ctx.strokeStyle = '#000';
             const s = T('★ UPPERCUT PRÊT ({touche})', { touche: Touches.libelle('pouvoir') });
-            ctx.strokeText(s, 16 + l * 0.6 + 10, y + 22); ctx.fillStyle = '#ffd060'; ctx.fillText(s, 16 + l * 0.6 + 10, y + 22);
+            texte_cerne(ctx, s, 16 + l * 0.6 + 10, y + 22, 10, 3, '#ffd060', 'left');
         }
         // Les commandes, le temps des premiers échanges (ce n'est pas un combat de tir)
         const depuis = c.t - (c.debut ?? Infinity);

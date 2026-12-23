@@ -195,13 +195,11 @@ function dessiner_ferraille(ctx, m) {
 EXTENSIONS.push({
     reset() { ferrailles = []; piecesArrachees = []; },
     maj(dt) {
-        const zone = hitbox(joueur.x, joueur.y, joueur.taille);
         const v = parMode(CONFIG.ferrailleur.vitesseFerraille) * MONDE.echelleX;
         ferrailles = ferrailles.filter(m => {
             m.x -= v * dt;
             m.rotation -= v * dt / RAYON_FERRAILLE;
-            if (collision(zone, { x: m.x - RAYON_FERRAILLE + 4, y: m.y - RAYON_FERRAILLE + 4, largeur: RAYON_FERRAILLE * 2 - 8, hauteur: RAYON_FERRAILLE * 2 - 8 })) {
-                perdre_vie();
+            if (frapper(j => collision(zone_joueur(j), { x: m.x - RAYON_FERRAILLE + 4, y: m.y - RAYON_FERRAILLE + 4, largeur: RAYON_FERRAILLE * 2 - 8, hauteur: RAYON_FERRAILLE * 2 - 8 }))) {
                 Son.effet('clang');
                 return false;
             }

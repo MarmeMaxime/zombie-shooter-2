@@ -16,7 +16,7 @@ const Disco = (() => {
     const max = NIVEAUX.length - 1;
     let niveau = 0;   // celui de la console ; sous café, c'est toujours le plus fort
 
-    const force = () => (etat.sousCafe ? max : niveau);
+    const force = () => (etat.sousCafe ? max : Math.max(niveau, !bizarre('disco') ? 0 : effets_reduits() ? 1 : 2));
 
     // Par-dessus une image de L × H, au niveau en cours (ou à celui demandé : le fond du menu)
     function dessiner(ctx, L, H, voulu = force()) {

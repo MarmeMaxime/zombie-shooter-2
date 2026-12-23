@@ -8,7 +8,7 @@
    - Lassie, Orage : la foudre frappe chaque zombie à l'écran
    La jauge se remplit en tuant des zombies ; touche E (ou Maj).
    ========================================================================= */
-const pouvoir = {
+const nouveau_pouvoir = () => ({
     id: 'rafale',
     charge: 0,          // nombre de zombies tués depuis le dernier pouvoir
     rafale: 0,          // temps restant de rafale
@@ -16,7 +16,8 @@ const pouvoir = {
     ondes: [],          // anneaux de l'onde de choc : { x, y, age }
     eclair: 0,          // flash blanc de l'orage
     reduction: 1        // multiplicateur des victimes à faire (améliorations des Vagues)
-};
+});
+let pouvoir = joueur.pouvoir = nouveau_pouvoir();   // celui du joueur dont on s'occupe (deplacement_joueur.js)
 
 const cfg_pouvoir = () => CONFIG.pouvoirs[pouvoir.id];
 // Une mission de la campagne peut remplacer le spécial (« Mèche courte » : il pose des charges sur le pont)
@@ -53,7 +54,7 @@ function activer_pouvoir() {
     Son.vibrer(0.6, 120);
     if (pm) return;   // une charge posée sur le pont : ce n'est pas le pouvoir du perso (défis, succès)
     if (typeof Succes !== 'undefined' && !etat.tuto) Succes.compter('pouvoirs');
-    if (typeof statsPerso !== 'undefined' && !etat.tuto) statsPerso(etat.perso).pouvoirs++;   // missions « utiliser N fois »
+    if (typeof statsPerso !== 'undefined' && !etat.tuto) statsPerso(joueur.perso).pouvoirs++;   // missions « utiliser N fois »
 }
 
 const centre_zombie = z => ({ x: z.x + z.taille / 2, y: z.y + z.taille / 2 });
@@ -69,7 +70,7 @@ const POUVOIRS = {
     // L'onde part de Brutus et file vers la droite (update_pouvoir la fait avancer et frapper)
     onde() {
         const ox = joueur.x + joueur.taille / 2, oy = joueur.y + joueur.taille * 0.8;
-        pouvoir.ondes.push({ x: ox, y: oy, age: 0, front: ox, touches: new Set(), cailloux: [], tir: ++compteurTirs });
+        pouvoir.ondes.push({ x: ox, y: oy, age: 0, front: ox, touches: new Set(), cailloux: [], tir: nouveau_tir() });
         joueur.depuisOnde = 0;   // (le béret et la chèvre du Vétéran s'envolent)
         secouer_ecran(4);
         Son.effet('onde');
@@ -82,7 +83,7 @@ const POUVOIRS = {
         for (let k = 0; k < cfg.obus; k++) {
             const z = cibles[k];
             const c = z ? centre_zombie(z) : { x: MONDE.largeur * (0.35 + Math.random() * 0.5), y: y_aleatoire(MONDE.hauteur) + 30 };
-            pouvoir.obus.push({ x: c.x, y: c.y, chrono: cfg.delai + k * cfg.intervalle, suit: z || null, coup, tir: ++compteurTirs });
+            pouvoir.obus.push({ x: c.x, y: c.y, chrono: cfg.delai + k * cfg.intervalle, suit: z || null, coup, tir: nouveau_tir() });
         }
         joueur.foreuse = 1.4;   // (les anglaises de Teto se mettent à forer)
         Son.effet('sifflement');
@@ -96,7 +97,7 @@ const POUVOIRS = {
             const c = centre_zombie(z);
             arcs.push({ points: [{ x: c.x + (Math.random() - 0.5) * 60, y: -20 }, { x: c.x + (Math.random() - 0.5) * 30, y: c.y / 2 }, c], age: 0 });
             z.foudroye = true;
-            compteurTirs++;   // chaque éclair est un coup à part (l'Anti-émeute perd un PV)
+            nouveau_tir();   // chaque éclair est un coup à part (l'Anti-émeute perd un PV)
             toucher_zombie(z, z === boss ? cfg.degatsBoss : cfg.degats, compteurTirs);
         });
         pouvoir.eclair = 0.25;
@@ -145,7 +146,6 @@ function update_pouvoir(dt) {
     }
     pouvoir.ondes = pouvoir.ondes.filter(o => o.front < MONDE.largeur + 40 || o.cailloux.length);
     pouvoir.eclair = Math.max(0, pouvoir.eclair - dt);
-    TenuesUniques.maj_pluie(dt);
 }
 
 /* ---------- Dessin ---------- */
@@ -228,14 +228,17 @@ function draw_flash_pouvoir(ctx) {
 }
 
 /* ---------- Interface : la jauge ★ et la touche E ---------- */
-const texte_pouvoir = document.getElementById('pouvoir-hud'), plaque_pouvoir = document.getElementById('hud-pouvoir');
+// (à deux, chacun a la sienne)
+const plaques_pouvoir = ['hud-pouvoir', 'hud-pouvoir-2'].map(id => document.getElementById(id)).map(plaque => ({ plaque, texte: plaque.querySelector('.pouvoir-texte'), touche: plaque.querySelector('.pouvoir-touche') }));
 
 function maj_hud_pouvoir() {
+    const n = Math.max(0, joueurs.indexOf(joueur)), { plaque, texte, touche } = plaques_pouvoir[n];
     const p = pouvoir_pret() ? 1 : pouvoir.charge / kills_requis();
     const pm = pouvoir_mission(), pret = p >= 1 && !(pm && !pm.peut());   // (« Mèche courte » : plus de charge à poser)
-    texte_pouvoir.textContent = pret ? T('★ PRÊT') : `★ ${Math.floor(p * 100)} %`;
-    plaque_pouvoir.classList.toggle('pret', pret);
-    plaque_pouvoir.style.setProperty('--charge', Math.min(1, p));
+    touche.textContent = du_mode('touche_pouvoir', n) ?? Touches.libelle('pouvoir');
+    texte.textContent = pret ? T('★ PRÊT') : `★ ${Math.floor(p * 100)} %`;
+    plaque.classList.toggle('pret', pret);
+    plaque.style.setProperty('--charge', Math.min(1, p));
 }
 
 document.addEventListener('keydown', e => {

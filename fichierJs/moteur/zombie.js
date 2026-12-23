@@ -102,11 +102,11 @@ function hitbox_zombie(z) {
     return { x: h.x, y: z.y + z.taille * tete, largeur: h.largeur, hauteur: z.taille * (pieds - tete) };
 }
 
-// Zombie touché le plus proche du joueur (le plus à gauche)
-function trouver_cible(zone) {
+// Zombie touché le plus proche du joueur (le plus à gauche ; le plus à droite pour un tir qui revient)
+function trouver_cible(zone, revient = false) {
     let cible = null;
     for (const z of zombies) {
-        if (collision(zone, hitbox_zombie(z)) && (!cible || z.x < cible.x)) cible = z;
+        if (collision(zone, hitbox_zombie(z)) && (!cible || (revient ? z.x > cible.x : z.x < cible.x))) cible = z;
     }
     return cible;
 }
@@ -137,13 +137,21 @@ function creer_zombie(type, largeurCanvas, hauteurCanvas) {
         etape: 0
     };
     if (cfg.delaiTeleport) z.teleport = { chrono: cfg.delaiTeleport, annonce: false, y: z.y };
-    if (TRICHES.taille !== 1) changer_taille(z, TRICHES.taille);
+    if (!est_boss(type) && facteur_taille() !== 1) changer_taille(z, facteur_taille());
     if (comportement(z).creer) comportement(z).creer(z);
     zombies.push(z);
     return z;
 }
 
-// Un monstre plus grand ou plus petit que d'habitude, les pieds sur la même ligne (la console de triche)
+// De combien les monstres sont plus grands ou plus petits que d'habitude : la console de triche, et les règles
+// bizarres (z : celui-là, qui peut gonfler ou sortir d'un autre ; sans z, un nouveau). Jamais les boss
+function facteur_taille(z) {
+    let k = TRICHES.taille * (bizarre('geants') ? 1.6 : bizarre('minuscules') ? 0.55 : 1);
+    if (z && z.popcorn) k *= 0.55;
+    if (z && bizarre('levure')) k = Math.max(k, Math.min(2.4, k * (1 + (z.levain || 0) / 15)));   // levain : depuis combien de temps il gonfle
+    return Math.max(0.3, k);
+}
+// Les pieds sur la même ligne
 function changer_taille(z, facteur) {
     const taille = TYPES_ZOMBIE[z.type].config.taille * facteur;
     z.y += z.taille - taille;
@@ -153,7 +161,7 @@ function changer_taille(z, facteur) {
 function intervalle_apparition(type, tempsJeu) {
     const cfg = TYPES_ZOMBIE[type].config;
     if (type !== 'normal') return parMode(cfg.intervalle);
-    return Math.max(parMode(cfg.intervalleMin), cfg.intervalleDepart - tempsJeu * cfg.accelerationParSeconde);
+    return Math.max(parMode(cfg.intervalleMin), cfg.intervalleDepart - tempsJeu * cfg.accelerationParSeconde) / (du_mode('renfort') || 1);
 }
 
 /* Un ennemi spécial remplace un zombie normal (le prochain normal est repoussé
@@ -169,6 +177,7 @@ const est_special = z => {
 
 function gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     let speciaux = zombies.filter(est_special).length;
+    const places = du_mode('places') || parMode(CONFIG.apparitions.maxSpeciaux);
     for (const type in TYPES_ZOMBIE) {
         if (type === 'boss') continue;   // le boss a sa propre logique
         const cfg = TYPES_ZOMBIE[type].config;
@@ -179,7 +188,7 @@ function gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
         chronos[type] += dt;
         if (chronos[type] >= intervalle_apparition(type, tempsJeu)) {
             const special = type !== 'normal';
-            if (special && speciaux >= parMode(CONFIG.apparitions.maxSpeciaux)) continue;   // il attend une place
+            if (special && speciaux >= places) continue;   // il attend une place
             chronos[type] = 0;
             creer_zombie(espece_voulue(type), largeurCanvas, hauteurCanvas);
             if (special) {
@@ -232,6 +241,9 @@ function toucher_zombie(z, degats = 1, tir) {
         degats = comp.degats(z, degats, tir);
         if (degats === null) return;   // tir sans effet sur lui
     }
+    if (degats > 0 && bizarre('verre')) degats = Math.max(degats, z.pv);
+    const { joueur: tireur } = auteur_du_tir(tir);
+    if (z === boss) tireur.surBoss += Math.min(degats, z.pv);
     z.pv -= degats;
     if (z.pv > 0) {
         if (comp.blesse) comp.blesse(z);
@@ -244,9 +256,12 @@ function toucher_zombie(z, degats = 1, tir) {
     if (victime && etat.tues) etat.tues[z.type] = (etat.tues[z.type] || 0) + 1;   // bilan de fin de partie
     if (!(typeof comp.pasDeCadavre === 'function' ? comp.pasDeCadavre(z) : comp.pasDeCadavre)) ajouter_cadavre(z);
     if (comp.mort) comp.mort(z);
-    ajouter_score(Math.round(TYPES_ZOMBIE[z.type].config.points * Nuit.bonus()));   // la nuit rapporte plus
+    const points = Math.round(TYPES_ZOMBIE[z.type].config.points * Nuit.bonus());   // la nuit rapporte plus
+    if (!du_mode('marquer', z, tireur, points)) ajouter_score(points);
     if (!victime) { Son.effet('mort'); return; }
-    pouvoir_zombie_tue();
+    tireur.victimes++;
+    tireur.tues[z.type] = (tireur.tues[z.type] || 0) + 1;
+    avec_joueur(tireur, pouvoir_zombie_tue);
     Son.effet('mort');
     if (z === boss) {
         fin_boss();
@@ -273,6 +288,7 @@ function grogner(dt) {
 function piloter_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     // Entraînement : seuls les zombies placés par le sergent ; pendant un boss, seules ses invocations
     du_mode('maj', dt);   // les autres modes que le Classique et le Relais font venir leurs monstres eux-mêmes
+    if (!etat.enCours) return;   // (la partie vient de finir : le temps du duel, un train…)
     if (comme_classique() && !boss && !etat.tuto) gerer_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu);
     if (!etat.tuto) gerer_boss(dt, largeurCanvas, hauteurCanvas, tempsJeu);
 }
@@ -287,6 +303,7 @@ function maj_zombie(z, dt, hauteurCanvas) {
         if (typeof Bestiaire !== 'undefined') Bestiaire.rencontre(z.type);
         if (typeof Conseils !== 'undefined') Conseils.monstre(z.type);   // le sergent présente le nouveau venu
     }
+    if (bizarre('levure') && !est_boss(z.type)) { z.levain = (z.levain || 0) + dt; changer_taille(z, facteur_taille(z)); }
     if (comp.maj) comp.maj(z, dt);
     if (z.retirer) return false;
     z.vitesseActuelle = comp.vitesse ? comp.vitesse(z) : z.vitesse;
@@ -302,10 +319,14 @@ function maj_zombie(z, dt, hauteurCanvas) {
     return true;
 }
 
-// Un monstre a atteint le joueur ou est sorti de l'écran : ça coûte une vie
-function zombie_passe(z) {
+// Un monstre a atteint quelqu'un (touches : qui) ou est sorti de l'écran : ça coûte une vie
+function zombie_passe(z, touches) {
     if (du_mode('finale')) return;   // la vague est finie : Brutus arrive
-    if (z !== boss) { perdre_vie(); return; }
+    if (du_mode('arrive', z, touches)) {   // au duel, des points
+        if (z === boss) { fin_boss(); secouer_ecran(3); }
+        return;
+    }
+    if (z !== boss) { perdre_vie(touches.length ? touches : joueurs); return; }
     // Le boss passe : grosse perte, mais la partie continue
     fin_boss();
     secouer_ecran(3);
@@ -314,25 +335,38 @@ function zombie_passe(z) {
     if (etat.variante !== 'campagne') for (let k = 0; k < CONFIG.boss.degatsSiPasse; k++) perdre_vie();
 }
 
+function update_effets(dt) {
+    for (const e of effets) e.age += dt;
+    effets = effets.filter(e => e.age < 0.35);
+}
+
 function update_zombies(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
     if (TRICHES.gel) { update_eclats(dt); update_cadavres(dt); return; }   // figés : seuls les corps finissent de tomber
+    if (du_mode('fige')) {   // « Un, deux, trois, soleil » : les effets et la fumée, eux, finissent aussi
+        update_effets(dt);
+        for (const e of EXTENSIONS) if (e.memeFige) e.maj(dt);
+        update_eclats(dt);
+        update_cadavres(dt);
+        return;
+    }
     grogner(dt);
     piloter_apparitions(dt, largeurCanvas, hauteurCanvas, tempsJeu);
     update_crachats(dt);
 
-    const zoneJoueur = hitbox(joueur.x, joueur.y, joueur.taille);
+    const zones = joueurs.map(zone_joueur);
     // À l'envers : on peut retirer un monstre sans sauter le suivant (les nouveaux arrivent en fin de liste)
     for (let i = zombies.length - 1; i >= 0; i--) {
         const z = zombies[i];
-        if (!maj_zombie(z, dt, hauteurCanvas)) { zombies.splice(i, 1); continue; }
-        if (collision(zoneJoueur, hitbox_corps(z)) || z.x + z.taille < 0) {
+        // (il s'occupe du plus proche)
+        if (!avec_joueur(viser(z.y + z.taille / 2), () => maj_zombie(z, dt, hauteurCanvas))) { zombies.splice(i, 1); continue; }
+        const corps = hitbox_corps(z), touches = joueurs.filter((j, k) => collision(zones[k], corps));
+        if (touches.length || z.x + z.taille < 0) {
             zombies.splice(i, 1);
-            zombie_passe(z);
+            zombie_passe(z, touches);
         }
     }
 
-    for (const e of effets) e.age += dt;
-    effets = effets.filter(e => e.age < 0.35);
+    update_effets(dt);
     update_eclats(dt);
     for (const e of EXTENSIONS) e.maj(dt);
     update_cadavres(dt);
@@ -407,7 +441,7 @@ function decaler_monde(dx) {
 
 // Dessiné retourné : le moonwalk de la console, ou un zombie que le Danseur fait danser (il se tourne en rythme).
 // Pas le Candidat : le trait qui annonce son tir partirait du mauvais côté
-const a_l_envers = z => z.type !== 'candidat' && TRICHES.moonwalk !== (z.danse > 0 && Math.floor(etat.temps * 3) % 2 === 1);
+const a_l_envers = z => z.type !== 'candidat' && (TRICHES.moonwalk || bizarre('moonwalk')) !== (z.danse > 0 && Math.floor(etat.temps * 3) % 2 === 1);
 // Où tombe un point x de son dessin, s'il est retourné
 const retourner = (z, x) => (a_l_envers(z) ? 2 * z.x + z.taille - x : x);
 

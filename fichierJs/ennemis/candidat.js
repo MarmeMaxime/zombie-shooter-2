@@ -220,11 +220,11 @@ EXTENSIONS.push({
         for (const z of zombies) if (z.acclame > 0) { z.acclame -= dt; z.x -= (z.vitesseActuelle || 0) * (cfg.promesse.elan - 1) * MONDE.echelleX * dt; }
         if (!bouchons.length) return;
         if (!boss) { bouchons = []; return; }   // (il est tombé : son dernier bouchon aussi)
-        const zone = hitbox(joueur.x, joueur.y, joueur.taille), v = parMode(cfg.bouchon.vitesse) * MONDE.echelleX;
+        const v = parMode(cfg.bouchon.vitesse) * MONDE.echelleX;
         bouchons = bouchons.filter(b => {
             b.age += dt;
             b.x -= v * dt;
-            if (collision(zone, { x: b.x - 6, y: b.y - 5, largeur: 14, hauteur: 10 })) { perdre_vie(); return false; }
+            if (frapper(j => collision(zone_joueur(j), { x: b.x - 6, y: b.y - 5, largeur: 14, hauteur: 10 }))) return false;
             return b.x > -20;
         });
     },

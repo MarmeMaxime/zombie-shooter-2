@@ -43,6 +43,9 @@ const TOUR_DES_BOSS = ['boss', 'fossoyeur', 'ferrailleur', 'candidat'];
 let boss = null;
 let prochainBoss = CONFIG.boss.intervalle;
 let bossApparus = 0;
+let dernierBoss = -9;   // quand le dernier est arrivé
+// Un boss vient d'arriver, ou va le faire : pas d'autre annonce en même temps
+const boss_arrive = () => etat.temps - dernierBoss < 5 || (!boss && prochainBoss - etat.temps < 5);
 let crachats = [];
 const ui_boss = { barre: document.getElementById('boss-barre'), vie: document.getElementById('boss-vie'), nom: document.getElementById('boss-nom') };
 
@@ -50,6 +53,7 @@ function reset_boss() {
     boss = null;
     prochainBoss = CONFIG.boss.intervalle;
     bossApparus = 0;
+    dernierBoss = -9;
     crachats = [];
     ui_boss.barre.classList.add('hidden');
 }
@@ -58,8 +62,10 @@ function faire_apparaitre_boss(largeurCanvas, hauteurCanvas, typeImpose = null) 
     // À tour de rôle (une mission de la campagne peut imposer le sien)
     const type = typeImpose || TOUR_DES_BOSS[bossApparus % TOUR_DES_BOSS.length];
     const cfg = TYPES_ZOMBIE[type].config;
-    const pv = Math.min(cfg.pvMax, cfg.pvBase + cfg.pvParBoss * bossApparus);   // chaque boss est plus résistant que le précédent
+    const pv = Math.min(cfg.pvMax, cfg.pvBase + cfg.pvParBoss * bossApparus) * (du_mode('renfort') || 1);   // chaque boss est plus résistant que le précédent
     bossApparus++;
+    dernierBoss = etat.temps;
+    for (const j of joueurs) j.surBoss = 0;
     boss = {
         type, x: largeurCanvas, y: (hauteurCanvas - cfg.taille) / 2, taille: cfg.taille,
         vitesse: cfg.vitesse || cfg.vitesseMin, pv, pvMax: pv, tempsImage: 0, etape: 0,
@@ -104,7 +110,8 @@ const secouer_ecran = niveau => EffetsLoot.trembler(niveau);
 
 // Un crachat d'acide sur la ligne où se trouve le joueur
 function cracher() {
-    crachats.push({ x: boss.x + 10, y: joueur.y + joueur.taille / 2 - 8, taille: 16 });
+    const j = viser(boss.y + boss.taille / 2);
+    crachats.push({ x: boss.x + 10, y: j.y + j.taille / 2 - 8, taille: 16 });
     Son.effet('crachat');
 }
 
@@ -145,13 +152,9 @@ function gerer_boss(dt, largeurCanvas, hauteurCanvas, tempsJeu) {
 }
 
 function update_crachats(dt) {
-    const zoneJoueur = hitbox(joueur.x, joueur.y, joueur.taille);
     crachats = crachats.filter(c => {
         c.x -= CONFIG.boss.vitesseCrachat * MONDE.echelleX * dt;
-        if (collision(zoneJoueur, { x: c.x, y: c.y, largeur: c.taille, hauteur: c.taille })) {
-            perdre_vie();
-            return false;
-        }
+        if (frapper(j => collision(zone_joueur(j), { x: c.x, y: c.y, largeur: c.taille, hauteur: c.taille }))) return false;
         return c.x + c.taille > 0;
     });
 }

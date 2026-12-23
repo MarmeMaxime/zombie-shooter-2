@@ -101,9 +101,9 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .options-son { display: flex; flex-direction: column; gap: 6px; color: #ddd; font-size: 0.8rem; }
 .options-son label { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; }
 .options-son input[type=range] { width: 140px; accent-color: #ff3333; }
-#btn-son-actif, #btn-vibrations, #btn-secousses, #btn-touches-defaut { font-size: 0.8rem; padding: 4px 8px; }
+#btn-son-actif, #btn-vibrations, #btn-secousses, .touches-defaut { font-size: 0.8rem; padding: 4px 8px; }
 .options-aide { color: #999; font-size: 0.7rem; margin: 0 0 6px; }
-#liste-touches { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.liste-touches { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
 .ligne-touche { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 8px; font-size: 0.78rem; text-align: left; }
 .ligne-touche .key { font-size: 0.75rem; padding: 2px 8px; border-bottom-width: 2px; }
 .ligne-touche.attente { border-color: #ffd23c; }
@@ -155,7 +155,9 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .choix-variantes button:hover { background: #33290f; color: #fff; border-color: #ffd23c; }   /* (fond sombre : les textes de la carte restent lisibles) */
 .choix-variantes strong { font-size: 1rem; color: #fff; }
 .choix-variantes small { font-size: 0.72rem; color: #bbb; line-height: 1.35; }
-/* Boss à la chaîne, Relais et Partie sur mesure : trois cartes plus petites, sous les trois modes */
+/* Les autres modes : des cartes plus petites, deux par ligne, sous les trois premiers (et RETOUR à la fin) */
+.choix-variantes.petites { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 0; }
+.choix-variantes.petites #btn-close-variante { align-items: center; justify-content: center; font-size: 1.1rem; }
 .choix-variantes.petites button { gap: 3px; padding: 7px 12px; }
 .choix-variantes.petites strong { font-size: 0.82rem; }
 .choix-variantes button:disabled { opacity: 0.5; cursor: default; background: none; color: #fff; border-color: #fff; transform: none; }
@@ -164,9 +166,9 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #btn-close-variante, #btn-vague-suivante { width: 100%; }
 
 /* Partie sur mesure (ecran_sur_mesure.js) */
-#mesure-overlay, #relais-overlay { background: rgba(0, 0, 0, 0.8); z-index: 220; }
-#mesure-overlay .mission-card, #relais-overlay .mission-card { max-width: 660px; padding: 12px 24px; }
-#mesure-overlay h2, #relais-overlay h2 { margin: 0 0 10px; }
+#mesure-overlay, #regles-overlay, #relais-overlay, #deux-overlay { background: rgba(0, 0, 0, 0.8); z-index: 220; }
+#mesure-overlay .mission-card, #regles-overlay .mission-card, #relais-overlay .mission-card, #deux-overlay .mission-card { max-width: 660px; padding: 12px 24px; }
+#mesure-overlay h2, #regles-overlay h2, #relais-overlay h2, #deux-overlay h2 { margin: 0 0 10px; }
 .mesure-haut { display: flex; gap: 14px; }
 #mesure-apercu { width: 153px; height: 102px; border: 2px solid #777; box-sizing: border-box; flex: none; }
 .mesure-reglages { flex: 1; display: flex; flex-direction: column; gap: 6px; }
@@ -180,9 +182,25 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .mesure-monstre:hover:not(:disabled), .mesure-monstre:focus { border-color: #fff; outline: none; transform: none; }
 .mesure-monstre:disabled { cursor: default; }
 .mesure-note { color: #999; font-size: 0.72rem; margin: 9px 0; }
+/* Les règles bizarres (ecran_bizarre.js) : une case à cocher par règle */
+#regles-liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 6px; margin-bottom: 9px; }
+.regle { padding: 4px 7px; min-height: 44px; background: #1a1a1a; border: 2px solid #4a4a4a; color: #fff; text-align: left; line-height: 1.15; }
+.regle strong { display: block; font-size: 0.74rem; }
+.regle strong::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border: 1.5px solid #aaa; box-shadow: inset 0 0 0 1px #1a1a1a; }
+.regle small { display: block; margin-top: 2px; color: #bbb; font-size: 0.6rem; font-weight: normal; }
+.regle.prise { background: #33290f; border-color: #ffd23c; }
+.regle.prise strong { color: #ffd23c; }
+.regle.prise strong::before { background: #ffd23c; border-color: #ffd23c; }
+.regle:hover:not(:disabled), .regle:focus { border-color: #fff; outline: none; transform: none; }
+.regle:disabled { opacity: 0.45; cursor: default; }
+#regles-compte { margin: 0; align-self: center; text-align: center; color: #999; font-size: 0.8rem; font-weight: bold; }
+#regles-compte.actif { color: #ffd23c; }
+#btn-regles { font-size: 0.82rem; }
+#btn-regles.actif { background: #ff3333; color: #fff; border: none; }
+#btn-close-regles { background: #ff3333; color: #fff; border: none; font-weight: bold; }
 .mesure-boutons { display: flex; gap: 8px; }
 .mesure-boutons button { flex: 1; width: auto; }
-#btn-mesure-jouer, #btn-relais-jouer { background: #ff3333; color: #fff; border: none; font-weight: bold; }
+#btn-mesure-jouer, #btn-relais-jouer, #btn-deux-jouer, #deux-choix .actif { background: #ff3333; color: #fff; border: none; font-weight: bold; }
 
 /* Relais : l'ordre de l'équipe (ecran_relais.js), ses têtes dans la barre du haut et à la fin (relais.js) */
 .relais-regle { color: #fff; font-size: 0.8rem; line-height: 1.35; margin: 0 0 12px; }
@@ -201,6 +219,41 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .relais-tete:last-child { margin-right: 0; }
 .relais-tete.joue { width: 24px; height: 24px; background: #33290f; outline: 1.5px solid #ffd23c; }
 .relais-tete.tombe { filter: grayscale(1) brightness(1.7); opacity: 0.6; }
+/* À deux, et la boxe en solo (ecran_a_deux.js) : une carte par joueur, à sa couleur */
+#deux-choix, #deux-cartes { display: flex; gap: 8px; margin-bottom: 7px; }
+#deux-choix button { flex: 1; width: auto; padding: 4px; font-size: 0.85rem; }
+.deux-carte { flex: 1; box-sizing: border-box; min-width: 0; height: 178px; padding: 8px 10px; display: flex; gap: 12px; background: #222; border: 2px solid var(--sa-couleur); border-radius: 6px; }
+.deux-perso { width: 140px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+.deux-perso em { font-style: normal; font-size: 0.8rem; font-weight: bold; color: var(--sa-couleur); }
+.deux-perso canvas { width: 88px; height: 88px; border: none; background: none; image-rendering: pixelated; }
+.deux-perso strong { color: #fff; font-size: 0.95rem; }
+.deux-touches { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; }
+.deux-touches small { color: #999; font-size: 0.66rem; line-height: 1.35; }
+.deux-touches strong { color: #fff; font-size: 0.75rem; line-height: 1.3; }
+.deux-touches > span { display: flex; flex-direction: column; }
+.deux-touches > span small { line-height: 1.1; }
+.deux-touches > span strong { line-height: 1.15; }
+.deux-touches button { width: 100%; margin-top: auto; padding: 3px; font-size: 0.65rem; }
+#deux-regle, #deux-record, .deux-pause { margin: 0 0 3px; font-size: 0.75rem; color: #fff; }
+#deux-record { color: #ffd23c; font-weight: bold; margin-bottom: 7px; }
+.deux-pause { color: #999; font-size: 0.7rem; margin: 6px 0 0; }
+/* Pendant la partie, la souris est à quelqu'un : ni curseur, ni bouton à l'écran */
+#game-container.a-deux:not(:has(#instructeur:not(.hidden))) canvas#jeu { cursor: none; }
+#game-container.a-deux:has(#pause-overlay.hidden) :is(#btn-pause, #btn-options) { display: none; }
+.numero, .numero-pouvoir { font-weight: bold; }
+.numero { width: 14px; margin-right: 5px; background: #ffd23c; color: #1a1208; font-size: 12px; line-height: 14px; text-align: center; text-shadow: none; }
+.numero-pouvoir { margin-right: 6px; color: #ffd23c; }
+#hud-points-2 .numero { background: #5ac8ff; }
+#hud-pouvoir-2 .numero-pouvoir { color: #5ac8ff; }
+.plaque-points { min-width: 90px; color: #bbb; }
+.plaque-points .points { color: #fff; }
+.plaque-points .points.dette, .cote-points.dette { color: #ff4a3a; }
+.plaque-points.repit { --bord: #ff4a3a; }
+#game-container:not([data-mode=duel]) :is(.plaque-points), #game-container:not([data-mode=duo], [data-mode=duel]) #hud-pouvoir-2, #game-container:not([data-mode=duo]) .numero-pouvoir,
+#game-container[data-mode=duel] :is(#hud-vies, #hud-score, #hud-prix-vie), #game-container[data-mode=duo] .touche-vie { display: none; }
+#game-container.a-deux #info { left: 10px; right: 10px; }
+#temps.presse { animation: temps-presse 0.6s steps(1) infinite; }
+@keyframes temps-presse { 50% { color: #ff4a3a; } }
 .relais-tenus { display: flex; justify-content: center; gap: 14px; margin-top: 6px; }
 .relais-tenus > span { display: flex; align-items: center; gap: 5px; }
 .relais-tenus canvas { width: 26px; height: 26px; border: none; background: none; image-rendering: pixelated; }
@@ -285,12 +338,12 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #hud-vies.derniere { --bord: #ff4a3a; animation: bord-clignote 0.8s steps(1) infinite; }
 @keyframes bord-clignote { 50% { --bord: transparent; } }
 /* Le pouvoir : la plaque se remplit */
-#hud-pouvoir { min-width: 112px; font-size: 13px; }
-#hud-pouvoir > span { position: relative; }
-#pouvoir-jauge { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) * var(--charge, 0)); background: #5a4a78; }
-#hud-pouvoir.pret { --bord: #ffd23c; }
-#hud-pouvoir.pret #pouvoir-jauge { background: #7a5a10; }
-#hud-pouvoir.pret #pouvoir-hud, #score { color: #ffd23c; }
+.plaque-pouvoir { min-width: 112px; font-size: 13px; }
+.plaque-pouvoir > span { position: relative; }
+.pouvoir-jauge { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) * var(--charge, 0)); background: #5a4a78; }
+.plaque-pouvoir.pret { --bord: #ffd23c; }
+.plaque-pouvoir.pret .pouvoir-jauge { background: #7a5a10; }
+.plaque-pouvoir.pret .pouvoir-texte, #score { color: #ffd23c; }
 /* Le score, et la vie qu'il peut acheter */
 #hud-score { min-width: 80px; }
 #hud-score, #hud-prix-vie { color: #bbb; }
@@ -458,7 +511,7 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .au-cafe .loot-onglets { border-bottom-color: #8a5a2c; }
 .au-cafe #loot-resultat { height: 66px; }
 
-#cafe-scene { display: block; width: 100%; height: 190px; image-rendering: pixelated; border: 2px solid #8a5a2c; border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); }
+#cafe-scene { display: block; width: 100%; height: 96px; image-rendering: pixelated; border: 2px solid #8a5a2c; border-radius: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); }
 #cafe-chances { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 4px; font-size: 0.75rem; font-weight: bold; }
 #cafe-chances span { padding: 2px 10px; border: 1px solid; border-radius: 10px; background: rgba(0, 0, 0, 0.45); }
 /* Le bouton du moulin se remplit avec les grains */
@@ -476,20 +529,33 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #moudre-jauge { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(#b87838, #7a4820); transition: width 0.4s ease-out; }
 .moudre-texte { position: relative; }
 
+/* La caisse douteuse : le comptoir (comptoir.js), et la roulette qui descend devant (lootbox.js, data-comptoir) */
 #loot-fenetre {
   position: relative; height: 84px; overflow: hidden; margin-bottom: 8px;
-  background: #0d0d0d; border: 2px solid #444; border-radius: 6px;
+  background: #0d0d0d; border: 2px solid #5a4630; border-radius: 6px;
 }
-#loot-fenetre::after {   /* les bords se perdent dans l'ombre : la case du milieu ressort */
+#caisse-scene { position: absolute; top: -12px; left: 0; width: 100%; height: 107px; image-rendering: pixelated; }   /* (dans le petit cadre, on rogne le plafond et le bas du comptoir) */
+[data-comptoir="repos"] #loot-fenetre { height: 111px; }
+[data-comptoir="repos"] #caisse-scene { top: 0; }
+#loot-gain { display: none; position: absolute; top: 3px; left: 43.4%; margin-left: -23px; pointer-events: none; }
+[data-comptoir="pose"] #loot-gain { display: block; }
+#loot-gain .loot-case { width: 46px; height: 46px; box-sizing: border-box; background-color: #151515; }
+#loot-gain .loot-case img { width: 40px; height: 40px; }
+#loot-gain .loot-emoji { font-size: 1.4rem; }
+#loot-roulette { position: absolute; inset: 0; overflow: hidden; background: #0d0d0d; transform: translateY(-105%); }
+[data-comptoir="devant"] #loot-roulette { transform: none; transition: transform 0.3s ease-in-out 0.3s; }
+[data-comptoir="remonte"] #loot-roulette { transition: transform 0.4s ease-in-out; }
+#loot-roulette::after {   /* les bords se perdent dans l'ombre : la case du milieu ressort */
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, #0d0d0d 0%, transparent 22%, transparent 78%, #0d0d0d 100%);
 }
-.loot-card .loot-repos { height: 56px; margin: 4px auto; filter: drop-shadow(0 4px 6px #000); }
 #loot-bande { display: flex; gap: 8px; padding: 8px 0 0 4px; will-change: transform; }
 .loot-case {
   flex: 0 0 64px; height: 64px; border: 2px solid; border-radius: 6px;
   display: flex; align-items: center; justify-content: center;
 }
+#loot-bande .loot-case { position: relative; }
+#loot-bande .loot-case::before { content: ''; position: absolute; inset: 0; border-radius: 4px; box-shadow: 0 0 12px 6px currentColor; opacity: var(--luit, 0); }   /* ce qui vaut cher luit */
 .loot-case img { width: 56px; height: 56px; image-rendering: pixelated; }
 .loot-emoji { font-size: 2rem; }
 #loot-curseur {
@@ -502,10 +568,16 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #loot-resultat strong { font-size: 1rem; }
 /* Monsieur Andrée, qui tient le magasin : son portrait et sa réplique */
 .replique { display: flex; align-items: center; justify-content: center; gap: 12px; height: 100%; cursor: pointer; text-align: left; line-height: 1.25; }
-.replique img { height: min(100%, 72px); image-rendering: pixelated; border: 2px solid #8a5a2c; border-radius: 6px; box-sizing: border-box; }
+.replique .portrait { width: auto; height: min(100%, 72px); }
+.portrait { flex: none; aspect-ratio: 1; image-rendering: pixelated; border: 2px solid #8a5a2c; border-radius: 6px; box-sizing: border-box; }
 .replique p { max-width: 520px; margin: 0; }
 .replique b { display: block; color: #f0c078; }
-#cafe-scene { cursor: pointer; }
+/* Son portrait réagit, à gauche de ce qu'on a gagné */
+#loot-resultat .replique { justify-content: flex-start; }
+[data-comptoir="repos"]:not(.au-cafe) #loot-resultat { height: 69px; }
+.resultat { display: flex; align-items: center; gap: 12px; height: 100%; }
+.resultat .portrait { width: 68px; height: 68px; cursor: pointer; }
+.resultat > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 
 .loot-boutons { display: flex; gap: 8px; margin-bottom: 6px; }
 .loot-boutons button { flex: 1; font-size: 0.9rem; padding: 8px 6px; }
@@ -632,6 +704,7 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 @keyframes rayons { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(40deg); } }
 
 /* Cadre de la roulette et case gagnante à la couleur de la rareté */
+[data-comptoir="pose"] #loot-fenetre.loot-revele { box-shadow: none; }
 #loot-fenetre.loot-revele { border-color: var(--couleur-loot); box-shadow: 0 0 18px var(--couleur-loot), inset 0 0 14px var(--couleur-loot); transition: box-shadow 0.3s; }
 .loot-case.loot-gagnante { transform: scale(1.12); box-shadow: 0 0 16px var(--couleur-loot, #fff); animation: gagnante 0.6s ease-in-out 3; }
 @keyframes gagnante { 50% { transform: scale(1.22); } }
@@ -706,9 +779,9 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 #stats-aide { margin: 0 0 8px; min-height: 2.7em; font-size: 0.72rem; line-height: 1.35; color: #cdb0f5; }
 .stats-chiffre strong { font-size: 0.9rem; color: #fff; }
 .stats-chiffre small, #stats-records small, .stats-victime small { font-size: 0.62rem; color: #999; }
-#stats-records, #stats-relais { width: 100%; border-collapse: collapse; font-size: 0.78rem; table-layout: fixed; }
-#stats-records th, #stats-records td, #stats-relais th, #stats-relais td { padding: 4px 6px; border: 1px solid #333; color: #aaa; }
-#stats-records td strong, #stats-relais td strong { color: #ffd700; }
+#stats-records, #stats-relais, #stats-duo { width: 100%; border-collapse: collapse; font-size: 0.78rem; table-layout: fixed; }
+#stats-records th, #stats-records td, #stats-relais th, #stats-relais td, #stats-duo th, #stats-duo td { padding: 4px 6px; border: 1px solid #333; color: #aaa; }
+#stats-records td strong, #stats-relais td strong, #stats-duo td strong { color: #ffd700; }
 #stats-records td small { display: block; }
 .stats-vide { color: #666; font-size: 0.75rem; }
 #stats-chasse { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
@@ -842,6 +915,22 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
 .mission-card.game-over .game-over-buttons { grid-area: boutons; flex-direction: row; gap: 12px; margin-top: 12px; }
 .mission-card.game-over .game-over-buttons button { flex: 1; width: auto; }
 
+/* La fin d'un face-à-face, duel ou boxe (a_deux.js) : un côté par joueur */
+.mission-card.game-over.fin-deux { border-top-color: var(--gagnant); display: flex; flex-direction: column; }
+.mission-card.game-over.fin-deux h2 { color: var(--gagnant); border-color: var(--gagnant); }
+.mission-card.game-over.fin-deux :is(.stats-box, .bilan, .game-over-text), .mission-card.game-over:not(.fin-deux) #fin-deux { display: none; }
+.fin-ecart, .fin-score { margin: 0 0 8px; color: #fff; font-weight: bold; font-size: 0.9rem; }
+.fin-score { font-size: 1.4rem; }
+.fin-cotes { display: flex; gap: 8px; }
+.fin-cote { flex: 1; min-width: 0; box-sizing: border-box; padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 6px 10px; text-align: left; background: #2a2a2a; border: 2px solid #555; border-radius: 6px; }
+.fin-cote.gagne { border-color: var(--sa-couleur); }
+.fin-cote > div:not(.cote-especes) { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: #ddd; }
+.fin-cote > div > strong { color: var(--sa-couleur); }
+.cote-points { font-size: 1.3rem; color: #fff; }
+.cote-especes { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; max-height: 128px; overflow-y: auto; }
+.tete-joueur { border: none; background: none; image-rendering: pixelated; }
+.fin-manches { margin: 10px 0 0; color: #aaa; font-weight: bold; }
+
 /* Touche du raccourci, en petit dans les boutons de l'écran de fin */
 .raccourci { font-size: 0.65em; opacity: 0.7; font-weight: normal; text-transform: none; margin-left: 4px; }
 .record-variante { font-size: 0.68rem; font-style: normal; color: #ffd23c; margin-top: 2px; }
@@ -933,6 +1022,7 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
   #loot-overlay .loot-card { padding: 8px 18px; }
   #loot-overlay h2 { margin-bottom: 2px; }
   #loot-resultat { height: 90px; margin-bottom: 4px; }
+  [data-comptoir="repos"]:not(.au-cafe) #loot-resultat { height: 63px; }
   .loot-onglets { margin-bottom: 6px; }
   #loot-overlay .loot-boutons button { padding: 6px; }
   #vestiaire-overlay .loot-card { padding: 8px 18px; }
@@ -940,13 +1030,11 @@ html.change-langue::after { opacity: 1; pointer-events: auto; }
   #vestiaire-cabine { width: 187px; height: 180px; }
   .vestiaire-tenue { height: 64px; }
   .vestiaire-tenue img { height: 56px; }
-  #cafe-scene { height: 128px; }
   #cafe-chances { margin: 6px 0 2px; }
   .au-cafe #loot-resultat { height: 54px; }
   .au-cafe #loot-stats { display: none; }
 }
 @media (min-aspect-ratio: 19/10) {
-  #cafe-scene { height: 96px; }
   #loot-overlay .loot-card { padding: 4px 18px; }
   #loot-resultat { height: 90px; }
   #loot-stats, #loot-taux { display: none; }

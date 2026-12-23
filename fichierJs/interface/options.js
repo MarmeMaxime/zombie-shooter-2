@@ -4,6 +4,9 @@
      clavier, KeyboardEvent.code). Le joueur peut en choisir une autre ; la
      touche est alors retirée des autres actions. « Par défaut » remet tout.
      Réglages gardés dans Sauvegarde.donnees.options.touches.
+   - Le mode à deux et la boxe ont leurs propres touches, sans rien changer aux
+     autres (TOUCHES.duo, .boxe, .boxe2) : là, un bouton de la souris est une
+     touche comme une autre ('Souris0' : gauche, 1 : molette, 2 : droit).
    - Les noms affichés suivent la disposition du clavier quand le navigateur
      la connaît (AZERTY : la touche « KeyW » s'affiche Z).
    ========================================================================= */
@@ -17,54 +20,78 @@ const TOUCHES_DEFAUT = {
     pause: ['Escape', 'KeyP']
 };
 const ACTIONS_TOUCHES = [['haut', 'Monter'], ['bas', 'Descendre'], ['avancer', 'Avancer'], ['tir', 'Tirer'], ['pouvoir', 'Pouvoir spécial'], ['vie', 'Acheter une vie'], ['pause', 'Pause']];
+// Celles du mode à deux et de la boxe finissent par le numéro du joueur : 'tir2', celle du second
+const ACTIONS_DUO = [['haut', 'Monter'], ['bas', 'Descendre'], ['tir', 'Tirer'], ['pouvoir', 'Pouvoir spécial'], ['vie', 'Acheter une vie']];
+const ACTIONS_BOXE = [['rapide', 'Coup rapide'], ['lourd', 'Coup lourd'], ['esquive', 'Esquiver'], ['garde', 'Se garder'], ['uppercut', 'Uppercut']];
+const BOXE_J1 = { rapide1: ['Space'], lourd1: ['KeyD'], esquive1: ['KeyW', 'KeyZ'], garde1: ['KeyS'], uppercut1: ['KeyE'] };
 
-const Touches = (() => {
-    const choix = Sauvegarde.donnees.options.touches;   // action -> codes choisis (absent = par défaut)
-    let disposition = null;                             // code -> caractère du clavier réel
+// Un jeu de touches : une touche n'y fait jamais deux choses
+function jeu_de_touches(defauts, choix, noms) {
+    // choix : action -> codes choisis (absent = par défaut)
 
     // Touches choisies explicitement pour les autres actions que « action »
     const prises = action => Object.keys(choix).filter(b => b !== action && Array.isArray(choix[b])).flatMap(b => choix[b]);
     // Sans choix (ou une liste vide d'une ancienne sauvegarde) : les touches par défaut,
     // moins celles qu'une autre action a prises (une touche ne fait jamais deux choses)
     const liste = action => (Array.isArray(choix[action]) && choix[action].length ? choix[action]
-        : TOUCHES_DEFAUT[action].filter(c => !prises(action).includes(c)));
+        : defauts[action].filter(c => !prises(action).includes(c)));
     function action(code) {
-        for (const a in TOUCHES_DEFAUT) if (liste(a).includes(code)) return a;
+        for (const a in defauts) if (liste(a).includes(code)) return a;
         return null;
     }
+    // Libellé court d'une action (sa première touche), ou toutes ses touches
+    const libelle = (a, toutes = false) => (liste(a).length ? (toutes ? [...new Set(liste(a).map(Touches.nom))].join(' / ') : Touches.nom(liste(a)[0])) : '—');   // Maj gauche et droite : un seul « Maj »
+
+    function changer(a, code) {
+        const anciennes = liste(a).filter(c => c !== code);
+        for (const b in defauts) {
+            if (b === a || !liste(b).includes(code)) continue;   // seule l'action qui avait cette touche change
+            const reste = liste(b).filter(c => c !== code);   // la touche quitte les autres actions
+            // … mais aucune action ne reste sans touche : elle prend alors l'ancienne touche de « a » (échange)
+            choix[b] = reste.length ? reste : (anciennes.length ? anciennes.slice(0, 1) : defauts[b].filter(c => c !== code && !prises(b).includes(c)));
+        }
+        choix[a] = [code];
+        Sauvegarde.sauver();
+        Touches.maj_affichages();
+    }
+    function par_defaut() {
+        for (const a in choix) delete choix[a];
+        Sauvegarde.sauver();
+        Touches.maj_affichages();
+    }
+    return { action, libelle, liste, changer, par_defaut, noms };
+}
+
+// Le bouton de souris d'un évènement : 'Souris0' (gauche), 'Souris1' (molette), 'Souris2' (droit).
+// Sur Mac, Ctrl + clic est un clic droit, jusqu'à ce qu'on relâche le bouton
+const SUR_MAC = /Mac/.test(navigator.platform || '');
+let ctrlClic = false;
+function code_souris(e) {
+    if (e.type === 'mousedown') ctrlClic = SUR_MAC && e.button === 0 && e.ctrlKey;
+    return 'Souris' + (ctrlClic && e.button === 0 ? 2 : e.button);
+}
+
+const Touches = (() => {
+    const AZERTY = { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q', KeyZ: 'W', Semicolon: 'M', KeyM: ',' };
+    const jeu = jeu_de_touches(TOUCHES_DEFAUT, Sauvegarde.donnees.options.touches, ACTIONS_TOUCHES), { libelle, liste } = jeu;
+    let disposition = null;                             // code -> caractère du clavier réel
 
     function nom(code) {
         const speciaux = {
+            Souris0: T('Clic gauche'), Souris1: T('Clic molette'), Souris2: T('Clic droit'),
             Space: T('Espace'), Escape: T('Échap'), ShiftLeft: T('Maj'), ShiftRight: T('Maj'), Enter: T('Entrée'),
             Backspace: T('Retour arrière'), Delete: T('Suppr'), Tab: 'Tab', ControlLeft: 'Ctrl', ControlRight: 'Ctrl',
             AltLeft: 'Alt', AltRight: 'Alt Gr', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→'
         };
         if (speciaux[code]) return speciaux[code];
         if (disposition && disposition.get(code)) return disposition.get(code).toUpperCase();
+        // (Firefox ne dit pas quel clavier c'est : en français, un AZERTY)
+        if (!disposition && AZERTY[code] && /^fr(-FR|-BE)?$/i.test(navigator.language || '')) return AZERTY[code];
         if (/^Key[A-Z]$/.test(code)) return code.slice(3);
         if (/^Digit\d$/.test(code)) return code.slice(5);
         if (/^Numpad/.test(code)) return 'Num ' + code.slice(6);
+        if (/^Souris/.test(code)) return T('Souris {n}', { n: Number(code.slice(6)) + 1 });
         return code;
-    }
-    // Libellé court d'une action (sa première touche), ou toutes ses touches
-    const libelle = (a, toutes = false) => (liste(a).length ? (toutes ? [...new Set(liste(a).map(nom))].join(' / ') : nom(liste(a)[0])) : '—');   // Maj gauche et droite : un seul « Maj »
-
-    function changer(a, code) {
-        const anciennes = liste(a).filter(c => c !== code);
-        for (const b in TOUCHES_DEFAUT) {
-            if (b === a || !liste(b).includes(code)) continue;   // seule l'action qui avait cette touche change
-            const reste = liste(b).filter(c => c !== code);   // la touche quitte les autres actions
-            // … mais aucune action ne reste sans touche : elle prend alors l'ancienne touche de « a » (échange)
-            choix[b] = reste.length ? reste : (anciennes.length ? anciennes.slice(0, 1) : TOUCHES_DEFAUT[b].filter(c => c !== code && !prises(b).includes(c)));
-        }
-        choix[a] = [code];
-        Sauvegarde.sauver();
-        maj_affichages();
-    }
-    function par_defaut() {
-        for (const a in choix) delete choix[a];
-        Sauvegarde.sauver();
-        maj_affichages();
     }
 
     // Partout où une touche est écrite : HUD, tutoriel, bouton du pouvoir
@@ -78,8 +105,9 @@ const Touches = (() => {
                 return k;
             }));
         }
-        if (typeof maj_hud_pouvoir === 'function') maj_hud_pouvoir();
+        if (typeof maj_hud_pouvoir === 'function') chacun(maj_hud_pouvoir);
         if (typeof Options !== 'undefined') Options.remplir_touches();
+        if (typeof maj_ecrans_a_deux === 'function') maj_ecrans_a_deux();
     }
 
     // Disposition réelle du clavier (Chrome, Edge) : AZERTY, QWERTZ…
@@ -87,7 +115,21 @@ const Touches = (() => {
         navigator.keyboard.getLayoutMap().then(carte => { disposition = carte; maj_affichages(); }).catch(() => {});
     }
 
-    return { action, libelle, liste, nom, changer, par_defaut, maj_affichages };
+    return { ...jeu, nom, maj_affichages };
+})();
+
+const TOUCHES = (() => {
+    const o = Sauvegarde.donnees.options, chacun = (noms, n) => noms.map(([a, nom]) => [a + n, nom, n]);
+    return {
+        jeu: Touches,
+        duo: jeu_de_touches({
+            haut1: ['KeyW', 'KeyZ'], bas1: ['KeyS'], tir1: ['Space'], pouvoir1: ['KeyE'], vie1: ['KeyQ'],
+            haut2: ['ArrowUp'], bas2: ['ArrowDown'], tir2: ['Souris0'], pouvoir2: ['Souris2'], vie2: ['Souris1']
+        }, o.touchesDuo, [...chacun(ACTIONS_DUO, 1), ...chacun(ACTIONS_DUO, 2)]),
+        boxe: jeu_de_touches(BOXE_J1, o.touchesBoxe, ACTIONS_BOXE.map(([a, nom]) => [a + 1, nom])),
+        boxe2: jeu_de_touches({ ...BOXE_J1, rapide2: ['Souris0'], lourd2: ['Souris2'], esquive2: ['ArrowUp'], garde2: ['ArrowDown'], uppercut2: ['Souris1'] },
+            o.touchesBoxe2, [...chacun(ACTIONS_BOXE, 1), ...chacun(ACTIONS_BOXE, 2)])
+    };
 })();
 
 /* ---------- Secousses et flashs ----------
@@ -99,7 +141,7 @@ const doux = force => (effets_reduits() ? force * 0.2 : force);   // une secouss
 const Options = (() => {
     const ecran = $('options-overlay');
     const curseurs = { musique: $('vol-musique'), effets: $('vol-effets') };
-    let attente = null;   // action dont on attend la nouvelle touche
+    let attente = null;   // ce dont on attend la nouvelle touche : { famille, action }
 
     function maj_son() {
         const muet = !Son.estActif() || (Son.volume('musique') === 0 && Son.volume('effets') === 0);
@@ -112,17 +154,14 @@ const Options = (() => {
         for (const quoi in curseurs) curseurs[quoi].value = Math.round(Son.volume(quoi) * 100);
     }
 
+    const a_la_souris = famille => famille !== 'jeu';
     function remplir_touches() {
-        $('liste-touches').replaceChildren(...ACTIONS_TOUCHES.map(([a, nom]) => {
-            const ligne = document.createElement('button');
-            ligne.className = 'ligne-touche' + (attente === a ? ' attente' : '');
-            const n = document.createElement('span');
-            n.textContent = T(nom);
-            const k = document.createElement('span');
-            k.className = 'key';
-            k.textContent = attente === a ? T('Appuie sur une touche… (Échap pour annuler)') : Touches.libelle(a, true);
-            ligne.append(n, k);
-            ligne.addEventListener('click', () => { attente = a; remplir_touches(); });
+        for (const [famille, touches] of Object.entries(TOUCHES)) $('touches-' + famille).replaceChildren(...touches.noms.map(([action, nom, joueur]) => {
+            const attendue = attente && attente.famille === famille && attente.action === action;
+            const ligne = el('button', 'ligne-touche' + (attendue ? ' attente' : ''),
+                el('span', '', (joueur ? T('Joueur {n}', { n: joueur }) + ' : ' : '') + T(nom)),
+                el('span', 'key', !attendue ? touches.libelle(action, true) : a_la_souris(famille) ? T('Appuie ou clique… (Échap pour annuler)') : T('Appuie sur une touche… (Échap pour annuler)')));
+            ligne.addEventListener('click', () => { attente = { famille, action }; remplir_touches(); });
             return ligne;
         }));
     }
@@ -146,7 +185,8 @@ const Options = (() => {
         }));
     }
 
-    function ouvrir() {
+    // famille : la liste de touches à montrer tout de suite (les écrans du mode à deux et de la boxe)
+    function ouvrir(famille) {
         if (typeof annuler_reprise === 'function') annuler_reprise();   // (pendant le 3, 2, 1 : retour à la pause)
         if (typeof etat !== 'undefined' && etat.enCours && !etat.pause) mettre_en_pause(true);   // on ne joue pas pendant les réglages
         attente = null;
@@ -154,6 +194,8 @@ const Options = (() => {
         remplir_touches();
         remplir_langues();
         ecran.classList.remove('hidden');
+        ecran.firstElementChild.scrollTop = 0;
+        if (famille) $('touches-' + famille).previousElementSibling.previousElementSibling.scrollIntoView({ block: 'start' });
     }
     function fermer() { attente = null; ecran.classList.add('hidden'); }
 
@@ -162,14 +204,28 @@ const Options = (() => {
         if (!attente) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (e.code !== 'Escape') Touches.changer(attente, e.code);
-        attente = null;
-        remplir_touches();
+        choisir(e.code === 'Escape' ? null : e.code);
     }, true);
+    function choisir(code) {
+        const { famille, action } = attente;
+        attente = null;
+        if (code) TOUCHES[famille].changer(action, code);
+        remplir_touches();
+    }
+    // Un bouton de la souris, pour le mode à deux et la boxe : ce clic-là ne presse rien d'autre
+    let avaler = false;
+    window.addEventListener('mousedown', e => {
+        avaler = Boolean(attente && a_la_souris(attente.famille));
+        if (!avaler) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        choisir(code_souris(e));
+    }, true);
+    for (const quoi of ['mouseup', 'click', 'auxclick', 'contextmenu']) window.addEventListener(quoi, e => { if (avaler && (quoi !== 'click' || e.detail)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
-    $('btn-options').addEventListener('click', ouvrir);
+    $('btn-options').addEventListener('click', () => ouvrir());
     $('btn-close-options').addEventListener('click', fermer);
-    $('btn-touches-defaut').addEventListener('click', () => { attente = null; Touches.par_defaut(); });
+    for (const famille in TOUCHES) $('defaut-' + famille).addEventListener('click', () => { attente = null; TOUCHES[famille].par_defaut(); });
     $('btn-son-actif').addEventListener('click', () => { Son.setActif(!Son.estActif()); maj_son(); });
     $('btn-conseils').addEventListener('click', () => {
         const o = Sauvegarde.donnees.options;

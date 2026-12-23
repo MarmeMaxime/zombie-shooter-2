@@ -285,7 +285,7 @@ const Succes = (() => {
     function seconde() {
         if (etat.triche) return;
         const st = SV().stats;
-        if (etat.variante !== 'relais') {   // (comme pour les défis : missions.js)
+        if (!collectif()) {   // (comme pour les défis : missions.js)
             st.meilleurTemps[etat.mode] = Math.max(Number(st.meilleurTemps[etat.mode]) || 0, Math.floor(etat.temps));
             st.meilleurScore[etat.mode] = Math.max(Number(st.meilleurScore[etat.mode]) || 0, etat.gagnes);
         }

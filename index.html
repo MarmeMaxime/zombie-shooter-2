@@ -80,8 +80,12 @@
           </div>
 
           <div id="loot-fenetre" class="pour-caisse">
-            <div id="loot-bande"><img class="loot-repos" data-dessin="caisse" alt=""><img class="loot-repos" data-dessin="caisse" alt=""><img class="loot-repos" data-dessin="caisse" alt=""></div>
-            <div id="loot-curseur"></div>
+            <canvas id="caisse-scene"></canvas>
+            <div id="loot-gain"></div>
+            <div id="loot-roulette">
+              <div id="loot-bande"></div>
+              <div id="loot-curseur"></div>
+            </div>
           </div>
           <canvas id="cafe-scene" class="pour-cafe"></canvas>
           <div id="cafe-chances" class="pour-cafe"></div>
@@ -173,9 +177,11 @@
           <div class="choix-variantes petites">
             <button id="btn-chaine"><strong>👹 BOSS À LA CHAÎNE</strong><small>Les quatre boss d'affilée, contre la montre.</small><em class="record-variante" id="record-chaine"></em></button>
             <button id="btn-relais"><strong>🏁 RELAIS</strong><small>Toute l'équipe à la suite, une seule vie chacun.</small><em class="record-variante" id="record-relais"></em></button>
+            <button id="btn-deux"><strong>🎮 À DEUX</strong><small>Sur le même écran : en équipe, ou en duel.</small><em class="record-variante" id="record-deux"></em></button>
             <button id="btn-mesure"><strong>⚙ PARTIE SUR MESURE</strong><small>Choisis le décor, la nuit, la vitesse et les monstres.</small><em class="record-variante sans">Pour s'amuser : sans récompense</em></button>
+            <button id="btn-boxe"><strong>🥊 BOXE</strong><small>Seul contre un bot, sur le ring de Gégé.</small><em class="record-variante sans">Pour s'amuser : sans récompense</em></button>
+            <button id="btn-close-variante">RETOUR</button>
           </div>
-          <button id="btn-close-variante">RETOUR</button>
         </div>
       </div>
 
@@ -196,7 +202,21 @@
           <p class="mesure-note">Rien que pour s'amuser : ni crânes, ni succès, ni défis, ni records.</p>
           <div class="mesure-boutons">
             <button id="btn-mesure-jouer">JOUER</button>
+            <button id="btn-regles"></button>
             <button id="btn-close-mesure">RETOUR</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Les règles bizarres de la partie sur mesure (ecran_bizarre.js) -->
+      <div id="regles-overlay" class="ecran hidden">
+        <div class="mission-card">
+          <h2>RÈGLES BIZARRES</h2>
+          <div id="regles-liste"><p id="regles-compte"></p></div>
+          <div class="mesure-boutons">
+            <button id="btn-regles-hasard">AU HASARD</button>
+            <button id="btn-regles-aucune">TOUT DÉCOCHER</button>
+            <button id="btn-close-regles">RETOUR</button>
           </div>
         </div>
       </div>
@@ -212,6 +232,23 @@
             <button id="btn-relais-jouer">JOUER</button>
             <button id="btn-close-relais">RETOUR</button>
           </div>
+        </div>
+      </div>
+
+      <!-- À deux, et la boxe en solo : qui joue qui, et avec quelles touches (ecran_a_deux.js) -->
+      <div id="deux-overlay" class="ecran hidden">
+        <div class="mission-card">
+          <h2 id="deux-titre">À DEUX</h2>
+          <div id="deux-choix"></div>
+          <div id="deux-cartes"></div>
+          <p id="deux-regle"></p>
+          <p id="deux-record"></p>
+          <div class="mesure-boutons">
+            <button id="btn-deux-jouer">JOUER</button>
+            <button id="btn-deux-touches">TOUCHES</button>
+            <button id="btn-close-deux">RETOUR</button>
+          </div>
+          <p class="deux-pause">Pause : Échap</p>
         </div>
       </div>
 
@@ -285,6 +322,8 @@
             <table id="stats-records"></table>
             <h3 id="stats-relais-titre">🏁 Relais</h3>
             <table id="stats-relais"></table>
+            <h3 id="stats-duo-titre">🎮 À deux</h3>
+            <table id="stats-duo"></table>
             <h3>Tableau de chasse</h3>
             <div id="stats-chasse"></div>
           </div>
@@ -316,7 +355,9 @@
         <div id="info">
           <div class="hud-cote">
             <span id="hud-vies" class="plaque"></span>
-            <span id="hud-pouvoir" class="plaque"><i id="pouvoir-jauge"></i><span><span id="pouvoir-hud">★ 0 %</span> (<span data-touche="pouvoir">E</span>)</span></span>
+            <span id="hud-points-1" class="plaque plaque-points"><b class="numero">1</b><span><span class="points">0</span> pts</span></span>
+            <span id="hud-pouvoir" class="plaque plaque-pouvoir"><i class="pouvoir-jauge"></i><span><b class="numero-pouvoir">1</b><span class="pouvoir-texte">★ 0 %</span> (<span class="pouvoir-touche">E</span>)</span></span>
+            <span id="hud-pouvoir-2" class="plaque plaque-pouvoir"><i class="pouvoir-jauge"></i><span><b class="numero-pouvoir">2</b><span class="pouvoir-texte">★ 0 %</span> (<span class="pouvoir-touche">E</span>)</span></span>
           </div>
           <div id="hud-milieu" class="plaque"><span>
             <span id="hud-vague" class="hidden"><span>Vague</span> <span id="vague-num">1</span> · 🧟 <span id="vague-reste">0</span></span>
@@ -326,7 +367,8 @@
           </span></div>
           <div class="hud-cote hud-droite">
             <span id="hud-score" class="plaque"><span id="score">0</span> pts</span>
-            <span id="hud-prix-vie" class="plaque">+❤️ <span id="prix-vie">100</span> (<span data-touche="vie">V</span>)</span>
+            <span id="hud-prix-vie" class="plaque">+❤️ <span id="prix-vie">100</span><span class="touche-vie"> (<span data-touche="vie">V</span>)</span></span>
+            <span id="hud-points-2" class="plaque plaque-points"><b class="numero">2</b><span><span class="points">0</span> pts</span></span>
           </div>
         </div>
         
@@ -391,6 +433,7 @@
             <p id="bilan-records"></p>
           </div>
 
+          <div id="fin-deux"></div>
           <div class="bilan">
             <p id="bilan-tues-titre"></p>
             <div id="bilan-tues"></div>
@@ -401,6 +444,7 @@
           <div class="game-over-buttons">
             <button id="btn-mission-suivante" class="hidden">MISSION SUIVANTE ▶ <small class="raccourci">Entrée</small></button>
             <button id="btn-retry">RÉESSAYER <small class="raccourci">Entrée</small></button>
+            <button id="btn-echanger" class="hidden">ÉCHANGER LES PERSOS</button>
             <button id="btn-retour-campagne" class="hidden">📖 CAMPAGNE</button>
             <button id="btn-return-menu">RETOUR MENU <small class="raccourci">Échap</small></button>
           </div>
@@ -474,8 +518,20 @@
           </div>
           <h3>Touches</h3>
           <p class="options-aide">Clique sur une action, puis appuie sur la nouvelle touche.</p>
-          <div id="liste-touches"></div>
-          <button id="btn-touches-defaut">Touches par défaut</button>
+          <div id="touches-jeu" class="liste-touches"></div>
+          <button id="defaut-jeu" class="touches-defaut">Touches par défaut</button>
+          <h3>Touches à deux</h3>
+          <p class="options-aide">Clique sur une action, puis appuie sur la touche ou le bouton de la souris.</p>
+          <div id="touches-duo" class="liste-touches"></div>
+          <button id="defaut-duo" class="touches-defaut">Touches par défaut</button>
+          <h3>Touches de la boxe en solo</h3>
+          <p class="options-aide">Clique sur une action, puis appuie sur la touche ou le bouton de la souris.</p>
+          <div id="touches-boxe" class="liste-touches"></div>
+          <button id="defaut-boxe" class="touches-defaut">Touches par défaut</button>
+          <h3>Touches de la boxe à deux</h3>
+          <p class="options-aide">Clique sur une action, puis appuie sur la touche ou le bouton de la souris.</p>
+          <div id="touches-boxe2" class="liste-touches"></div>
+          <button id="defaut-boxe2" class="touches-defaut">Touches par défaut</button>
           <h3>Langue</h3>
           <div id="liste-langues" data-langue-fixe></div>
           <p id="langue-attente" class="options-aide hidden">Ta partie continue : la langue changera au retour au menu.</p>
@@ -550,6 +606,9 @@
     <script src="./fichierJs/moteur/ivresse.js"></script>
     <script src="./fichierJs/moteur/disco.js"></script>
     <script src="./fichierJs/moteur/main.js"></script>
+    <script src="./fichierJs/moteur/a_deux.js"></script>
+    <script src="./fichierJs/interface/andree.js"></script>
+    <script src="./fichierJs/interface/comptoir.js"></script>
     <script src="./fichierJs/interface/cafe.js"></script>
     <script src="./fichierJs/interface/nouveautes.js"></script>
     <script src="./fichierJs/interface/lootbox.js"></script>
@@ -568,10 +627,17 @@
     <script src="./fichierJs/moteur/surprises.js"></script>
     <script src="./fichierJs/moteur/vagues.js"></script>
     <script src="./fichierJs/moteur/chaine_boss.js"></script>
+    <script src="./fichierJs/moteur/bizarreries.js"></script>
     <script src="./fichierJs/moteur/sur_mesure.js"></script>
+    <script src="./fichierJs/interface/ecran_bizarre.js"></script>
     <script src="./fichierJs/interface/ecran_sur_mesure.js"></script>
     <script src="./fichierJs/moteur/relais.js"></script>
     <script src="./fichierJs/interface/ecran_relais.js"></script>
+    <script src="./fichierJs/moteur/ring_boxe.js"></script>
+    <script src="./fichierJs/moteur/combat_boxe.js"></script>
+    <script src="./fichierJs/moteur/boxe_a_deux.js"></script>
+    <script src="./fichierJs/moteur/duo.js"></script>
+    <script src="./fichierJs/interface/ecran_a_deux.js"></script>
     <!-- La campagne : son histoire, rangée par chapitre (un fichier par mission, dans l'ordre), puis son moteur -->
     <script src="./fichierJs/campagne/histoire.js"></script>
     <script src="./fichierJs/campagne/chapitre1/chapitre.js"></script>

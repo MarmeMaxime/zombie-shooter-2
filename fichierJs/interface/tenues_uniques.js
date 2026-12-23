@@ -68,7 +68,8 @@ const TenuesUniques = (() => {
         if (!p) return;
         if (!VISIERES.has(img)) {
             const l = [];
-            for (let y = 0; y < 12; y++) for (let x = 0; x < p.l; x++) if (p.couleur(x, y) === VISIERE && p.alpha(x, y) > 200) l.push([x, y]);
+            const bas = p.h === 80 ? 21 : 12;   // (la toile du boxeur a 8 lignes de plus au-dessus, et il se baisse)
+            for (let y = 0; y < bas; y++) for (let x = 0; x < p.l; x++) if (p.couleur(x, y) === VISIERE && p.alpha(x, y) > 200) l.push([x, y]);
             VISIERES.set(img, l);
         }
         const v = VISIERES.get(img);
@@ -259,20 +260,22 @@ const TenuesUniques = (() => {
     /* ---------- La Renarde céleste ---------- */
     const PAS_QUEUE = 24, HAUT_QUEUE = 33;   // la queue commence à cette ligne
     const QUEUE = new Set([0x1A1E4A, 0x2A3272, 0x3A44A0, 0x202662, 0x6A7AD8, 0xB8C8FF, 0x7A8FE0, 0xFFFFFF, 0xFFE14D]);
+    const haut_queue = p => (p.h === 80 ? HAUT_QUEUE + 8 : HAUT_QUEUE);   // (80 : la boxeuse)
     // Le premier et le dernier pixel de la queue, ligne par ligne (contour de gauche compris) ; null où il n'y en a pas
     const BORDS = new WeakMap();
     function bords(img, p) {
         if (!BORDS.has(img)) {
             const noir = (x, y) => { const c = p.couleur(x, y); return p.alpha(x, y) > 200 && (c >> 16) < 8 && (c >> 8 & 255) < 8 && (c & 255) < 8; };
+            const marge = p.h === 80 ? 3 : 0;       // la toile de la boxeuse est plus grande : tout y est décalé
             BORDS.set(img, Array.from({ length: p.h }, (_, y) => {
-                if (y < HAUT_QUEUE) return null;
+                if (y < haut_queue(p)) return null;
                 let x = 0;
-                while (x < 16 && p.alpha(x, y) < 200) x++;
+                while (x < 16 + marge && p.alpha(x, y) < 200) x++;
                 const debut = x;
-                while (x < 20 && noir(x, y)) x++;   // son contour
+                while (x < 20 + marge && noir(x, y)) x++;   // son contour
                 const peau = x;
-                while (x < 24 && QUEUE.has(p.couleur(x, y)) && p.alpha(x, y) > 200) x++;
-                return x - peau >= 2 && debut < 16 ? [debut, x - 1] : null;
+                while (x < 24 + marge && QUEUE.has(p.couleur(x, y)) && p.alpha(x, y) > 200) x++;
+                return x - peau >= 2 && debut < 16 + marge ? [debut, x - 1] : null;
             }));
         }
         return BORDS.get(img);
@@ -282,7 +285,7 @@ const TenuesUniques = (() => {
         const pas = modulo(Math.floor(t / 2.4 * PAS_QUEUE), PAS_QUEUE);
         return image_derivee(img, pas, (p, poser) => bords(img, p).forEach((bord, y) => {
             if (!bord) return;
-            const [de, a] = bord, q = (y - HAUT_QUEUE) / (p.h - HAUT_QUEUE);
+            const [de, a] = bord, q = (y - haut_queue(p)) / (p.h - haut_queue(p));
             const s = Math.round(3.2 * Math.sqrt(q) * Math.sin(TAU * pas / PAS_QUEUE - q * 3.4));
             for (let x = Math.max(0, de + Math.min(0, s)); x <= a; x++) {
                 const source = Math.min(a, x - s);
@@ -420,8 +423,26 @@ const TenuesUniques = (() => {
         return fait !== false;
     }
 
+    // Sur le ring (boxe_a_deux.js) : son sprite de boxe, sur sa toile de 80 sur 80, en (0, 0), taille l
+    function boxeur(ctx, skin, img, l, t, debout) {
+        if (!image_prete(img) || (skin.unique !== 'prototype' && skin.unique !== 'celeste')) return false;
+        ctx.save();
+        ctx.scale(l / 80, l / 80);
+        if (skin.unique === 'prototype') {
+            ctx.drawImage(charger(img, t * 0.8, 0), 0, 0);
+            visiere(ctx, img, 0, t, 0);
+        } else {
+            ctx.save(); ctx.translate(3, 8); etoile_filante(ctx, t); ctx.restore();
+            const f = debout ? onduler(img, t) : img;
+            ctx.drawImage(f, 0, 0);
+            etoiles(ctx, f, skin.etoiles, 0, t);
+        }
+        ctx.restore();
+        return true;
+    }
+
     return {
-        dessiner, aura_rafale, teto_repos, teto_foreuse, teto_etincelles, tomber, maj_pluie, dessiner_pluie, BELE,
+        dessiner, boxeur, aura_rafale, teto_repos, teto_foreuse, teto_etincelles, tomber, maj_pluie, dessiner_pluie, BELE,
         reset: () => { pluie = []; }
     };
 })();

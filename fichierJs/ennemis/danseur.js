@@ -63,8 +63,8 @@ EXTENSIONS.push((() => {
                 c.y = Math.min(c.sol, c.y + c.vy * dt);
             }
             chapeaux = chapeaux.filter(c => c.age < CONFIG.danseur.chapeau);
-            // Il ne vient que si ça danse, et jamais pendant un boss
-            if (!Disco.force() || etat.tuto || boss || du_mode('finale') || (attente -= dt) > 0) return;
+            // Il ne vient que si ça danse (pas pour la règle bizarre, rien que des lumières), et jamais pendant un boss
+            if (!(etat.sousCafe || Disco.niveau()) || etat.tuto || boss || du_mode('finale') || (attente -= dt) > 0) return;
             attente = CONFIG.danseur.attente * (0.8 + Math.random() * 0.4);
             if (!zombies.some(z => z.type === 'danseur')) creer_zombie('danseur', MONDE.largeur, MONDE.hauteur);
         },

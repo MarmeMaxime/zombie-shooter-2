@@ -32,7 +32,7 @@ const Records = {
         return p;
     },
     lire(perso, mode, variante) {
-        if (variante === 'mesure' || variante === 'relais') return { temps: 0, score: 0 };   // (sur mesure, rien n'est gardé ; au relais, le record est à l'équipe)
+        if (['mesure', 'boxe', 'relais', 'duo', 'duel'].includes(variante)) return { temps: 0, score: 0 };   // (rien n'est gardé ; au relais et à deux, le record est à l'équipe)
         const p = Records.migrer(perso);
         const cle = mode + '-' + variante;
         // (un nouveau record part de zéro : le meilleur temps du perso mélange tous les modes, campagne comprise)
@@ -42,7 +42,7 @@ const Records = {
     // Garde le meilleur de chaque valeur pour la partie en cours (pas pendant l'entraînement)
     maj(valeurs) {
         // (Boss à la chaîne : son record est le temps le plus court, chaine_boss.js s'en occupe)
-        if (etat.tuto || etat.triche || ['campagne', 'chaine', 'relais'].includes(etat.variante)) return;
+        if (etat.tuto || etat.triche || collectif() || ['campagne', 'chaine'].includes(etat.variante)) return;
         const r = Records.lire(etat.perso, Records.mode(), etat.variante);
         for (const [cle, v] of Object.entries(valeurs)) r[cle] = Math.max(r[cle] || 0, v);
     }
@@ -244,13 +244,13 @@ const Missions = (() => {
 
     function seconde() {
         const p = statsPerso(etat.perso);
-        if (etat.variante !== 'relais') {   // (tenir longtemps à quatre n'est l'exploit de personne en particulier)
+        if (!collectif()) {
             p.meilleurTemps[etat.mode] = Math.max(p.meilleurTemps[etat.mode] || 0, Math.floor(etat.temps));
             p.meilleurScore = Math.max(p.meilleurScore, etat.gagnes);
             p.sansDegat = Math.max(p.sansDegat, Math.floor(etat.temps - debutSansDegat));
         }
         Records.maj(etat.variante === 'vagues' ? { score: etat.gagnes } : { temps: Math.floor(etat.temps), score: etat.gagnes });
-        verifier();
+        for (const perso of ont_joue()) verifier(perso);
     }
 
     function fin_partie() {

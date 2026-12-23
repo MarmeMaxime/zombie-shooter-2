@@ -5,14 +5,25 @@
    ========================================================================= */
 const img_balle = chargerImage('./assets/bullet.jpg');
 
+const PAILLETTES = ['#ff6ec7', '#ff2e4d', '#ffffff', '#ffe14d', '#ff9ad5'];   // le feu d'artifice de Kasane Teto
+
 let projectiles = [];
 let explosions = [];
 let arcs = [];          // arcs électriques de la foudre en chaîne
-// Au relais (relais.js), qui a tiré quoi : { tir : le numéro de son premier tir, perso, skin }.
-// Ce qui est encore en l'air quand un autre prend sa place reste à son auteur. Vide dans les autres modes.
+// Au relais (relais.js) et à deux (duo.js), qui a tiré quoi : { tir : le numéro de son premier tir, joueur, perso, skin }.
+// Ce qui est encore en l'air quand un autre tire ou prend sa place reste à son auteur. Vide dans les autres modes.
 let auteurs = [];
-const noter_auteur = () => auteurs.push({ tir: compteurTirs + 1, perso: joueur.perso, skin: Loot.skin_equipe(joueur.perso) });
-const auteur_du_tir = tir => auteurs.findLast(a => a.tir <= tir) || { perso: joueur.perso, skin: Loot.skin_equipe(joueur.perso) };
+const auteur = () => ({ tir: compteurTirs + 1, joueur, perso: joueur.perso, skin: Loot.skin_equipe(joueur.perso) });
+const noter_auteur = () => auteurs.push(auteur());
+const auteur_du_tir = tir => auteurs.findLast(a => a.tir <= tir) || auteur();
+// Le numéro du tir qui part maintenant
+function nouveau_tir() {
+    if (joueurs.length > 1 && auteurs.at(-1)?.joueur !== joueur) {
+        noter_auteur();
+        if (auteurs.length > 600) auteurs.splice(0, 300);   // (les plus vieux sont retombés depuis longtemps)
+    }
+    return ++compteurTirs;
+}
 
 function reset_balles() {
     projectiles = [];
@@ -104,7 +115,7 @@ function foudroyer(p, premier) {
 function tirer(tireur) {
     const arme = tireur.arme;
     Son.effet(CONFIG.personnages[tireur.perso].arme);   // chaque arme a son propre son
-    compteurTirs++;
+    nouveau_tir();
     tireur.animTir = CONFIG.joueur.dureeAnimTir;
     tireur.depuisTir = 0;
     TIRS[CONFIG.personnages[tireur.perso].arme](tireur, arme);
@@ -142,7 +153,7 @@ function exploser(p) {
         const paillettes = [];
         for (let i = 0; i < 26; i++) {
             const angle = Math.random() * Math.PI * 2, v = rayon * (0.6 + Math.random() * 1.4);
-            paillettes.push({ vx: Math.cos(angle) * v, vy: Math.sin(angle) * v - rayon * 0.4, couleur: ['#ff6ec7', '#ff2e4d', '#ffffff', '#ffe14d', '#ff9ad5'][i % 5], phase: Math.random() * 6 });
+            paillettes.push({ vx: Math.cos(angle) * v, vy: Math.sin(angle) * v - rayon * 0.4, couleur: PAILLETTES[i % PAILLETTES.length], phase: Math.random() * 6 });
         }
         explosions.push({ x: cx, y: cy, rayon, age: 0, duree: 0.8, paillettes });
     } else explosions.push({ x: cx, y: cy, rayon, age: 0 });
@@ -152,6 +163,19 @@ function exploser(p) {
 }
 
 /* ---------- Mise à jour ---------- */
+// Ricochet (bizarreries.js) : il repart un peu de travers, revenir sur sa propre ligne n'aurait aucun intérêt
+const REBONDS = 3;
+function rebondir(p, largeurCanvas, hauteurCanvas) {
+    const cote = p.vx > 0 ? p.x + p.largeur >= largeurCanvas : p.vx < 0 && p.x <= 0;
+    const sol = p.vy > 0 ? p.y + p.hauteur >= hauteurCanvas : p.vy < 0 && p.y <= 0;
+    if (!cote && !sol) return;
+    p.rebonds = (p.rebonds || 0) + 1;
+    p.x = Math.max(0, Math.min(largeurCanvas - p.largeur, p.x));   // (un éclair va si vite qu'il a déjà dépassé)
+    p.y = Math.max(0, Math.min(hauteurCanvas - p.hauteur, p.y));
+    if (sol) p.vy = -p.vy;
+    if (cote) { p.vx = -p.vx; p.vy += Math.abs(p.vx) * (Math.random() * 0.6 - 0.3); }
+    Son.effet('clang', 1.6);
+}
 function update_balles(dt, largeurCanvas, hauteurCanvas) {
     projectiles = projectiles.filter(p => {
         if (p.retire) return false;   // retiré (fin de « La Débandade » : les balles en vol quand Brutus arrive)
@@ -162,15 +186,17 @@ function update_balles(dt, largeurCanvas, hauteurCanvas) {
 
         // Test sur toute la trajectoire de la frame pour ne jamais "traverser" un zombie
         const trajet = {
-            x: p.x, y: Math.min(p.y, p.y + dy),
-            largeur: p.largeur + dx, hauteur: p.hauteur + Math.abs(dy)
+            x: Math.min(p.x, p.x + dx), y: Math.min(p.y, p.y + dy),
+            largeur: p.largeur + Math.abs(dx), hauteur: p.hauteur + Math.abs(dy)
         };
         p.x += dx;
         p.y += dy;
-        p.portee -= Math.hypot(dx / k, dy);   // portée comptée en unités de référence
+        // Portée comptée en unités de référence (Ricochet : seulement après le dernier rebond, sinon tout le monde n'atteindrait pas le bord)
+        const rebondit = bizarre('ricochet') && (p.rebonds || 0) < REBONDS;
+        if (!rebondit) p.portee -= Math.hypot(dx / k, dy);
         if (p.rotation !== undefined) p.rotation += dt * 12;
 
-        let cible = trouver_cible(trajet);
+        let cible = trouver_cible(trajet, dx < 0);
         // Un muret de pierre (murets.js) ou une voiture abandonnée (voitures.js) avant le monstre :
         // la grenade explose contre lui
         if (p.type === 'grenade') {
@@ -200,7 +226,8 @@ function update_balles(dt, largeurCanvas, hauteurCanvas) {
             if (p.type === 'grenade') exploser(p);
             return false;
         }
-        return p.x < largeurCanvas && p.y > -20 && p.y < hauteurCanvas + 20;
+        if (rebondit) rebondir(p, largeurCanvas, hauteurCanvas);
+        return p.x < largeurCanvas && p.x > -40 && p.y > -20 && p.y < hauteurCanvas + 20;
     });
 
     for (const e of explosions) e.age += dt;

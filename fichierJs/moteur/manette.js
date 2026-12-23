@@ -46,6 +46,10 @@
     }
 
     function en_partie(b, appui) {
+        if (appui('start')) mettre_en_pause(true);
+        else if (!du_mode('manette', b, appui, commander)) commander(b, appui);   // (à deux, c'est le mode qui sait qui la tient)
+    }
+    function commander(b, appui) {
         // Déplacement : la manette ne reprend la main que quand on la touche
         if (b.axe !== 0) { commandes.axe = b.axe; axeManette = true; } else if (axeManette) { commandes.axe = 0; axeManette = false; }
         // Tir : maintenu = tir automatique
@@ -53,7 +57,6 @@
         if (b.avance) { commandes.avancer = true; avanceManette = true; } else if (avanceManette) { commandes.avancer = false; avanceManette = false; }
         if (appui('x') || appui('lb') || appui('rb')) activer_pouvoir();
         if (appui('y')) acheter_vie();
-        if (appui('start')) mettre_en_pause(true);
     }
 
     function dans_les_ecrans(b, appui) {
@@ -111,7 +114,7 @@
         }
         if (visible('campagne-overlay') && appui('a')) { const d = document.getElementById('campagne-liste').dataset.derniere; if (d) Campagne.lancer(d); return; }
         // Les caisses, le vestiaire et les statistiques : la croix choisit (ouvrir, une tenue, un onglet…), A appuie
-        for (const id of ['premium-overlay', 'vestiaire-overlay', 'loot-overlay', 'stats-overlay', 'mesure-overlay', 'relais-overlay']) if (visible(id) && naviguer(id, b, appui)) return;
+        for (const id of ['premium-overlay', 'vestiaire-overlay', 'loot-overlay', 'stats-overlay', 'regles-overlay', 'mesure-overlay', 'relais-overlay', 'deux-overlay']) if (visible(id) && naviguer(id, b, appui)) return;
         const ouvert = ecran_ouvert();   // (les écrans à refermer avec B : menu.js)
         if (ouvert) { if (appui('b')) cliquer(ouvert[1]); return; }
         if (visible('main-menu') && appui('y') && visible('btn-continuer')) { cliquer('btn-continuer'); return; }
@@ -132,8 +135,9 @@
     window.addEventListener('gamepadconnected', () => {
         Succes.notifier(T('🎮 Manette connectée : A tirer · X pouvoir · Y acheter une vie · Start pause'));
         Son.vibrer(0.4, 150);
+        maj_ecrans_a_deux();
         avant = {};
         if (!boucleLancee) { boucleLancee = true; requestAnimationFrame(boucle); }
     });
-    window.addEventListener('gamepaddisconnected', () => { relacher_commandes(); axeManette = tirManette = false; });
+    window.addEventListener('gamepaddisconnected', () => { relacher_commandes(); axeManette = tirManette = false; maj_ecrans_a_deux(); });
 })();

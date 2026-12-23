@@ -226,10 +226,10 @@ const Son = (() => {
     }
 
     // vitesse < 1 : son plus grave (chaque arme a ainsi sa propre détonation)
-    function jouerEffet(audio, vitesse = 1) {
+    function jouerEffet(audio, vitesse = 1, force = 1) {
         if (!actif) return;
         const copie = lecteur_libre(audio);
-        copie.volume = audio.volume * reglages.effets;
+        copie.volume = audio.volume * reglages.effets * force;
         copie.preservesPitch = false;
         copie.playbackRate = vitesse;
         lire(copie);
@@ -285,10 +285,10 @@ const Son = (() => {
     }
 
     // Joue le MP3 d'un bruitage ; false s'il n'est pas là (on joue alors sa version synthétisée)
-    function fichier(nom, vitesse = 1) {
+    function fichier(nom, vitesse = 1, force = 1) {
         const a = charges[nom];
         if (!a) return false;
-        jouerEffet(a, VARIES.has(nom) ? vitesse * (0.92 + Math.random() * 0.16) : vitesse);
+        jouerEffet(a, VARIES.has(nom) ? vitesse * (0.92 + Math.random() * 0.16) : vitesse, force);
         return true;
     }
 
@@ -568,6 +568,13 @@ const Son = (() => {
 
         // Le chien du Promeneur : lâché, il aboie ; touché, il couine
         aboiement: () => [0, 0.16].forEach(d => { ton(420, d, 0.09, { type: 'square', vol: 0.06, f2: 260 }); bruit(d, 0.07, { vol: 0.08, filtre: 1400, type: 'bandpass' }); }),
+        // La boutique : le piano invendu, un peu faux (vitesse : la note, à partir du do), et le chat qui ronronne
+        piano: (vitesse, force) => {
+            for (let k = 1; k < 6; k++) ton(261.6 * k * vitesse, 0, 1 - k * 0.13, { vol: 0.23 / (k * k) * force });
+            ton(264.5 * vitesse, 0, 0.7, { vol: 0.05 * force });
+            bruit(0, 0.02, { vol: 0.08 * force, filtre: 3000 });
+        },
+        ronron: (vitesse, force) => { for (let k = 0; k < 28; k++) bruit(k * 0.045, 0.035, { vol: 0.5 * Math.sin(Math.PI * (k + 1) / 29) * force, filtre: 900 }); },
         // Le Danseur : quelques notes de basse funk à son arrivée, une cymbale quand il prend la pose
         danseur: () => [[82.4, 0], [82.4, 0.25], [98, 0.38], [110, 0.63], [123.5, 0.88], [110, 1.01], [146.8, 1.26], [82.4, 1.51]].forEach(([f, d]) => {
             ton(f, d, 0.13, { type: 'sawtooth', vol: 0.09, f2: f * 0.97 }); ton(f * 2, d, 0.06, { type: 'square', vol: 0.03 });
@@ -1925,7 +1932,10 @@ const Son = (() => {
         vibrations: () => reglages.vibrations,
         volume: quoi => reglages[quoi],
         sortieMusique: () => (contexte(), sortieMusique),
-        effet: (nom, vitesse = 1) => { if (!fichier(nom, vitesse) && BRUITAGES[nom]) BRUITAGES[nom](vitesse); },   // le MP3, sinon le son synthétisé (vitesse : plus grave ou plus aigu)
+        // le MP3, sinon le son synthétisé (vitesse : plus grave ou plus aigu ; force : de 0 à 1, plus ou moins fort)
+        effet: (nom, vitesse = 1, force = 1) => { if (!fichier(nom, vitesse, force) && BRUITAGES[nom]) BRUITAGES[nom](vitesse, force); },
+        // le début d'un MP3, qui s'éteint en douceur
+        extrait(nom, force, duree) { const b = actif && boucle_fichier(nom, force, false); if (b) arreter_boucle(b, duree); },
         fichier,   // seulement le MP3 (false s'il manque : à l'appelant de jouer autre chose)
         FICHIERS,  // le nom du fichier de chaque bruitage (outils/sons/exporter.html)
         chanter,
@@ -1944,6 +1954,6 @@ const Son = (() => {
         pluie,
         pauseBoucles,
         alarme,
-        bouton: () => jouerEffet(sonBouton)
+        bouton: (force = 1) => jouerEffet(sonBouton, 1, force)
     };
 })();

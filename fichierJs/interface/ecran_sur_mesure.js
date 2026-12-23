@@ -8,6 +8,7 @@
     const cases = new Map();   // espèce -> son bouton
 
     function remplir() {
+        maj_bouton_regles();   // (certaines dépendent du décor : ecran_bizarre.js)
         const lieu = SurMesure.lieu(), nuit = SurMesure.nuit();
         $('mesure-decor').textContent = T('Décor : {lieu}', { lieu: T(lieu.nom) });
         $('mesure-nuit').textContent = nuit ? T('Moment : la nuit') : T('Moment : le jour');

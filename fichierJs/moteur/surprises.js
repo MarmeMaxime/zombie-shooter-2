@@ -9,6 +9,8 @@
    - le brouillard : on ne voit plus la moitié droite. Il ne ralentit personne ;
      jamais la nuit, ni avec un boss.
    La même ne vient pas deux fois de suite s'il y a le choix.
+   En Classique et à deux, seul le train passe, de temps en temps (guetter, passer) ; jamais
+   quand un boss s'annonce, ni par-dessus une autre annonce.
    Réglages : CONFIG.vagues.surprises.
    ========================================================================= */
 const Surprises = (() => {
@@ -19,7 +21,7 @@ const Surprises = (() => {
     const DEVANT = 30, DERRIERE = 26;   // jusqu'où la voie prend les pieds, plus bas et plus haut que son milieu
 
     let prevue = null, derniere = null, quand = 0, chrono = 0;
-    let train = null;        // { voie, metro, versGauche, alerte, nez, parti, bossTouche, joueurTouche } ; nez : l'avant du train
+    let train = null;        // { voie, metro, versGauche, alerte, nez, parti, bossTouche, touches : les joueurs déjà renversés } ; nez : l'avant du train
     let caisse = null;       // { x, sol, hauteur, age } ; hauteur : ce qu'il lui reste à descendre
     let brume = 0;           // secondes de brouillard qui restent
     let epaisseur = 0;       // de 0 à 1 : il se lève et se dissipe en douceur
@@ -43,8 +45,8 @@ const Surprises = (() => {
     }
 
     // Le décor qu'on voit vraiment (la console de triche peut en changer)
-    const decor = () => (!TRICHES.decor ? Vagues.nom_decor() : TRICHES.decor === decor_combat ? 'desert' : TRICHES.decor === decor_metro ? 'metro' : '');
-    const voies = () => (VOIES[decor()] || []).filter(v => !Vagues.barre(v - DERRIERE, v + DEVANT));
+    const decor = () => (!TRICHES.decor ? du_mode('nom_decor') || 'desert' : TRICHES.decor === decor_combat ? 'desert' : TRICHES.decor === decor_metro ? 'metro' : '');
+    const voies = () => (VOIES[decor()] || []).filter(v => !du_mode('barre', v - DERRIERE, v + DEVANT));
 
     const LANCER = {
         train() {
@@ -53,7 +55,7 @@ const Surprises = (() => {
             const versGauche = Math.random() < 0.5;
             train = {
                 voie: libres[Math.floor(Math.random() * libres.length)], metro: decor() === 'metro', versGauche,
-                alerte: CFG.train.alerte, nez: versGauche ? MONDE.largeur + 30 : -30, parti: false, bossTouche: false, joueurTouche: false
+                alerte: CFG.train.alerte, nez: versGauche ? MONDE.largeur + 30 : -30, parti: false, bossTouche: false, touches: []
             };
             afficher_bandeau(T('LE TRAIN ARRIVE : ÉCARTE-TOI !'));
             Son.effet('klaxonTrain');
@@ -96,6 +98,18 @@ const Surprises = (() => {
         if (train) rouler(dt);   // (en dernier : il peut finir la partie)
     }
 
+    // Hors des Vagues : le train seul. pointe : l'heure de pointe (sur mesure), il passe sans arrêt
+    let attente = 0, pointe = false;
+    function guetter(sansArret = false) { pointe = sansArret; attente = pointe ? 3 : 120; }
+    function passer(dt) {
+        if (etat.tuto) return;
+        if (!train && (attente -= dt) <= 0 && (pointe || !(boss_arrive() || bandeau_recent()))) {
+            lancer('train');
+            attente = pointe ? entre(1.5, 4) : entre(75, 135);
+        }
+        maj(dt);
+    }
+
     /* ---------- Le train fantôme ---------- */
     const longueur = () => (train.metro ? 3 * 158 : 132 + 3 * 124);
     const gauche = () => (train.versGauche ? train.nez : train.nez - longueur());
@@ -120,13 +134,14 @@ const Surprises = (() => {
             }
         }
         // Resté sur les rails : une vie en moins, une seule par train, et il est jeté sur le côté
-        if (x0 < joueur.x + 46 && x1 > joueur.x + 18) {
-            const y = pieds(joueur);
-            if (sur_la_voie(y)) joueur.y = Math.max(CONFIG.margeHaut, Math.min(MONDE.hauteur - CONFIG.margeBas, joueur.y + (y < train.voie + 2 ? -420 : 420) * dt));
-            if (!train.joueurTouche && y > train.voie - 20 && y < train.voie + 24) {
-                train.joueurTouche = true;
+        for (const j of joueurs) {
+            if (x0 >= j.x + 46 || x1 <= j.x + 18) continue;
+            const y = pieds(j);
+            if (sur_la_voie(y)) j.y = Math.max(CONFIG.margeHaut, Math.min(MONDE.hauteur - CONFIG.margeBas, j.y + (y < train.voie + 2 ? -420 : 420) * dt));
+            if (!train.touches.includes(j) && y > train.voie - 20 && y < train.voie + 24) {
+                train.touches.push(j);
                 secouer_ecran(3);
-                perdre_vie();
+                perdre_vie([j]);
                 if (!train) return;   // (c'était la dernière : la partie est finie)
             }
         }
@@ -203,12 +218,12 @@ const Surprises = (() => {
     /* Avant les zombies (draw_zombies, zombie.js) : la caisse, et si un train passe, ceux qui sont derrière lui
        (leurs pieds sont plus haut que la voie), puis lui. Rend ceux qui restent à dessiner. */
     const derriere = z => pieds(z) < train.voie + 2;
-    const joueur_derriere = () => roule() && derriere(joueur);
+    const joueur_derriere = j => roule() && derriere(j);
     function dessiner_derriere(ctx) {
         let devant = zombies;
         if (roule()) {
             for (const z of zombies) if (derriere(z)) draw_zombie(ctx, z);
-            if (joueur_derriere()) draw_joueur(ctx);
+            dessiner_joueurs(ctx, joueur_derriere);
             dessiner_train(ctx);
             devant = zombies.filter(z => !derriere(z));
         }
@@ -329,7 +344,7 @@ const Surprises = (() => {
     }
 
     return {
-        SORTES, demarrer, preparer, arreter, lancer, maj, ramasser, tiree, souffle,
+        SORTES, VOIES, demarrer, preparer, arreter, lancer, maj, guetter, passer, ramasser, tiree, souffle,
         dessiner_derriere, joueur_derriere, dessiner_brouillard, dessiner_alerte,
         train_la: () => Boolean(train),
         // Le bout de ses phares, dans la nuit (nuit.js)
@@ -338,3 +353,10 @@ const Surprises = (() => {
         danger: y => Boolean(train) && y + 64 * 0.95 > train.voie - 28 && y + 64 * 0.95 < train.voie + 32
     };
 })();
+
+// Le train de temps en temps : le Classique, et le mode à deux (duo.js)
+const TRAIN_PARFOIS = {
+    maj: Surprises.passer, dessiner_derriere: Surprises.dessiner_derriere, joueur_derriere: Surprises.joueur_derriere,
+    dessiner_alerte: Surprises.dessiner_alerte, phare: Surprises.phare
+};
+const Classique = { demarrer: () => Surprises.guetter(), ...TRAIN_PARFOIS };

@@ -33,12 +33,14 @@ const Sauvegarde = (() => {
         missions: [],
         persosDebloques: ['soldat'],
         son: { actif: true, musique: 0.8, effets: 0.8, vibrations: true },   // réglages du son (activé de base)
-        options: { langue: 'fr', touches: {}, conseils: true, effetsReduits: false, tutoPropose: false, conseilsVus: [] },                               // langue, touches choisies (options.js)
+        options: { langue: 'fr', touches: {}, touchesDuo: {}, touchesBoxe: {}, touchesBoxe2: {}, conseils: true, effetsReduits: false, tutoPropose: false, conseilsVus: [] },                               // langue, touches choisies (options.js)
         bestiaire: [],
         nouveautes: [],   // tenues et monstres pas encore regardés (nouveautes.js)
         campagne: { introVue: false, intros: {}, missions: {}, meilleurs: {}, parfaites: {}, chapitres: {}, secrets: {}, exploits: {} },   // campagne.js : intros vues, missions réussies (normal, hardcore, cafe), records
-        surMesure: { decor: 'desert', nuit: false, vitesse: 1, sans: [] },   // la partie sur mesure (sur_mesure.js) ; sans : les monstres renvoyés
+        surMesure: { decor: 'desert', nuit: false, vitesse: 1, sans: [], regles: [] },   // la partie sur mesure (sur_mesure.js) ; sans : les monstres renvoyés ; regles : les bizarres (bizarreries.js)
         relais: { ordre: [], records: {} },   // l'ordre de l'équipe, et ses meilleurs temps (relais.js : « 3-hardcore » : secondes)
+        duo: { mode: 'equipe', persos: [], manette: 2, records: {} },   // à deux (duo.js) : le perso de chacun, qui tient la manette (0 : personne), les records de l'équipe (« hardcore » : temps et score)
+        boxe: { solo: [], deux: [] },   // les boxeurs choisis (boxe_a_deux.js)
         titre: ''
     });
 
@@ -102,7 +104,8 @@ const Sauvegarde = (() => {
         garder(d.relais.records, v => Number.isFinite(v) && v >= 0);
         garder(d.loot.equipes, v => typeof v === 'string');
         garder(d.loot.dechets, v => Number.isFinite(v) && v >= 0);
-        garder(d.options.touches, v => Array.isArray(v) && v.every(c => typeof c === 'string'));
+        garder(d.duo.records, r => estObjet(r) && Object.values(r).every(v => Number.isFinite(v) && v >= 0));
+        for (const quoi of ['touches', 'touchesDuo', 'touchesBoxe', 'touchesBoxe2']) garder(d.options[quoi], v => Array.isArray(v) && v.every(c => typeof c === 'string'));
         return d;
     }
 

@@ -123,8 +123,7 @@ EXTENSIONS.push({
             p.chrono -= dt;
             if (p.chrono > 0) continue;
             // Impact : le joueur est-il dans le cercle ?
-            const cx = joueur.x + joueur.taille / 2, cy = joueur.y + joueur.taille / 2;
-            if (Math.hypot((cx - p.x) / MONDE.echelleX, cy - p.y) < CONFIG.fossoyeur.rayonPelletee + 14) perdre_vie();
+            frapper(j => Math.hypot((j.x + j.taille / 2 - p.x) / MONDE.echelleX, j.y + j.taille / 2 - p.y) < CONFIG.fossoyeur.rayonPelletee + 14);
             Son.effet('impactTerre');
         }
         pelletees = pelletees.filter(p => p.chrono > 0);
