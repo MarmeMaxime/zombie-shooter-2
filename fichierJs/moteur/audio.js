@@ -663,8 +663,8 @@ const Son = (() => {
     /* Pluie (« Averse ») : du bruit blanc en boucle, filtré comme un crépitement.
        force(v) : de 0 (éclaircie, juste quelques gouttes) à 1 (l'averse). Silencieuse si le son est coupé. */
     function pluie() {
-        const b = boucle_fichier('pluie', 0);
-        if (b) return { force(v) { if (!b.fini) { b.niveau = 0.08 + 0.92 * v; regler_boucle(b); } }, arreter(duree = 0.8) { arreter_boucle(b, duree); } };
+        const b = boucle_fichier('pluie', 0);   // (à 0,4 au plus fort : au-delà, elle couvre la musique et les voix)
+        if (b) return { force(v) { if (!b.fini) { b.niveau = 0.4 * (0.08 + 0.92 * v); regler_boucle(b); } }, arreter(duree = 0.8) { arreter_boucle(b, duree); } };
         const c = contexte();
         if (!c) return { force() {}, arreter() {} };
         const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
