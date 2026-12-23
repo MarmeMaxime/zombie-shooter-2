@@ -1,76 +1,149 @@
 /* =========================================================================
    LA BOXE, sur le ring de Gégé : à deux sur le même écran, ou seul contre un bot
-   Les règles des coups sont dans combat_boxe.js, le ring dans ring_boxe.js ; ici, les
-   manches (deux gagnées pour l'emporter), ce qu'on voit et ce qu'on entend.
-   Rien que pour s'amuser : ni crânes, ni succès, ni records.
+   Les règles des coups sont dans combat_boxe.js, les bots dans bot_boxe.js, le ring dans
+   ring_boxe.js et les effets des uppercuts dans uppercuts_boxe.js ; ici, les manches (deux
+   gagnées pour l'emporter), ce qu'on voit et ce qu'on entend.
+   Ni crânes, ni records ; quelques succès, contre un bot seulement et sans triche.
    Les boxeurs se choisissent dans ecran_a_deux.js (gardés : sauvegarde, boxe).
+
+   Un combat est décrit par son « genre » : genre_boxe({ … }). Le championnat (championnat.js),
+   l'entraînement (lecon_boxe.js), les bots et les paris (pari.js) n'y mettent que ce qui change.
    ========================================================================= */
+// Celui de tous les jours. Une fonction qui manque ne fait rien.
+const genre_boxe = plus => ({
+    coins: ['soldat', 'soldat'],   // qui boxe, de chaque côté (PUGILISTES, bot_boxe.js)
+    mode: 'normal',
+    solo: true,                    // contre un bot : la manette est à toi ; sinon, à deux
+    match: true,                   // de vraies manches ; sinon, on apprend
+    compte: true,                  // les beaux gestes comptent pour les succès
+    risque: false,                 // on a quelque chose à perdre en quittant
+    propre: true,                  // aucune triche dans les combats d'avant (championnat)
+    parfait: true,                 // le bot parfait peut y prendre ta place
+    apres: 2.8,                    // combien de temps on regarde celui qui est tombé (à la fin du combat)
+    victoires: [0, 0],             // les combats gagnés, tant qu'on enchaîne les revanches
+    adversaire: g => (g.solo ? bot_boxe(g.mode, PUGILISTES[g.coins[1]].bot) : null),
+    musique: g => g.mode,
+    nouveau: g => g,               // celui d'après : une revanche
+    // gauche(g)                   : celui qui tient le côté gauche quand personne ne joue
+    // nom(i), titre(v), suite()   : un côté, le titre de la fin, le bouton pour continuer
+    // bilan(v)                    : { texte, or, ceinture } sous les boxeurs, à la place des combats gagnés
+    // demarre(), arrete(), manche(numero), fini(v)
+    // enchainer()                 : le genre du combat qui suit sans passer par l'écran de fin, ou rien
+    // quitter()                   : le bouton de la fin mène ailleurs qu'à une revanche ; rend true
+    // autre_touche(code), manette(appui), touches_changees()
+    // avant_image(dt)             : rend le temps qui passe vraiment ; apres_image(dt)
+    // entre(dt)                   : avant la première manche, quand il se passe quelque chose ; rend true pour commencer
+    // passer(), present(i), decalage(i), parer(ctx, i, x, y), decorer(ctx)
+    // touche, bloque, esquive, casse, feinte : après ce que le ring en montre
+    ...plus
+});
+
 const BoxeADeux = (() => {
-    const POUR_GAGNER = 2, ECART = 50, ANNONCE = 1.5, APRES = 2.8;   // (secondes : l'annonce d'une manche, et ce qui suit un K.-O.)
-    const SOL = RING_SOL, ECH = BOXE_ECH;
+    const POUR_GAGNER = 2, ANNONCE = 1.5, APRES = 2.8, CHUTE = 0.3;   // (secondes : l'annonce d'une manche, ce qui suit un K.-O., et le temps de tomber)
+    const SOL = RING_SOL, ECH = BOXE_ECH, ECART = ECART_BOXE;
     const S = () => Sauvegarde.donnees.boxe;
 
-    let solo = false, equipe = ['soldat', 'soldat'];
-    let victoires = [0, 0];                 // les combats gagnés, tant qu'on enchaîne les revanches
-    let bot = null, ring = null, combat = null;
+    let genre = genre_boxe();
+    let bot = null, gauche = null, ring = null, combat = null;
     let manches, coups, esquives, contres;  // de chacun
     let garde, axeAvant;                    // la touche de garde tenue ; où était le stick
     let phase = '', numero = 1, t = 0, age = 0, arret = 0;
     let choc = 0, cogneur = 0;              // un uppercut vient de porter : son effet, et celui qui l'a placé
+    let propre = true;                      // aucune triche depuis le début
+    let dernier = null;                     // le dernier coup du premier boxeur à avoir porté
+    let sousTitre = null;                   // ce que dit quelqu'un : { qui, texte, t }
+    const parfait = bot_parfait();
+
+    // La boxe s'ouvre en réussissant « Le Ring » ; avant, rien dans le jeu n'en parle
+    const possible = () => Campagne.reussie('c2m4');
 
     /* ---------- Les boxeurs, gardés d'une fois sur l'autre ---------- */
-    const camp = () => Object.keys(CONFIG.personnages).filter(Deblocage.est_debloque);
-    const cle = enSolo => (enSolo ? 'solo' : 'deux');
-    function boxeurs(enSolo) {
-        const la = camp(), l = S()[cle(enSolo)].filter(id => la.includes(id)).slice(0, 2);
+    // Ceux qu'on peut jouer ; un autre n'apparaît nulle part
+    const camp = () => Object.keys(PUGILISTES).filter(id => (id === 'sergent' ? CombatSergent.battu() : Deblocage.est_debloque(id)));
+    const nom_boxeur = id => (CONFIG.personnages[id] ? CONFIG.personnages[id].nom : T('Sergent'));
+    // cle : 'solo', 'deux' ou 'bots' ; la : ceux entre qui on choisit
+    function boxeurs(cle, la = camp()) {
+        const l = (S()[cle] || []).filter(id => la.includes(id)).slice(0, 2);
         while (l.length < 2) l.push(la[0]);
         return l;
     }
-    function choisir(enSolo, joueur, sens) {
-        const la = camp(), l = boxeurs(enSolo);
+    function choisir(cle, joueur, sens, la = camp()) {
+        const l = boxeurs(cle, la);
         l[joueur] = la[(la.indexOf(l[joueur]) + sens + la.length) % la.length];
-        S()[cle(enSolo)] = l;
+        S()[cle] = l;
         Sauvegarde.sauver();
     }
 
     /* ---------- Une partie ---------- */
-    // Depuis l'écran de choix (une revanche, elle, garde les combats gagnés)
-    function preparer(enSolo) { solo = enSolo; victoires = [0, 0]; }
+    // Un nouveau combat, depuis un écran de choix (une revanche passe par recommencer)
+    function lancer(g) {
+        genre = g;
+        lancer_combat('boxe', g.mode);
+    }
+    function recommencer() { genre = genre.nouveau(genre); }
     function demarrer() {
-        equipe = boxeurs(solo);
-        bot = solo ? bot_boxe(etat.mode) : null;
+        bot = genre.adversaire(genre);
+        gauche = genre.gauche ? genre.gauche(genre) : null;
         manches = [0, 0]; coups = [0, 0]; esquives = [0, 0]; contres = [0, 0];
         garde = [false, false]; axeAvant = [0, 0];
         numero = 1;
         t = choc = arret = 0;
+        propre = genre.propre && !triches_actives();
+        dernier = sousTitre = null;
         ring = creer_ring();
         $('game-container').classList.add('en-boxe');
-        manche([0, 0]);
+        if (zombie(0) && remplace() && propre) { Sauvegarde.donnees.stats.boxeZombie = 1; Succes.verifier(); }
+        if (genre.entre) { combat = combat_boxe(suites); passer('entree'); } else manche([0, 0]);
+        genre.demarre?.();
     }
     function arreter() {
         if (!combat) return;
         combat = null;
         $('game-container').classList.remove('en-boxe');
+        genre.arrete?.();
     }
     const passer = p => { phase = p; age = 0; };
     // Chacun garde sa jauge d'une manche à l'autre
     function manche(jauges) {
-        combat = combat_boxe({ lance, touche, bloque, esquive, casse, feinte }, jauges);
-        if (bot) bot.oublier();
+        combat = combat_boxe(suites, jauges);
+        for (const q of [bot, gauche, parfait]) q?.oublier();
+        if (!genre.match) { passer('combat'); return; }
+        genre.manche?.(numero);
         passer('annonce');
         ring.texte(T('MANCHE {n}', { n: numero }), MONDE.largeur / 2, 190, '#ffd060', 26, ANNONCE - 0.1);
     }
-    const nom = i => (solo ? T(i ? 'BOT' : 'TOI') : T('JOUEUR {n}', { n: i + 1 }));
+    const nom = i => (genre.nom ? genre.nom(i) : genre.solo ? T(i ? 'BOT' : 'TOI') : T('JOUEUR {n}', { n: i + 1 }));
     const vainqueur = () => manches.findIndex(n => n >= POUR_GAGNER);
+    // Le bot parfait tient les gants du joueur : en solo, jamais à l'entraînement
+    const remplace = () => BotParfait.actif && genre.solo && genre.match && genre.parfait;
+    const humains = () => (gauche ? 0 : genre.solo ? 1 : 2);
+    // La peau du zombie Boxeur : seulement sur le ring et sur le boxeur du joueur, en solo
+    const zombie = i => i === 0 && BotParfait.peau && genre.solo && (!gauche || remplace());
+
+    // Sans arrêter le combat, en bas de l'écran
+    const dire = (qui, texte) => { sousTitre = { qui: ORATEURS_PERSOS[qui] || qui, texte, t: 0 }; };
+    const taire = () => { sousTitre = null; };
+    // En l'air, au milieu du ring
+    const annoncer = (texte, y, couleur = '#ffffff', taille = 13, duree = 1.4) => ring.texte(texte, MONDE.largeur / 2, y, couleur, taille, duree);
+
+    // Pour les succès : contre un bot seulement, et sans triche. record : c'est le plus grand nombre qui compte
+    function compter(quoi, record) {
+        if (!genre.solo || !genre.match || !genre.compte || !propre) return;
+        const st = Sauvegarde.donnees.stats, avant = Number(st[quoi]) || 0;
+        st[quoi] = record === undefined ? avant + 1 : Math.max(avant, record);
+        Succes.verifier();
+    }
 
     // Un appui est un ordre ; la garde, elle, se tient
     function geste(i, action, appui) {
         if (action === 'garde') garde[i] = appui;
-        else if (appui && phase === 'combat') combat.ordonner(i, action);
+        else if (appui && phase === 'entree') { if (action === 'rapide') genre.passer?.(); }
+        else if (appui && phase === 'combat' && i < humains() && !remplace()) combat.ordonner(i, action);
     }
     // À la manette (manette.js) ; en solo, elle est toujours à toi
-    const a_la_manette = () => (solo ? 0 : Sauvegarde.donnees.duo.manette - 1);
+    const a_la_manette = () => (genre.solo ? 0 : Sauvegarde.donnees.duo.manette - 1);
     function manette(b, appui) {
+        if (genre.manette?.(appui)) return true;
         const i = a_la_manette();
         if (i < 0) return true;
         if (b.axe < -0.5 && axeAvant[i] >= -0.5) geste(i, 'esquive', true);
@@ -83,33 +156,49 @@ const BoxeADeux = (() => {
     }
 
     function maj(dt) {
+        if (genre.avant_image) dt = genre.avant_image(dt);
+        avancer(dt);
+        if (combat) genre.apres_image?.(dt);
+    }
+    function avancer(dt) {
+        propre &&= !triches_actives();
+        if (sousTitre && (sousTitre.t += dt) > DUREE_SOUS_TITRE) taire();
         t += dt;
         age += dt;
         choc = Math.max(0, choc - dt);
-        for (let i = 0; i < (solo ? 1 : 2); i++) combat.b[i].garde = garde[i];
+        for (let i = 0; i < humains(); i++) combat.b[i].garde = garde[i];
         ring.maj(dt);
-        if (phase === 'annonce') {
+        if (phase === 'entree') { if (genre.entre(dt)) manche([0, 0]); }
+        else if (phase === 'annonce') {
             if (age < ANNONCE) return;
             passer('combat');
             Son.effet('cloche');
             ring.texte(T('COMBAT !'), MONDE.largeur / 2, 190, '#ffd060', 26, 0.9);
         } else if (phase === 'combat') {
             if ((arret -= dt) > 0) return;   // un gros coup fige tout un instant
-            if (bot) bot.jouer(combat, 1, dt);
+            bot?.jouer(combat, 1, dt);
+            (remplace() ? parfait : gauche)?.jouer(combat, 0, dt);
             combat.maj(dt);
             if (combat.fini) fin_manche();
         } else if (phase === 'apres') {
             combat.maj(dt);
-            if (age < APRES) return;
+            if (age < (vainqueur() < 0 ? APRES : genre.apres)) return;
             if (vainqueur() < 0) { numero++; manche(combat.b.map(q => q.jauge)); return; }
-            victoires[vainqueur()]++;
+            genre.victoires[vainqueur()]++;
             passer('fini');
-            game_over();
+            const suivant = genre.enchainer?.();
+            if (!suivant) { game_over(); return; }
+            // Quelqu'un d'autre monte sur le ring (après cette image : une seule boucle à la fois)
+            arreter_boucle();
+            Sauvegarde.sauver();
+            setTimeout(() => lancer(suivant));
         }
     }
     function fin_manche() {
         const v = combat.vainqueur();
         if (v >= 0) manches[v]++;
+        if (vainqueur() === 0 && dernier === 'uppercut') compter('boxeUppercuts');
+        if (vainqueur() >= 0) genre.fini?.(vainqueur());
         passer('apres');
         Son.effet('cloche');
         Son.effet('foule');
@@ -119,8 +208,9 @@ const BoxeADeux = (() => {
     }
 
     /* ---------- Ce que donne un coup ---------- */
-    const cote = i => (i ? 1 : -1);
-    const visage = i => MONDE.largeur / 2 + cote(i) * (ECART - 6);   // où est sa tête
+    const cote = cote_boxe, visage = visage_boxe;
+    // Celui dont l'uppercut a les effets ; le zombie cogne comme Brutus
+    const effets = () => (zombie(cogneur) ? 'brute' : genre.coins[cogneur]);
     function lance(qui, ordre) {
         if (ordre === 'esquive') Son.effet('esquive');
         if (ordre === 'uppercut') Son.effet('pouvoirPret');
@@ -128,6 +218,7 @@ const BoxeADeux = (() => {
     function touche(qui, coup, degats, contre) {
         const gros = contre || coup !== 'rapide', uppercut = coup === 'uppercut', x = visage(qui), y = SOL - 122;
         coups[1 - qui]++;
+        if (qui === 1) dernier = coup;
         arret = Math.max(arret, uppercut ? 0.12 : gros ? 0.07 : 0);
         Son.effet(gros ? 'coupFort' : 'coupPoing');
         Son.vibrer(gros ? 1 : 0.5, 120);
@@ -136,49 +227,55 @@ const BoxeADeux = (() => {
         if (contre) { contres[1 - qui]++; ring.texte(T('CONTRE !'), x, y - 40, '#ffd060', 16, 1); }
         ring.chauffer(gros ? 0.25 : 0.08);
         if (gros) secouer_ecran(uppercut ? 4 : 2);
-        if (!uppercut) return;
-        choc = 0.5;
-        cogneur = 1 - qui;
-        if (equipe[cogneur] === 'grenadier') Son.effet(tenue(cogneur)?.unique === 'teto' ? 'artifice' : 'explosion');
-        if (equipe[cogneur] === 'lassie') Son.effet('foudreImpact');
-        if (!contre) ring.texte(T('UPPERCUT !'), x, y - 40, '#ffb040', 16, 1);
+        if (uppercut) {
+            choc = 0.5;
+            cogneur = 1 - qui;
+            if (effets() === 'grenadier') Son.effet(tenue(cogneur)?.unique === 'teto' ? 'artifice' : 'explosion');
+            if (effets() === 'lassie') Son.effet('foudreImpact');
+            if (!contre) ring.texte(T('UPPERCUT !'), x, y - 40, '#ffb040', 16, 1);
+        }
+        genre.touche?.(qui, coup, contre);
     }
     function bloque(qui) {
         Son.effet('coupBloque');
         ring.texte(T('BLOQUÉ'), visage(qui) + cote(qui) * 10, SOL - 140, '#b8b8c0', 11, 0.6);
+        genre.bloque?.(qui);
     }
     function casse(qui) {
         Son.effet('coupFort');
         ring.texte(T('GARDE CASSÉE !'), visage(qui) + cote(qui) * 20, SOL - 162, '#ff6a5a', 15, 1);
         ring.chauffer(0.2);
+        genre.casse?.(qui);
     }
     function feinte(qui) {
+        if (qui === 0) compter('boxeFeintes');
         Son.effet('esquive');
         ring.texte(T('FEINTE'), visage(qui) + cote(qui) * 10, SOL - 150, '#b8b8c0', 11, 0.6);
+        genre.feinte?.(qui);
     }
     function esquive(qui) {
         esquives[qui]++;
+        if (qui === 0) compter('boxeEsquives', esquives[0]);
         ring.texte(T('ESQUIVÉ !'), visage(qui) + cote(qui) * 40, SOL - 140, '#7aff9a', 14, 0.8);
         ring.chauffer(0.12);
+        genre.esquive?.(qui);
     }
+    const suites = { lance, touche, bloque, esquive, casse, feinte };
 
     /* ---------- Les boxeurs ---------- */
-    const tenue = i => Loot.skin_equipe(equipe[i]);
-    function image(q, s) {
+    const tenue_de = id => (CONFIG.personnages[id] ? Loot.skin_equipe(id) : null);
+    const tenue = i => (zombie(i) ? null : tenue_de(genre.coins[i]));
+    // Un geste, une silhouette : le nom de son image (SPRITES_BOXE)
+    function pose(q) {
         if (q.etat === 'frappe') {
             const { impact } = COUPS_BOXE[q.coup], avant = q.age < impact, prepare = q.age < impact - 0.08;
-            if (q.coup === 'rapide') return (q.droite ? s.jab : s.direct)[!avant && q.age < impact + 0.1 ? 1 : 0];
-            if (q.coup === 'lourd') return avant ? (prepare ? s.uppercut[0] : s.direct[0]) : s.direct[q.age < impact + 0.16 ? 1 : 0];
-            return s.uppercut[avant ? (prepare ? 0 : 1) : 2];
+            if (q.coup === 'rapide') return (q.droite ? 'jab' : 'direct') + (!avant && q.age < impact + 0.1 ? 2 : 1);
+            if (q.coup === 'lourd') return prepare ? (q.age < 0.2 ? 'arme' : 'arme2') : avant ? 'direct1' : q.age < impact + 0.16 ? 'direct2' : 'retour';
+            return prepare ? 'accroupi' : avant ? 'uppercut2' : q.age > impact + 0.2 ? 'retombe' : 'uppercut3';
         }
-        switch (q.etat) {
-            case 'garde': return s.esquive[1];
-            case 'esquive': return s.esquive[q.age < 0.05 ? 0 : 1];
-            case 'ko': return s.ko;
-            case 'victoire': return s.victoire;
-            case 'repos': return s.garde[Math.floor(t * 6) % 4];
-            default: return s.touche;   // découvert, ouvert, sonné
-        }
+        if (q.etat === 'repos') return 'garde' + (1 + Math.floor(t * 6) % 4);
+        if (q.etat === 'ko') return q.age > CHUTE ? 'ko' : q.age < CHUTE * 0.4 ? 'chute1' : 'chute2';
+        return { garde: 'bloc', esquive: 'penche', decouvert: 'redresse', ouvert: 'etourdi', sonne: 'touche', victoire: 'victoire' }[q.etat];
     }
     // Un boxeur dans la tenue qu'il porte, sur sa toile de 80 sur 80 : filtre et armure qui brille compris
     function habiller(ctx, skin, img, debout, x, y, l, h, temps) {
@@ -188,12 +285,14 @@ const BoxeADeux = (() => {
         if (!skin?.unique || !TenuesUniques.boxeur(ctx, skin, img, l, temps, debout)) ctx.drawImage(image_filtree(img, Loot.filtre_skin(skin, temps)), 0, 0, l, l);
         ctx.restore();
     }
+    // Sa garde, dans un menu
+    const en_garde = (ctx, id, l, temps) => habiller(ctx, tenue_de(id), SPRITES_BOXE.boxeur(id).poses.garde1, true, 0, 0, l, l, temps);
     // De combien il s'avance (ou recule, en négatif) vers l'autre
     const avance = q => (q.duree ? Math.min(1, q.age / q.duree) : 1);
     function elan(q) {
         switch (q.etat) {
             case 'frappe': {
-                const { impact } = COUPS_BOXE[q.coup], recul = { rapide: -5, lourd: -20, uppercut: -12 }[q.coup], prepare = impact - 0.08;
+                const { impact } = COUPS_BOXE[q.coup], recul = { rapide: -5, lourd: -4, uppercut: -8 }[q.coup], prepare = impact - 0.08;
                 if (q.age < prepare) return recul * Math.sin(Math.PI / 2 * q.age / prepare);
                 if (q.age < impact) return recul + (16 - recul) * (q.age - prepare) / 0.08;
                 return 16 * Math.max(0, 1 - (q.age - impact) / 0.25);
@@ -201,26 +300,18 @@ const BoxeADeux = (() => {
             case 'esquive': return -46 * Math.sin(Math.PI / 2 * Math.min(1, q.age / 0.09));
             case 'decouvert': return -46 * (1 - avance(q));
             case 'sonne': return -20 * (1 - avance(q));
-            case 'ouvert': return 14;
-            case 'ko': return -22;
+            case 'ouvert': return 14 + 5 * Math.sin(q.age * 11);   // il vacille
+            case 'ko': return -22 * Math.min(1, q.age / CHUTE);
             default: return 0;
         }
     }
-    // Il plonge sous le coup
-    const baisse = q => (q.etat === 'esquive' ? 14 * Math.sin(Math.PI / 2 * Math.min(1, q.age / 0.09)) : q.etat === 'decouvert' ? 14 * (1 - avance(q)) : 0);
-
-    function ovale(ctx, x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, Math.PI * 2); ctx.fill(); }
-    function ligne(ctx, points, epaisseur) {
-        ctx.lineWidth = epaisseur;
-        ctx.beginPath();
-        for (const [x, y] of points) ctx.lineTo(x, y);
-        ctx.stroke();
-    }
-    function miroir(ctx) { ctx.translate(MONDE.largeur, 0); ctx.scale(-1, 1); }
+    // Il se penche en arrière, hors du coup
+    const baisse = q => (q.etat === 'esquive' ? 4 * Math.sin(Math.PI / 2 * Math.min(1, q.age / 0.09)) : q.etat === 'decouvert' ? 4 * (1 - avance(q)) : 0);
 
     // Le second est le premier dans un miroir : ses effets aussi
     function boxeur(ctx, i) {
-        const q = combat.b[i], cx = MONDE.largeur / 2, x = cx - ECART + elan(q), bas = baisse(q);
+        if (genre.present && !genre.present(i)) return;
+        const q = combat.b[i], cx = MONDE.largeur / 2, x = cx - ECART + elan(q) + (genre.decalage ? genre.decalage(i) : 0), bas = baisse(q);
         const enFrappe = q.etat === 'frappe' && q.age < COUPS_BOXE[q.coup].impact;
         ctx.save();
         if (i) miroir(ctx);
@@ -233,7 +324,10 @@ const BoxeADeux = (() => {
             ctx.fillRect(x - 44 + k * 13, SOL - h - 6, 4, 12);
         }
         ctx.globalAlpha = 1;
-        habiller(ctx, tenue(i), image(q, SPRITES_BOXE.boxeur(equipe[i])), q.etat !== 'ko', Math.round(x - 29 * ECH), Math.round(SOL - 71 * ECH + bas), 80 * ECH, 80 * ECH - bas, t);
+        const id = zombie(i) ? 'zombie' : genre.coins[i], image = pose(q), tx = Math.round(x - 29 * ECH), ty = Math.round(SOL - 71 * ECH + bas);
+        habiller(ctx, tenue(i), SPRITES_BOXE.boxeur(id).poses[image], q.etat !== 'ko', tx, ty, 80 * ECH, 80 * ECH - bas, t);
+        if (id === 'sergent') CombatSergent.cigare(ctx, q, image, tx, ty, t);
+        genre.parer?.(ctx, i, tx, ty);
         if (q.etat === 'garde') {   // la garde se voit de loin ; elle rougit en s'usant
             const use = 1 - Math.max(0, q.souffle);
             ctx.strokeStyle = `rgba(${150 + 105 * use}, ${215 - 135 * use}, ${255 - 185 * use}, 0.67)`;
@@ -242,127 +336,39 @@ const BoxeADeux = (() => {
         ctx.restore();
 
         const vrai = i ? 2 * cx - x : x;
-        if (q.etat === 'ouvert') ring.etoiles(ctx, vrai, SOL - 152);
-        else if (q.etat === 'ko') ring.etoiles(ctx, vrai + cote(i) * 45, SOL - 44);
+        if (q.etat === 'ouvert') ring.etoiles(ctx, vrai - cote(i) * 12, SOL - 142);
+        else if (q.etat === 'ko' && q.age > CHUTE) ring.etoiles(ctx, vrai + cote(i) * 45, SOL - 44);
         if (enFrappe && q.coup !== 'rapide') texte_cerne(ctx, q.coup === 'lourd' ? '!' : '!!', vrai, SOL - 176, 26, 5, q.coup === 'lourd' ? '#ffd060' : '#ff4a3a');
-        else if (q.etat !== 'ko' && !solo) numero_joueur(ctx, i, vrai - 7, SOL - 179, 14);
+        else if (q.etat !== 'ko' && !genre.solo) numero_joueur(ctx, i, vrai - 7, SOL - 179, 14);
     }
-
-    /* ---------- Les uppercuts ---------- */
-    // Un hasard qui redonne les mêmes tirages pour la même graine (une forme qui tient plusieurs images)
-    function hasard(graine) {
-        return () => {
-            graine = graine + 0x6D2B79F5 | 0;
-            let a = Math.imul(graine ^ graine >>> 15, 1 | graine);
-            a = a + Math.imul(a ^ a >>> 7, 61 | a) ^ a;
-            return ((a ^ a >>> 14) >>> 0) / 4294967296;
-        };
-    }
-    const vacille = () => hasard(Math.floor(choc * 25) * 31 + 7);   // une nouvelle forme 25 fois par seconde
-    const point = hauteur => [visage(1 - cogneur) - cote(1 - cogneur) * 10, SOL - hauteur];   // au bout du poing
-    const UPPERCUTS = {
-        // Brutus : le sol en tremble (dessiné sous les boxeurs)
-        brute(ctx) {
-            const r = (0.5 - choc) * 420;
-            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
-            ctx.globalAlpha = doux(choc * 1.6);
-            for (let k = 0; k < 2; k++) {
-                ctx.beginPath();
-                ctx.ellipse(MONDE.largeur / 2, SOL + 2, Math.max(4, r - k * 34), Math.max(1, (r - k * 34) * 0.16), 0, 0, Math.PI * 2);
-                ctx.stroke();
-            }
-        },
-        // Le Soldat : un éclair de la couleur de ses yeux, sur le chemin de son poing (le halo, le trait, le cœur)
-        soldat(ctx) {
-            if (cogneur) miroir(ctx);
-            const TEINTES = {
-                soldat_neige: ['#1e8cff', '#3cf0ff', '#f0ffff'], soldat_prototype: ['#1e8cff', '#3cf0ff', '#f0ffff'],
-                soldat_cyber: ['#c0106a', '#ff2e88', '#ffe0f0'], soldat_apparat: ['#e8c24a', '#fff0a0', '#ffffff']
-            };
-            const teintes = TEINTES[Loot.equipe('soldat')] || ['#fa6a0a', '#f9a31b', '#fff2c8'], r = vacille(), x0 = MONDE.largeur / 2 - ECART;
-            for (let brin = 0; brin < 3; brin++) {
-                const points = Array.from({ length: 10 }, (_, k) => {   // du bas de sa hanche jusqu'au-dessus de sa tête
-                    const u = k / 9, ecart = k ? 7 + brin * 5 : 0;
-                    return [x0 + 22 + 44 * Math.sin(Math.PI * Math.min(1, u * 0.85)) + (r() - 0.5) * ecart, SOL - 66 - 128 * (1 - Math.cos(Math.PI * u)) / 2 + (r() - 0.5) * ecart];
-                });
-                teintes.forEach((couleur, passe) => {
-                    ctx.globalAlpha = doux(Math.min(1, choc * 2.6) * (brin ? 0.55 : 1)) * (passe ? 1 : 0.35);
-                    ctx.strokeStyle = couleur;
-                    ligne(ctx, points, [9, 4, 1.6][passe] * (brin ? 0.6 : 1));
-                });
-            }
-        },
-        // Mira : une petite explosion au bout du poing, aux couleurs de ses grenades
-        grenadier(ctx) {
-            const q = 1 - choc / 0.5, [x, y] = point(142), r = hasard(7);
-            if (tenue(cogneur)?.unique === 'teto') {   // Kasane Teto : un bouquet de paillettes, comme ses grenades
-                ctx.globalAlpha = doux(Math.max(0, 0.6 * (1 - q * 2.5))); ctx.fillStyle = '#ff9ad5'; ovale(ctx, x, y, 20 + 40 * q, 20 + 40 * q);
-                ctx.globalAlpha = 1 - q * q;
-                for (let k = 0; k < 26; k++) {
-                    const a = r() * 2 * Math.PI, loin = (34 + 62 * r()) * (1 - (1 - q) * (1 - q)), c = 3 + 2.5 * Math.abs(Math.sin(q * 9 + k));
-                    const px = x + Math.cos(a) * loin, py = y + Math.sin(a) * loin - 12 * q + 34 * q * q;
-                    ctx.fillStyle = PAILLETTES[k % PAILLETTES.length];
-                    ctx.fillRect(px - c, py - 1, c * 2, 2); ctx.fillRect(px - 1, py - c, 2, c * 2);
-                }
-                return;
-            }
-            ctx.globalAlpha = 0.55 * (1 - q);
-            for (let k = 0; k < 7; k++) {   // la fumée monte et s'élargit
-                const a = r() * 2 * Math.PI, loin = 14 + 30 * q, l = 7 + 9 * q;
-                ctx.fillStyle = k % 2 ? '#6a645c' : '#4a4640';
-                ovale(ctx, x + Math.cos(a) * loin, y + Math.sin(a) * loin * 0.8 - 22 * q, l, l);
-            }
-            const r1 = 40 * (0.45 + 0.55 * Math.min(1, q * 2.5)), feu = Math.max(0, 1 - q * 1.6);
-            ctx.globalAlpha = doux(feu);
-            for (const [couleur, l] of [['#ff7a1a', r1], ['#ffb040', r1 * 0.72 * feu], ['#ffe14d', r1 * 0.45 * feu]]) { ctx.fillStyle = couleur; ovale(ctx, x, y, l, l); }
-            ctx.globalAlpha = 1 - q * q;
-            for (let k = 0; k < 14; k++) {   // les éclats
-                const a = k * Math.PI / 7 + r() * 0.4, loin = 24 + (40 + 45 * r()) * q, c = 5 * (1 - q) + 1;
-                ctx.fillStyle = k % 3 ? '#ff7a1a' : '#ffe14d';
-                ctx.fillRect(x + Math.cos(a) * loin - c / 2, y + Math.sin(a) * loin + 50 * q * q - c / 2, c, c);
-            }
-        },
-        // Lassie : une gerbe d'étincelles, du même bleu que sa foudre ; dorées et en étoiles pour la Renarde céleste
-        lassie(ctx) {
-            const q = 1 - choc / 0.5, [x, y] = point(136), celeste = tenue(cogneur)?.unique === 'celeste', r = vacille(), s = hasard(11);
-            if (q < 0.55) for (let k = 0; k < 7; k++) {
-                const a = k * 2 * Math.PI / 7 + r() * 0.7, loin = 30 + 26 * r();
-                const points = Array.from({ length: 5 }, (_, i) => { const d = 6 + loin * i / 4, b = a + (i ? (r() - 0.5) * 0.7 : 0); return [x + Math.cos(b) * d, y + Math.sin(b) * d]; });
-                for (const [couleur, l, force] of [['#2ab8ff', 7, 0.35], ['#5ae6ff', 3, 1], ['#ffffff', 1.2, 1]]) {
-                    ctx.globalAlpha = doux(1 - q / 0.55) * force;
-                    ctx.strokeStyle = couleur;
-                    ligne(ctx, points, l);
-                }
-            }
-            ctx.globalAlpha = doux(Math.max(0, 1 - q * 3)); ctx.fillStyle = '#d8fbff'; ovale(ctx, x, y, 14 + 20 * q, 14 + 20 * q);
-            for (let k = 0; k < 24; k++) {   // les étincelles sautent, puis retombent
-                const a = s() * 2 * Math.PI, v = 50 + 85 * s(), px = x + Math.cos(a) * v * q, py = y + Math.sin(a) * v * q - 26 * q + 95 * q * q, c = 2.5 + 3 * (1 - q);
-                const doree = celeste && k % 2 === 0;
-                ctx.globalAlpha = (1 - q * q) * (0.6 + 0.4 * Math.sin(q * 40 + k * 2));
-                ctx.fillStyle = ctx.strokeStyle = doree ? '#ffe14d' : k % 3 ? '#5ae6ff' : '#ffffff';
-                if (doree) dessiner_etoile(ctx, px, py, c * 1.8);
-                else ligne(ctx, [[px, py], [px - Math.cos(a) * c * 2, py - Math.sin(a) * c * 2]], 2);
-            }
-        }
-    };
 
     /* ---------- Dessin ---------- */
     function dessiner(ctx) {
-        const qui = choc > 0 ? equipe[cogneur] : null;
-        const effet = () => { ctx.save(); UPPERCUTS[qui](ctx); ctx.restore(); };
+        const qui = choc > 0 ? effets() : null;
+        const effet = () => UppercutsBoxe.dessiner(ctx, qui, choc, cogneur, tenue(cogneur));
         ring.derriere(ctx);
-        if (qui === 'brute') effet();
+        if (qui === 'brute') effet();   // (le sol tremble sous leurs pieds)
         const devant = combat.b[1].etat === 'frappe' && combat.b[0].etat !== 'frappe' ? 1 : 0;   // celui qui frappe passe devant
         boxeur(ctx, 1 - devant);
         boxeur(ctx, devant);
         if (qui && qui !== 'brute') effet();
         ring.devant(ctx);
+        if (genre.decorer) { ctx.save(); genre.decorer(ctx); ctx.restore(); }
         ring.dessiner_eclats(ctx);
         ring.dessiner_textes(ctx);
+        if (phase !== 'entree') tableau(ctx);
+        if (sousTitre) dessiner_sous_titre(ctx, sousTitre);   // (campagne.js)
+    }
+    // Les jauges, les manches, et leurs touches au début
+    function tableau(ctx) {
         for (let i = 0; i < 2; i++) jauges(ctx, i);
+        if (!genre.match) return;
+        if (genre.solo && !gauche && phase === 'annonce') {   // ses ceintures, à côté de son nom
+            ctx.font = 'bold 12px monospace';
+            Championnat.dessiner_ceintures(ctx, 26 + ctx.measureText(nom(0)).width, 113, 38);
+        }
         texte_cerne(ctx, manches.join(' - '), MONDE.largeur / 2, 134, 20, 4, '#ffffff');
-        // Leurs touches, au début
-        if (phase === 'annonce' || (phase === 'combat' && numero === 1 && age < 9)) for (let i = 0; i < (solo ? 1 : 2); i++) aide(ctx, i, phase === 'annonce' ? 1 : Math.min(1, (9 - age) / 1.5));
+        if (phase === 'annonce' || (phase === 'combat' && numero === 1 && age < 9)) for (let i = 0; i < humains(); i++) aide(ctx, i, phase === 'annonce' ? 1 : Math.min(1, (9 - age) / 1.5));
     }
     function jauges(ctx, i) {
         const q = combat.b[i], l = Math.min(260, MONDE.largeur * 0.36), y = 124, x = i ? MONDE.largeur - 16 - l : 16, l2 = l * 0.6, x2 = i ? x + l - l2 : x, part = q.jauge / REGLES_BOXE.jauge;
@@ -373,7 +379,7 @@ const BoxeADeux = (() => {
         ctx.fillStyle = pret && Math.floor(t * 6) % 2 ? '#fff0a0' : '#ff8a2a'; ctx.fillRect(i ? x2 + l2 * (1 - part) : x2, y + 20, l2 * part, 4);
         ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x2 - 2, y + 27, l2 + 4, 7);   // ce qu'il reste de sa garde
         ctx.fillStyle = q.souffle < 0.35 && Math.floor(t * 8) % 2 ? '#ff6a5a' : '#7ac8ff'; ctx.fillRect(i ? x2 + l2 * (1 - q.souffle) : x2, y + 29, l2 * Math.max(0, q.souffle), 3);
-        if (pret) texte_cerne(ctx, '★ ' + T('UPPERCUT') + (solo && i ? '' : ` (${libelle(solo, i, 'uppercut')})`), i ? x + l : x, y + 47, 11, 3, '#ffd060', i ? 'right' : 'left');
+        if (pret) texte_cerne(ctx, '★ ' + T('UPPERCUT') + (gauche || (genre.solo && i) ? '' : ` (${libelle(genre.solo, i, 'uppercut')})`), i ? x + l : x, y + 47, 11, 3, '#ffd060', i ? 'right' : 'left');
     }
     // Ses touches, de son côté
     function aide(ctx, i, a) {
@@ -383,7 +389,7 @@ const BoxeADeux = (() => {
         ctx.globalAlpha = a; ctx.fillStyle = COULEURS_JOUEURS[i]; ctx.fillRect(i ? x + l - 3 : x, y, 3, 88);
         ACTIONS_BOXE.forEach(([action, texte], k) => {
             ctx.font = '11px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = '#ccc'; ctx.fillText(T(texte), x + 12, y + 17 + k * 16);
-            ctx.font = 'bold 11px monospace'; ctx.textAlign = 'right'; ctx.fillStyle = COULEURS_JOUEURS[i]; ctx.fillText(libelle(solo, i, action), x + l - 12, y + 17 + k * 16);
+            ctx.font = 'bold 11px monospace'; ctx.textAlign = 'right'; ctx.fillStyle = COULEURS_JOUEURS[i]; ctx.fillText(libelle(genre.solo, i, action), x + l - 12, y + 17 + k * 16);
         });
         ctx.restore();
     }
@@ -395,25 +401,35 @@ const BoxeADeux = (() => {
 
     /* ---------- La fin (main.js : habiller_fin) ---------- */
     function fin() {
-        const v = vainqueur();
+        const v = vainqueur(), bilan = genre.bilan?.(v);
         ADeux.fin({
-            titre: !solo ? T('JOUEUR {n} GAGNE !', { n: v + 1 }) : v ? T('LE BOT GAGNE !') : T('TU GAGNES !'), vainqueur: v,
+            titre: genre.titre ? genre.titre(v) : !genre.solo ? T('JOUEUR {n} GAGNE !', { n: v + 1 }) : v ? T('LE BOT GAGNE !') : T('TU GAGNES !'), vainqueur: v,
             sous: el('p', 'fin-score', manches.join(' - ')),
-            cotes: equipe.map((id, i) => el('div', '', ADeux.tete(id, 64), el('div', '', el('strong', '', nom(i)),
+            cotes: genre.coins.map((id, i) => el('div', '', ADeux.tete(id, 64), el('div', '', el('strong', '', nom(i)),
                 el('span', '', T('Coups portés : {n}', { n: coups[i] })), el('span', '', T('Esquives : {n}', { n: esquives[i] })), el('span', '', T('Contres : {n}', { n: contres[i] }))))),
-            manches: [T('COMBATS GAGNÉS :'), ...victoires]
+            manches: [T('COMBATS GAGNÉS :'), ...genre.victoires],
+            bilan, suite: genre.suite?.()
         });
     }
 
     return {
-        preparer, demarrer, arreter, maj, dessiner, geste, manette, fin, boxeurs, choisir, habiller, libelle,
+        lancer, recommencer, demarrer, arreter, maj, dessiner, geste, manette, fin, dire, taire, annoncer,
+        possible, camp, boxeurs, choisir, nom_boxeur, en_garde, libelle, vainqueur,
         choix: () => camp().length > 1,
         actif: () => Boolean(combat),
+        parle: () => Boolean(sousTitre),
+        sans_triche: () => propre,
         decor: () => decor_arene(),
-        deux: () => !solo,
-        touches: () => TOUCHES[solo ? 'boxe' : 'boxe2'],
-        ont_joue: () => equipe,
-        // (la console et les vérifications s'en servent)
-        etat: () => ({ combat, manches, phase, victoires })
+        deux: () => !genre.solo,
+        touches: () => TOUCHES[genre.solo ? 'boxe' : 'boxe2'],
+        autre_touche: code => genre.autre_touche?.(code),
+        touches_changees: () => genre.touches_changees?.(),
+        quitte: () => genre.arrete?.(),           // la partie s'arrête (main.js) ; le ring reste à l'image
+        risque: () => genre.risque,
+        musique: () => genre.musique(genre),
+        apres_fin: () => genre.quitter?.(),       // le bouton de la fin mène ailleurs qu'à une revanche
+        ont_joue: () => genre.coins,
+        // Pour les genres, la console et les vérifications
+        etat: () => ({ genre, combat, ring, manches, phase, propre, victoires: genre.victoires })
     };
 })();

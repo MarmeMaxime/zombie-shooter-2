@@ -82,6 +82,7 @@ const Instructeur = (() => {
         suite = ensuite || null;
         precedente = avant;
         boite.classList.remove('hidden');
+        if (etat.enCours) ADeux.attendre(boite, 600);   // (on cliquait encore pour tirer)
         texte.textContent = message;
         const b = document.createElement('button');
         b.textContent = bouton || T('Compris, sergent !');

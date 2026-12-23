@@ -240,10 +240,3 @@ function maj_hud_pouvoir() {
     plaque.classList.toggle('pret', pret);
     plaque.style.setProperty('--charge', Math.min(1, p));
 }
-
-document.addEventListener('keydown', e => {
-    if (Touches.action(e.code) === 'pouvoir' && !e.repeat && partie_en_cours()) {
-        e.preventDefault();
-        activer_pouvoir();
-    }
-});

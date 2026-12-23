@@ -1,12 +1,14 @@
 /* =========================================================================
    OPTIONS : son, touches du clavier, langue (bouton ⚙️)
    - Touches : chaque action a une liste de touches (codes physiques du
-     clavier, KeyboardEvent.code). Le joueur peut en choisir une autre ; la
+     clavier, KeyboardEvent.code, ou boutons de la souris : 'Souris0' à gauche,
+     1 pour la molette, 2 à droite). Le joueur peut en choisir une autre ; la
      touche est alors retirée des autres actions. « Par défaut » remet tout.
      Réglages gardés dans Sauvegarde.donnees.options.touches.
+   - Dans les modes en solo, une action garde à la fois ses touches et son clic :
+     changer l'un ne touche pas à l'autre.
    - Le mode à deux et la boxe ont leurs propres touches, sans rien changer aux
-     autres (TOUCHES.duo, .boxe, .boxe2) : là, un bouton de la souris est une
-     touche comme une autre ('Souris0' : gauche, 1 : molette, 2 : droit).
+     autres (TOUCHES.duo, .boxe, .boxe2) : là, le clic remplace la touche.
    - Les noms affichés suivent la disposition du clavier quand le navigateur
      la connaît (AZERTY : la touche « KeyW » s'affiche Z).
    ========================================================================= */
@@ -14,9 +16,9 @@ const TOUCHES_DEFAUT = {
     haut: ['ArrowUp', 'KeyW', 'KeyZ'],
     bas: ['ArrowDown', 'KeyS'],
     avancer: ['ArrowRight', 'KeyD'],   // seulement dans les missions où l'on avance (chapitre 4 : la centrale)
-    tir: ['Space'],
-    pouvoir: ['KeyE', 'ShiftLeft', 'ShiftRight'],
-    vie: ['KeyV'],
+    tir: ['Space', 'Souris0'],
+    pouvoir: ['KeyE', 'ShiftLeft', 'ShiftRight', 'Souris2'],
+    vie: ['KeyV', 'Souris1'],
     pause: ['Escape', 'KeyP']
 };
 const ACTIONS_TOUCHES = [['haut', 'Monter'], ['bas', 'Descendre'], ['avancer', 'Avancer'], ['tir', 'Tirer'], ['pouvoir', 'Pouvoir spécial'], ['vie', 'Acheter une vie'], ['pause', 'Pause']];
@@ -25,16 +27,23 @@ const ACTIONS_DUO = [['haut', 'Monter'], ['bas', 'Descendre'], ['tir', 'Tirer'],
 const ACTIONS_BOXE = [['rapide', 'Coup rapide'], ['lourd', 'Coup lourd'], ['esquive', 'Esquiver'], ['garde', 'Se garder'], ['uppercut', 'Uppercut']];
 const BOXE_J1 = { rapide1: ['Space'], lourd1: ['KeyD'], esquive1: ['KeyW', 'KeyZ'], garde1: ['KeyS'], uppercut1: ['KeyE'] };
 
-// Un jeu de touches : une touche n'y fait jamais deux choses
-function jeu_de_touches(defauts, choix, noms) {
+const est_clic = code => code.startsWith('Souris');
+// Un jeu de touches : une touche n'y fait jamais deux choses.
+// lesDeux : chaque action garde ses touches et son clic, une touche remplace une touche et un clic un clic
+function jeu_de_touches(defauts, choix, noms, lesDeux = false) {
     // choix : action -> codes choisis (absent = par défaut)
 
     // Touches choisies explicitement pour les autres actions que « action »
     const prises = action => Object.keys(choix).filter(b => b !== action && Array.isArray(choix[b])).flatMap(b => choix[b]);
     // Sans choix (ou une liste vide d'une ancienne sauvegarde) : les touches par défaut,
     // moins celles qu'une autre action a prises (une touche ne fait jamais deux choses)
-    const liste = action => (Array.isArray(choix[action]) && choix[action].length ? choix[action]
-        : defauts[action].filter(c => !prises(action).includes(c)));
+    const libres = action => defauts[action].filter(c => !prises(action).includes(c));
+    function liste(action) {
+        const choisies = choix[action];
+        if (!Array.isArray(choisies) || !choisies.length) return libres(action);
+        // (choisies avant que la souris ne serve : elles gardent leur clic, si personne ne l'a pris)
+        return lesDeux && !choisies.some(est_clic) ? [...choisies, ...libres(action).filter(est_clic)] : choisies;
+    }
     function action(code) {
         for (const a in defauts) if (liste(a).includes(code)) return a;
         return null;
@@ -43,14 +52,18 @@ function jeu_de_touches(defauts, choix, noms) {
     const libelle = (a, toutes = false) => (liste(a).length ? (toutes ? [...new Set(liste(a).map(Touches.nom))].join(' / ') : Touches.nom(liste(a)[0])) : '—');   // Maj gauche et droite : un seul « Maj »
 
     function changer(a, code) {
-        const anciennes = liste(a).filter(c => c !== code);
+        const pareille = c => !lesDeux || est_clic(c) === est_clic(code);
+        const ranger = codes => codes.sort((c, d) => est_clic(c) - est_clic(d));   // le clavier d'abord : c'est la première touche qu'on montre partout
+        const avant = Object.fromEntries(Object.keys(defauts).map(b => [b, liste(b)]));
+        const anciennes = avant[a].filter(c => c !== code && pareille(c));
+        choix[a] = ranger([...avant[a].filter(c => !pareille(c)), code]);   // d'abord : une touche libérée en route irait à une autre action
         for (const b in defauts) {
-            if (b === a || !liste(b).includes(code)) continue;   // seule l'action qui avait cette touche change
-            const reste = liste(b).filter(c => c !== code);   // la touche quitte les autres actions
+            if (b === a || !avant[b].includes(code)) continue;   // seule l'action qui avait cette touche change
+            const reste = avant[b].filter(c => c !== code);   // la touche quitte les autres actions
             // … mais aucune action ne reste sans touche : elle prend alors l'ancienne touche de « a » (échange)
-            choix[b] = reste.length ? reste : (anciennes.length ? anciennes.slice(0, 1) : defauts[b].filter(c => c !== code && !prises(b).includes(c)));
+            const echange = reste.some(pareille) ? [] : anciennes.length ? anciennes.slice(0, 1) : libres(b).filter(c => c !== code && pareille(c));
+            choix[b] = ranger([...reste, ...echange]);
         }
-        choix[a] = [code];
         Sauvegarde.sauver();
         Touches.maj_affichages();
     }
@@ -73,7 +86,7 @@ function code_souris(e) {
 
 const Touches = (() => {
     const AZERTY = { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q', KeyZ: 'W', Semicolon: 'M', KeyM: ',' };
-    const jeu = jeu_de_touches(TOUCHES_DEFAUT, Sauvegarde.donnees.options.touches, ACTIONS_TOUCHES), { libelle, liste } = jeu;
+    const jeu = jeu_de_touches(TOUCHES_DEFAUT, Sauvegarde.donnees.options.touches, ACTIONS_TOUCHES, true), { libelle, liste } = jeu;
     let disposition = null;                             // code -> caractère du clavier réel
 
     function nom(code) {
@@ -98,7 +111,7 @@ const Touches = (() => {
     function maj_affichages() {
         for (const el of document.querySelectorAll('[data-touche]')) el.textContent = libelle(el.dataset.touche);
         for (const el of document.querySelectorAll('[data-touches]')) {
-            el.replaceChildren(...el.dataset.touches.split(',').flatMap(a => liste(a).slice(0, 2)).map(code => {
+            el.replaceChildren(...el.dataset.touches.split(',').flatMap(a => [...liste(a).filter(c => !est_clic(c)).slice(0, 2), ...liste(a).filter(est_clic)]).map(code => {
                 const k = document.createElement('div');
                 k.className = 'key' + (code === 'Space' ? ' key-space' : '');
                 k.textContent = nom(code);
@@ -154,13 +167,12 @@ const Options = (() => {
         for (const quoi in curseurs) curseurs[quoi].value = Math.round(Son.volume(quoi) * 100);
     }
 
-    const a_la_souris = famille => famille !== 'jeu';
     function remplir_touches() {
         for (const [famille, touches] of Object.entries(TOUCHES)) $('touches-' + famille).replaceChildren(...touches.noms.map(([action, nom, joueur]) => {
             const attendue = attente && attente.famille === famille && attente.action === action;
             const ligne = el('button', 'ligne-touche' + (attendue ? ' attente' : ''),
                 el('span', '', (joueur ? T('Joueur {n}', { n: joueur }) + ' : ' : '') + T(nom)),
-                el('span', 'key', !attendue ? touches.libelle(action, true) : a_la_souris(famille) ? T('Appuie ou clique… (Échap pour annuler)') : T('Appuie sur une touche… (Échap pour annuler)')));
+                el('span', 'key', attendue ? T('Appuie ou clique… (Échap pour annuler)') : touches.libelle(action, true)));
             ligne.addEventListener('click', () => { attente = { famille, action }; remplir_touches(); });
             return ligne;
         }));
@@ -193,6 +205,9 @@ const Options = (() => {
         maj_son();
         remplir_touches();
         remplir_langues();
+        // La boxe s'ouvre dans la campagne : avant, ses touches n'apparaissent pas
+        const boxe = BoxeADeux.possible();
+        for (const e of ecran.querySelectorAll('.touches-boxe')) e.classList.toggle('hidden', !boxe);
         ecran.classList.remove('hidden');
         ecran.firstElementChild.scrollTop = 0;
         if (famille) $('touches-' + famille).previousElementSibling.previousElementSibling.scrollIntoView({ block: 'start' });
@@ -212,10 +227,10 @@ const Options = (() => {
         if (code) TOUCHES[famille].changer(action, code);
         remplir_touches();
     }
-    // Un bouton de la souris, pour le mode à deux et la boxe : ce clic-là ne presse rien d'autre
+    // Un bouton de la souris : ce clic-là ne presse rien d'autre
     let avaler = false;
     window.addEventListener('mousedown', e => {
-        avaler = Boolean(attente && a_la_souris(attente.famille));
+        avaler = Boolean(attente);
         if (!avaler) return;
         e.preventDefault();
         e.stopImmediatePropagation();

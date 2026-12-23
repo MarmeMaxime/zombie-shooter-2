@@ -150,6 +150,7 @@ function afficher_records_variantes() {
     $('record-chaine').textContent = b.temps > 0
         ? '🏅 ' + T('Record de {nom} : {n}', { nom: perso, n: ChaineBoss.duree(b.temps) })
         : T('Pas encore de record pour {perso}', { perso });
+    $('btn-boxe').classList.toggle('hidden', !BoxeADeux.possible());
     afficher_carte_relais();
     afficher_carte_deux();
 }

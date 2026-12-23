@@ -219,20 +219,20 @@ function draw_joueur(ctx) {
 }
 
 /* =========================================================================
-   CLAVIER
+   CLAVIER (la souris : main.js)
    ========================================================================= */
 // Les touches sont réglables (options.js) : Touches.action(code) dit à quoi sert une touche
 function gerer_touche(e, appui) {
-    if (!partie_en_cours()) return;
-
     const action = Touches.action(e.code);
-    if (action === 'haut' || action === 'bas' || action === 'tir' || action === 'avancer') {
-        // Empêche le défilement de la page et l'activation du bouton qui a le focus
-        e.preventDefault();
-        commandes[action] = appui;
-    } else if (appui && action === 'vie' && !e.repeat) {
-        acheter_vie();
-    }
+    if (!partie_en_cours() || !action || action === 'pause') return;
+    e.preventDefault();   // ni défilement de la page, ni bouton qui a le focus
+    if (!e.repeat || action in commandes) commander(action, appui);
+}
+// Ce que fait une action, au clavier comme à la souris
+function commander(action, appui) {
+    if (action in commandes) commandes[action] = appui;   // haut, bas, tir, avancer
+    else if (appui && action === 'vie') acheter_vie();
+    else if (appui && action === 'pouvoir') activer_pouvoir();
 }
 
 document.addEventListener('keydown', e => gerer_touche(e, true));

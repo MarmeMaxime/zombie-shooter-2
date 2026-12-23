@@ -377,12 +377,14 @@ const Campagne = (() => {
 
     // Écran de fin d'une mission (appelé par game_over) : victoire ou échec, et sauvegarde
     // La réussite d'une mission : notée dès la victoire (terminer), et de nouveau à l'écran de fin
+    let ringOuvre = false;   // … et ici, le mode Boxe
     let cafeOuvre = false;   // cette victoire vient d'ouvrir la réserve du torréfacteur : l'écran de fin l'annonce
     function enregistrer_victoire(mi) {
-        const id = mi.id, cafeFerme = !Loot.cafe_ouvert();
+        const id = mi.id, cafeFerme = !Loot.cafe_ouvert(), ringFerme = !BoxeADeux.possible();
         S().missions[id] = { ...(S().missions[id] || {}), [etat.mode]: true };
         if (etat.sousCafe && !etat.triche) S().missions[id].cafe = true;   // (pour les succès : une partie trichée ne compte pas)
         if (cafeFerme && Loot.cafe_ouvert()) cafeOuvre = true;
+        if (ringFerme && BoxeADeux.possible()) ringOuvre = true;
         if (!etat.viesPerdues) S().parfaites = { ...(S().parfaites || {}), [id]: true };   // sans perdre une vie
         if (id === 'c2m3' && !soins) exploit('terminusSansSoin');                          // aucun Infirmier n'a soigné
         if (etat.finChapitre) S().chapitres = { ...(S().chapitres || {}), [mi.chapitre]: true };
@@ -399,7 +401,8 @@ const Campagne = (() => {
             if (typeof Succes !== 'undefined') Succes.verifier();   // succès de campagne
             if (typeof Deblocage !== 'undefined') Deblocage.verifier();   // un perso qui rejoint le camp se débloque
             if (cafeOuvre) Succes.notifier(T('☕ Le café est arrivé : Monsieur Andrée ouvre sa réserve, dans la boutique !'));
-            cafeOuvre = false;
+            if (ringOuvre) Succes.notifier(T('🥊 Gégé te prête son ring : le mode Boxe est ouvert !'));
+            cafeOuvre = ringOuvre = false;
         }
         $('bilan-records').textContent = records.length ? T('🏅 Record de la mission : {liste} !', { liste: records.join(T(' et ')) }) : '';
         const carte = document.querySelector('#game-over-overlay .mission-card');

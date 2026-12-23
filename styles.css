@@ -158,6 +158,7 @@ button.active { background: #ff3333; border-color: #ff3333; }
 /* Les autres modes : des cartes plus petites, deux par ligne, sous les trois premiers (et RETOUR à la fin) */
 .choix-variantes.petites { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 0; }
 .choix-variantes.petites #btn-close-variante { align-items: center; justify-content: center; font-size: 1.1rem; }
+.choix-variantes.petites #btn-boxe.hidden + #btn-close-variante { grid-column: 1 / -1; }
 .choix-variantes.petites button { gap: 3px; padding: 7px 12px; }
 .choix-variantes.petites strong { font-size: 0.82rem; }
 .choix-variantes button:disabled { opacity: 0.5; cursor: default; background: none; color: #fff; border-color: #fff; transform: none; }
@@ -200,7 +201,7 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #btn-close-regles { background: #ff3333; color: #fff; border: none; font-weight: bold; }
 .mesure-boutons { display: flex; gap: 8px; }
 .mesure-boutons button { flex: 1; width: auto; }
-#btn-mesure-jouer, #btn-relais-jouer, #btn-deux-jouer, #deux-choix .actif { background: #ff3333; color: #fff; border: none; font-weight: bold; }
+#btn-mesure-jouer, #btn-relais-jouer, #deux-overlay .actif { background: #ff3333; color: #fff; border: none; font-weight: bold; }
 
 /* Relais : l'ordre de l'équipe (ecran_relais.js), ses têtes dans la barre du haut et à la fin (relais.js) */
 .relais-regle { color: #fff; font-size: 0.8rem; line-height: 1.35; margin: 0 0 12px; }
@@ -237,6 +238,44 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #deux-regle, #deux-record, .deux-pause { margin: 0 0 3px; font-size: 0.75rem; color: #fff; }
 #deux-record { color: #ffd23c; font-weight: bold; margin-bottom: 7px; }
 .deux-pause { color: #999; font-size: 0.7rem; margin: 6px 0 0; }
+#deux-boutons { display: flex; flex-direction: column; gap: 6px; }
+#deux-boutons button { padding: 7px 4px; font-size: 0.9rem; }
+#deux-overlay .dore { border-color: #ffd23c; color: #ffd23c; }
+/* La boxe en solo : le bouton et ses ceintures */
+#deux-choix button { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#fin-deux canvas.ceinture { display: block; margin: 8px auto 0; }
+canvas.ceinture { border: none; background: none; image-rendering: pixelated; }
+.deux-ceintures { display: flex; gap: 6px; min-height: 0; }
+.deux-touches .deux-style { color: #ffd23c; margin-top: 4px; }
+/* … le championnat et l'arène des bots : une colonne par boxeur */
+.deux-carte.etroite { flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; height: auto; }
+.deux-carte.etroite .deux-perso { width: 100%; }
+.deux-carte.etroite small { color: #999; font-size: 0.68rem; line-height: 1.3; }
+.deux-carte.etroite > button { width: auto; padding: 4px 14px; font-size: 0.8rem; }
+.deux-carte.etroite .relais-fleches { align-self: center; width: 110px; }
+.en-face .deux-perso canvas { transform: scaleX(-1); }   /* face à face */
+.deux-mise { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 5px; font-size: 0.75rem; color: #aaa; }
+.deux-mise strong { font-size: 0.9rem; color: #fff; }
+.deux-mises { display: flex; gap: 6px; }
+.deux-mises button { flex: 1; width: auto; padding: 4px 0; font-size: 0.75rem; }
+.deux-gain { margin: 5px 0 7px; font-size: 0.78rem; font-weight: bold; color: #aaa; }
+.deux-gain.or, .fin-manches.or { color: #ffd23c; }
+#deux-overlay p:empty { display: none; }
+/* L'entraînement de boxe : un panneau de chaque côté du ring (lecon_boxe.js) */
+#lecon-boxe { position: absolute; inset: 0; pointer-events: none; zoom: var(--ui); z-index: 3; }
+.lecon-panneau { position: absolute; top: 43%; left: 12px; width: 188px; box-sizing: border-box; padding: 7px 9px; pointer-events: auto; background: rgba(0, 0, 0, 0.86); text-align: left; font-size: 0.72rem; line-height: 1.3; color: #fff; }
+.lecon-panneau + .lecon-panneau { left: auto; right: 12px; }
+.lecon-panneau h3 { margin: 0 0 4px; font-size: 0.88rem; color: #ffd23c; }
+.lecon-panneau p { margin: 0 0 3px; }
+.lecon-rang, .lecon-touche { display: flex; justify-content: space-between; gap: 6px; color: #aaa; }
+.lecon-rang { font-size: 0.65rem; }
+.lecon-rang strong { color: #7aff9a; }
+.lecon-touche strong { color: #ffd23c; }
+.lecon-panneau button { width: 100%; margin-top: 4px; padding: 3px 0; font-size: 0.65rem; letter-spacing: -0.3px; white-space: nowrap; }
+.lecon-panneau button.actif { background: #ffd23c; color: #1a1208; border-color: #ffd23c; }
+.lecon-exercices { display: grid; grid-template-columns: 1fr 1fr; gap: 0 5px; }
+/* Celui qui boxe tout seul est allumé (bot_parfait.js) */
+#temoin-bot { position: absolute; left: 8px; bottom: 6px; z-index: 460; padding: 3px 8px; background: rgba(0, 0, 0, 0.75); color: #ffd23c; font-size: 0.7rem; font-weight: bold; pointer-events: none; zoom: var(--ui); }
 /* Pendant la partie, la souris est à quelqu'un : ni curseur, ni bouton à l'écran */
 #game-container.a-deux:not(:has(#instructeur:not(.hidden))) canvas#jeu { cursor: none; }
 #game-container.a-deux:has(#pause-overlay.hidden) :is(#btn-pause, #btn-options) { display: none; }

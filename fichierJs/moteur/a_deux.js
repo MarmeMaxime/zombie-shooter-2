@@ -30,6 +30,7 @@ const ADeux = (() => {
         const touches = etat.enCours && du_mode('touches');
         if (!touches) return;
         const action = touches.action(code), souris = code.startsWith('Souris');
+        if (souris && e.target.closest?.('#lecon-boxe button')) return;   // (l'entraînement de boxe a des boutons autour du ring)
         // Cmd (Mac) : un raccourci du navigateur, et on ne saura pas quand les touches tenues se relèvent
         if (e.metaKey && !souris) { if (appui) lacher(touches); return; }
         if (action) { if (appui) tenues.add(code); else tenues.delete(code); }
@@ -38,7 +39,9 @@ const ADeux = (() => {
         else if (souris || Touches.action(code) === 'pause' || code === 'KeyP') return;   // (P : toujours la pause, main.js)
         e.stopImmediatePropagation();
         if (souris && appui) prendre_souris();   // (le navigateur l'avait refusée, ou reprise)
-        if (action && !e.repeat) du_mode('geste', ...lire(action), appui);
+        if (e.repeat) return;
+        if (action) du_mode('geste', ...lire(action), appui);
+        else if (appui) du_mode('autre_touche', code);
     }
     function lacher(touches) {
         for (const code of tenues) {
@@ -84,10 +87,12 @@ const ADeux = (() => {
     // Certains navigateurs envoient aussi la touche Échap : elle refermerait la pause aussitôt
     const vient_de_sortir = () => performance.now() - pauseSouris < 300;
 
-    // L'un met en pause ou perd pendant que l'autre clique encore : l'écran qui s'ouvre attend un peu
+    // Un écran s'ouvre pendant qu'on clique encore pour tirer : ses boutons attendent un peu
+    const attentes = new Map();
     function attendre(ecran, ms) {
         ecran.inert = true;
-        setTimeout(() => { ecran.inert = false; }, ms);
+        clearTimeout(attentes.get(ecran));
+        attentes.set(ecran, setTimeout(() => { ecran.inert = false; }, ms));
     }
 
     // Au début et à la fin d'une partie (main.js)
@@ -101,13 +106,14 @@ const ADeux = (() => {
     function ranger() { boite.classList.remove('a-deux'); rendre_souris(); }
 
     /* ---------- L'écran de fin d'un face-à-face ----------
-       { titre, vainqueur (0, 1, ou -1), sous, cotes : [un élément par joueur], manches : [texte, a, b] } */
+       { titre, vainqueur (0, 1, ou -1), sous, cotes : [un élément par joueur], manches : [texte, a, b] },
+       et si on veut { bilan : { texte, or, ceinture }, à la place des manches, suite : le bouton pour continuer } */
     const compte = (texte, a, b) => el('p', 'fin-manches', texte + ' ', ...[a, ' - ', b].map((n, k) => {
         const s = el('strong', '', String(n));
         if (k !== 1) s.style.color = COULEURS_JOUEURS[k / 2];
         return s;
     }));
-    function fin({ titre, vainqueur, sous, cotes, manches }) {
+    function fin({ titre, vainqueur, sous, cotes, manches, bilan, suite }) {
         const carte = document.querySelector('#game-over-overlay .mission-card');
         carte.classList.add('fin-deux');
         carte.style.setProperty('--gagnant', COULEURS_JOUEURS[vainqueur] || '#888');
@@ -117,16 +123,17 @@ const ADeux = (() => {
             c.style.setProperty('--sa-couleur', COULEURS_JOUEURS[i]);
             c.classList.toggle('gagne', i === vainqueur);
         });
-        $('fin-deux').replaceChildren(sous, el('div', 'fin-cotes', ...cotes), compte(...manches));
-        $('btn-retry').firstChild.textContent = T('REVANCHE') + ' ';
+        $('fin-deux').replaceChildren(sous, el('div', 'fin-cotes', ...cotes), bilan ? el('p', 'fin-manches' + (bilan.or ? ' or' : ''), bilan.texte) : compte(...manches));
+        if (bilan?.ceinture) $('fin-deux').append(Championnat.image(bilan.ceinture, 110));
+        $('btn-retry').firstChild.textContent = (suite || T('REVANCHE')) + ' ';
     }
     // La tête d'un perso, avec la tenue qu'il porte
     function tete(id, taille) {
         const c = el('canvas', 'tete-joueur');
         c.width = c.height = 22;
         c.style.width = c.style.height = taille + 'px';
-        c.title = CONFIG.personnages[id].nom;
-        Instructeur.visage(c, false, ORATEURS_PERSOS[id]);
+        c.title = BoxeADeux.nom_boxeur(id);
+        Instructeur.visage(c, false, ORATEURS_PERSOS[id] || id);
         return c;
     }
 

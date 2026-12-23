@@ -11,6 +11,7 @@ const campagne_reussies = (chapitre, modes) => (typeof MISSIONS_CAMPAGNE === 'un
     : MISSIONS_CAMPAGNE.filter(m => m.chapitre === chapitre && modes.some(mode => SV().campagne.missions[m.id] && SV().campagne.missions[m.id][mode])).length);
 
 // (les descriptions des Vétérans et de Légende reçoivent leur nombre de missions dans missions.js)
+// boxe : invisible tant que le mode Boxe est fermé ; cache : rien n'en parle, pas même le total, avant de l'avoir
 const SUCCES = [
     { id: 'premier_sang', nom: 'Premier sang', desc: 'Tuer un zombie', titre: 'Bleu', recompense: 20, objectif: 1, valeur: totalTues },
     { id: 'centurion', nom: 'Centurion', desc: 'Tuer 100 zombies', titre: 'Centurion', recompense: 50, objectif: 100, valeur: totalTues },
@@ -125,8 +126,25 @@ const SUCCES = [
     { id: 'vague_10', nom: 'Brise-lames', desc: 'Terminer la vague 10', titre: 'Brise-lames', recompense: 200, objectif: 10, valeur: () => SV().stats.meilleureVague || 0 },
     { id: 'vague_25', nom: 'Raz-de-marée', desc: 'Terminer la vague 25', titre: 'Digue humaine', recompense: 500, objectif: 25, valeur: () => SV().stats.meilleureVague || 0 },
     { id: 'bestiaire', nom: 'Bestiaire complet', desc: 'Tuer au moins un monstre de chaque espèce', titre: 'Zoologiste', recompense: 250, objectif: Infinity,   // (bestiaire.js)
-        valeur: () => ['normal', 'tank', 'magicalgirl', 'joggeur', 'emeute', 'pondeuse', 'larve', 'infirmier', 'boxeur', 'boss', 'fossoyeur'].filter(t => (SV().stats.tues[t] || 0) > 0).length }
+        valeur: () => ['normal', 'tank', 'magicalgirl', 'joggeur', 'emeute', 'pondeuse', 'larve', 'infirmier', 'boxeur', 'boss', 'fossoyeur'].filter(t => (SV().stats.tues[t] || 0) > 0).length },
+    // La boxe (boxe_a_deux.js, lecon_boxe.js, championnat.js)
+    { id: 'diplome_ring', nom: 'Diplômé du ring', desc: 'Finir l\'entraînement', titre: 'Gants neufs', recompense: 50, objectif: 1, boxe: true, valeur: () => SV().stats.boxeDiplome || 0 },
+    { id: 'du_vent', nom: 'Du vent', desc: 'Réussir 10 esquives dans un même combat', titre: 'Courant d\'air', recompense: 150, objectif: 10, boxe: true, valeur: () => SV().stats.boxeEsquives || 0 },
+    { id: 'bluffeur', nom: 'Bluffeur', desc: 'Réussir 25 feintes', titre: 'Joueur de poker', recompense: 100, objectif: 25, boxe: true, valeur: () => SV().stats.boxeFeintes || 0 },
+    { id: 'service_apres_vente', nom: 'Service après-vente', desc: 'Finir 10 combats d\'un uppercut', titre: 'Ascenseur', recompense: 200, objectif: 10, boxe: true, valeur: () => SV().stats.boxeUppercuts || 0 },
+    { id: 'ceinture', nom: 'La ceinture', desc: 'Gagner le championnat en hardcore', titre: 'Tenant du titre', recompense: 400, objectif: 1, boxe: true, valeur: () => (SV().boxe.ceintures.hardcore ? 1 : 0) },
+    { id: 'insubordination', nom: 'Insubordination', desc: 'Battre le Sergent', titre: 'Chef du chef', recompense: 500, objectif: 1, cache: true, valeur: () => (SV().boxe.sergentBattu ? 1 : 0) },
+    { id: 'zombie_boxeur', nom: 'La mort n\'affaiblit pas', desc: 'Lancer un combat avec le bot parfait, dans la peau du zombie boxeur', titre: 'La mort n\'affaiblit pas', recompense: 0, objectif: 1, cache: true, valeur: () => SV().stats.boxeZombie || 0 },
+    // À deux, au Relais, face aux boss à la chaîne, et sous le train
+    { id: 'coude_a_coude', nom: 'Coude à coude', desc: 'Finir un duel à moins de 50 points d\'écart', titre: 'Mauvais perdant', recompense: 0, objectif: 1, valeur: () => SV().stats.duelsSerres || 0 },
+    { id: 'sous_la_mer', nom: 'Sous la mer', desc: 'Finir un duel sous zéro', titre: 'Sous-marin', recompense: 0, objectif: 1, valeur: () => SV().stats.duelsSousZero || 0 },
+    { id: 'clavier_partage', nom: 'Clavier partagé', desc: 'Tenir 10 minutes en équipe', titre: 'Colocataire', recompense: 0, objectif: 600, unite: 's', valeur: () => Math.max(SV().stats.duoTenu || 0, ...Object.values(SV().duo.records).map(r => r.temps || 0)) },
+    { id: 'passage_temoin', nom: 'Passage de témoin', desc: 'Atteindre le dernier perso au Relais avec une équipe de quatre', titre: 'Dernier relayeur', recompense: 150, objectif: 1, valeur: () => SV().stats.relaisDernier || 0 },
+    { id: 'a_la_chaine', nom: 'À la chaîne', desc: 'Vaincre les quatre boss à la chaîne', titre: 'Chasseur de primes', recompense: 400, objectif: 1, valeur: () => (chaine_reussie() ? 1 : 0) },
+    { id: 'attention_marche', nom: 'Attention à la marche', desc: 'Se faire renverser 5 fois par le train fantôme', titre: 'Usager mécontent', recompense: 100, objectif: 5, valeur: () => SV().stats.renverse || 0 }
 ];
+// Au moins une fois, avec n'importe qui : il en reste un record
+const chaine_reussie = () => typeof Records !== 'undefined' && Object.keys(CONFIG.personnages).some(p => ['normal', 'hardcore', 'cafe'].some(mode => Records.lire(p, mode, 'chaine').temps > 0));
 
 // Un petit commentaire pour chaque succès (affiché sous sa description)
 const COMMENTAIRES_SUCCES = {
@@ -206,7 +224,19 @@ const COMMENTAIRES_SUCCES = {
     tir_ami: 'Oups.',
     vague_10: 'La mer est calme. Pour l\'instant.',
     vague_25: 'Vingt-cinq vagues. Tu as encore pied ?',
-    bestiaire: 'Tu les as tous vus. Et tous tués.'
+    bestiaire: 'Tu les as tous vus. Et tous tués.',
+    diplome_ring: 'Tu sais tout. En théorie.',
+    du_vent: 'Il a surtout boxé la météo.',
+    bluffeur: 'Le coup le plus fort est celui qui n\'arrive pas.',
+    service_apres_vente: 'Dernier étage. Tout le monde descend.',
+    ceinture: 'Elle est un peu grande. Tu vas grandir.',
+    insubordination: 'Il dit qu\'il a glissé.',
+    coude_a_coude: 'Vous allez en reparler toute la soirée.',
+    sous_la_mer: 'Il fallait quand même le faire.',
+    clavier_partage: 'Et vous êtes encore amis.',
+    passage_temoin: 'Pas de pression. Mais il ne reste que toi.',
+    a_la_chaine: 'Suivant. Suivant. Suivant. Fini.',
+    attention_marche: 'Il klaxonne, pourtant.'
 };
 for (const s of SUCCES) s.commentaire = COMMENTAIRES_SUCCES[s.id] || '';
 
@@ -222,7 +252,8 @@ const ORDRE_SUCCES = [
     'casseur', 'naissances', 'pas_de_soin', 'laisse', 'second_service', 'gaz', 'fond_mine', 'fashion', 'torero', 'recruteur', 'machine', 'chasseur_mg',
     'maintien_ordre', 'ultime', 'profanateur', 'pigeon', 'increvable', 'coeur_brise', 'marathon', 'fleau',
     'sparring', 'ko', 'fausse_note', 'micro', 'grand_chelem', 'exterminateur', 'elu', 'rentier', 'inarretable', 'naturaliste', 'bestiaire', 'perpetuite',
-    'pouvoir_100', 'nuit_blanche', 'entre_les_gouttes', 'fragile', 'service_ordre', 'esquives_parfaites', 'terminus_sans_soin', 'vague_10', 'baleine', 'vague_25', 'gege_intouchable', 'campagne_c1_hc', 'campagne_c2_hc', 'campagne_c3_hc', 'campagne_c4_hc', 'campagne_c1_cafe', 'campagne_c2_cafe', 'campagne_c3_cafe', 'campagne_c4_cafe', 'veteran_soldat', 'veteran_brute', 'veteran_mira', 'veteran_lassie', 'legende', 'tir_ami'
+    'pouvoir_100', 'nuit_blanche', 'entre_les_gouttes', 'fragile', 'service_ordre', 'esquives_parfaites', 'terminus_sans_soin', 'vague_10', 'baleine', 'vague_25', 'gege_intouchable', 'campagne_c1_hc', 'campagne_c2_hc', 'campagne_c3_hc', 'campagne_c4_hc', 'campagne_c1_cafe', 'campagne_c2_cafe', 'campagne_c3_cafe', 'campagne_c4_cafe', 'veteran_soldat', 'veteran_brute', 'veteran_mira', 'veteran_lassie', 'legende', 'tir_ami',
+    'diplome_ring', 'du_vent', 'bluffeur', 'service_apres_vente', 'ceinture', 'insubordination', 'zombie_boxeur', 'coude_a_coude', 'sous_la_mer', 'clavier_partage', 'passage_temoin', 'a_la_chaine', 'attention_marche'
 ];
 SUCCES.sort((a, b) => {
     const rang = s => { const i = ORDRE_SUCCES.indexOf(s.id); return i < 0 ? ORDRE_SUCCES.length : i; };
@@ -237,11 +268,12 @@ const Succes = (() => {
     toast.id = 'toast-succes';
     toast.className = 'hidden';
     document.getElementById('game-container').appendChild(toast);
-    let fileToasts = [], toastActif = false;
+    let fileToasts = [], toastActif = false, minuteur = null;
 
     // Bandeau partagé par les succès et les missions (missions.js)
-    function notifier(texte) {
-        fileToasts.push(texte);
+    // vite : tout de suite, devant les autres
+    function notifier(texte, vite = false) {
+        if (vite) { clearTimeout(minuteur); toastActif = false; fileToasts.unshift(texte); } else fileToasts.push(texte);
         afficher_toast();
     }
 
@@ -251,16 +283,24 @@ const Succes = (() => {
         toast.textContent = fileToasts.shift();
         toast.classList.remove('hidden');
         Son.effet('succes');
-        setTimeout(() => { toast.classList.add('hidden'); toastActif = false; setTimeout(afficher_toast, 300); }, 3200);
+        minuteur = setTimeout(() => { toast.classList.add('hidden'); toastActif = false; minuteur = setTimeout(afficher_toast, 300); }, 3200);
     }
+
+    // Ceux qu'on montre et qu'on compte
+    const visibles = () => SUCCES.filter(s => (!s.cache || SV().succes.includes(s.id) || s.valeur() >= s.objectif)
+        && (!s.boxe || (typeof BoxeADeux !== 'undefined' && BoxeADeux.possible())));
+    // [débloqués, sur combien]
+    const avancee = () => { const l = visibles(); return [l.filter(s => SV().succes.includes(s.id)).length, l.length]; };
+    // Ce qu'il rapporte ; rien s'il ne rapporte pas de crânes
+    const gain = s => (s.recompense ? ` · +${s.recompense} 💀` : '');
 
     function verifier() {
         let nouveau = false;
-        for (const s of SUCCES) {
+        for (const s of visibles()) {
             if (SV().succes.includes(s.id) || s.valeur() < s.objectif) continue;
             SV().succes.push(s.id);
             SV().loot.cranes += s.recompense;
-            fileToasts.push(T('🏆 Succès débloqué : {nom} · +{n} 💀 · titre « {titre} »', { nom: s.nom, n: s.recompense, titre: s.titre }));
+            fileToasts.push(T(s.recompense ? '🏆 Succès débloqué : {nom} · +{n} 💀 · titre « {titre} »' : '🏆 Succès débloqué : {nom} · titre « {titre} »', { nom: s.nom, n: s.recompense, titre: s.titre }));
             if (typeof etat !== 'undefined' && etat.succes) etat.succes.push(s.nom);   // bilan de fin de partie
             nouveau = true;
         }
@@ -289,6 +329,7 @@ const Succes = (() => {
             st.meilleurTemps[etat.mode] = Math.max(Number(st.meilleurTemps[etat.mode]) || 0, Math.floor(etat.temps));
             st.meilleurScore[etat.mode] = Math.max(Number(st.meilleurScore[etat.mode]) || 0, etat.gagnes);
         }
+        if (etat.variante === 'duo') st.duoTenu = Math.max(Number(st.duoTenu) || 0, Math.floor(etat.temps));
         if (typeof Missions !== 'undefined') Missions.seconde();
         verifier();
         if (++secondes % 10 === 0) Sauvegarde.sauver();   // les compteurs ne sont pas perdus en cas de fermeture
@@ -335,9 +376,9 @@ const Succes = (() => {
 
     /* ---------- Écran des succès ---------- */
     function remplir() {
-        const debloques = SV().succes;
-        $('succes-compte').textContent = T('{a} / {b} succès · clique sur un succès débloqué pour porter son titre', { a: debloques.filter(id => SUCCES.some(s => s.id === id)).length, b: SUCCES.length });
-        $('succes-liste').replaceChildren(...SUCCES.map(s => {
+        const debloques = SV().succes, [a, b] = avancee();
+        $('succes-compte').textContent = T('{a} / {b} succès · clique sur un succès débloqué pour porter son titre', { a, b });
+        $('succes-liste').replaceChildren(...visibles().map(s => {
             const ok = debloques.includes(s.id);
             const ligne = document.createElement('button');
             ligne.className = 'succes-ligne' + (ok ? ' ok' : '') + (ok && SV().titre === s.id ? ' porte' : '');
@@ -353,7 +394,7 @@ const Succes = (() => {
             nom.textContent = s.nom;
             const desc = document.createElement('small');
             const v = Math.min(s.valeur(), s.objectif);
-            desc.textContent = `${s.desc} · ${ok ? T('fait') : `${v}${s.unite || ''} / ${s.objectif}${s.unite || ''}`} · +${s.recompense} 💀 · ${T('titre « {titre} »', { titre: s.titre })}`;
+            desc.textContent = `${s.desc} · ${ok ? T('fait') : `${v}${s.unite || ''} / ${s.objectif}${s.unite || ''}`}${gain(s)} · ${T('titre « {titre} »', { titre: s.titre })}`;
             // Succès secret pas encore trouvé : on ne dévoile rien
             if (s.secret && !ok) { nom.textContent = '???'; desc.textContent = T('Succès secret. Certains disent qu\'on le trouve en désobéissant.'); }
             const commentaire = document.createElement('em');
@@ -379,5 +420,5 @@ const Succes = (() => {
     maj_titre();
     verifier();   // succès déjà mérités avec une ancienne sauvegarde (caisses, skins…)
 
-    return { zombie_tue, seconde, fin_partie, apres_caisse, notifier, verifier, compter };
+    return { zombie_tue, seconde, fin_partie, apres_caisse, notifier, verifier, compter, avancee };
 })();

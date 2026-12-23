@@ -1936,6 +1936,8 @@ const Son = (() => {
         effet: (nom, vitesse = 1, force = 1) => { if (!fichier(nom, vitesse, force) && BRUITAGES[nom]) BRUITAGES[nom](vitesse, force); },
         // le début d'un MP3, qui s'éteint en douceur
         extrait(nom, force, duree) { const b = actif && boucle_fichier(nom, force, false); if (b) arreter_boucle(b, duree); },
+        // un MP3 qu'on peut couper avant la fin : { arreter(duree) }
+        jingle(nom) { const b = actif && boucle_fichier(nom, 1, false); return b ? { arreter: duree => arreter_boucle(b, duree) } : null; },
         fichier,   // seulement le MP3 (false s'il manque : à l'appelant de jouer autre chose)
         FICHIERS,  // le nom du fichier de chaque bruitage (outils/sons/exporter.html)
         chanter,

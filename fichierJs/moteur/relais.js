@@ -84,6 +84,7 @@ const Relais = (() => {
     function releve() {
         if (rang + 1 >= equipe.length) return false;
         const id = equipe[++rang];
+        if (rang === 3) Succes.compter('relaisDernier');
         repit = REPIT;
         etat.vies = 1;
         remplacer_joueur(id);

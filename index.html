@@ -235,7 +235,7 @@
         </div>
       </div>
 
-      <!-- À deux, et la boxe en solo : qui joue qui, et avec quelles touches (ecran_a_deux.js) -->
+      <!-- À deux, et la boxe en solo (combat, championnat, bots) : qui joue qui, et avec quelles touches (ecran_a_deux.js) -->
       <div id="deux-overlay" class="ecran hidden">
         <div class="mission-card">
           <h2 id="deux-titre">À DEUX</h2>
@@ -243,11 +243,8 @@
           <div id="deux-cartes"></div>
           <p id="deux-regle"></p>
           <p id="deux-record"></p>
-          <div class="mesure-boutons">
-            <button id="btn-deux-jouer">JOUER</button>
-            <button id="btn-deux-touches">TOUCHES</button>
-            <button id="btn-close-deux">RETOUR</button>
-          </div>
+          <div id="deux-suite"></div>
+          <div id="deux-boutons"></div>
           <p class="deux-pause">Pause : Échap</p>
         </div>
       </div>
@@ -391,6 +388,7 @@
 
         <p id="bandeau-vague" class="hidden"></p>
         <p id="decompte" class="hidden"></p>
+        <div id="lecon-boxe" class="hidden"></div>
         <div id="scene-campagne" class="hidden">
           <canvas id="scene-toile"></canvas>
         </div>
@@ -517,21 +515,23 @@
             <button id="btn-conseils">Conseils du sergent : activés</button>
           </div>
           <h3>Touches</h3>
-          <p class="options-aide">Clique sur une action, puis appuie sur la nouvelle touche.</p>
+          <p class="options-aide">Clique sur une action, puis appuie sur la touche ou le bouton de la souris.</p>
           <div id="touches-jeu" class="liste-touches"></div>
           <button id="defaut-jeu" class="touches-defaut">Touches par défaut</button>
           <h3>Touches à deux</h3>
           <p class="options-aide">Clique sur une action, puis appuie sur la touche ou le bouton de la souris.</p>
           <div id="touches-duo" class="liste-touches"></div>
           <button id="defaut-duo" class="touches-defaut">Touches par défaut</button>
-          <h3>Touches de la boxe en solo</h3>
-          <p class="options-aide">Clique sur une action, puis appuie sur la touche ou le bouton de la souris.</p>
-          <div id="touches-boxe" class="liste-touches"></div>
-          <button id="defaut-boxe" class="touches-defaut">Touches par défaut</button>
-          <h3>Touches de la boxe à deux</h3>
-          <p class="options-aide">Clique sur une action, puis appuie sur la touche ou le bouton de la souris.</p>
-          <div id="touches-boxe2" class="liste-touches"></div>
-          <button id="defaut-boxe2" class="touches-defaut">Touches par défaut</button>
+          <div class="touches-boxe hidden">
+            <h3>Touches de la boxe en solo</h3>
+            <p class="options-aide">Clique sur une action, puis appuie sur la touche ou le bouton de la souris.</p>
+            <div id="touches-boxe" class="liste-touches"></div>
+            <button id="defaut-boxe" class="touches-defaut">Touches par défaut</button>
+            <h3>Touches de la boxe à deux</h3>
+            <p class="options-aide">Clique sur une action, puis appuie sur la touche ou le bouton de la souris.</p>
+            <div id="touches-boxe2" class="liste-touches"></div>
+            <button id="defaut-boxe2" class="touches-defaut">Touches par défaut</button>
+          </div>
           <h3>Langue</h3>
           <div id="liste-langues" data-langue-fixe></div>
           <p id="langue-attente" class="options-aide hidden">Ta partie continue : la langue changera au retour au menu.</p>
@@ -606,6 +606,7 @@
     <script src="./fichierJs/moteur/ivresse.js"></script>
     <script src="./fichierJs/moteur/disco.js"></script>
     <script src="./fichierJs/moteur/main.js"></script>
+    <script src="./fichierJs/moteur/bot_parfait.js"></script>
     <script src="./fichierJs/moteur/a_deux.js"></script>
     <script src="./fichierJs/interface/andree.js"></script>
     <script src="./fichierJs/interface/comptoir.js"></script>
@@ -635,7 +636,13 @@
     <script src="./fichierJs/interface/ecran_relais.js"></script>
     <script src="./fichierJs/moteur/ring_boxe.js"></script>
     <script src="./fichierJs/moteur/combat_boxe.js"></script>
+    <script src="./fichierJs/moteur/bot_boxe.js"></script>
+    <script src="./fichierJs/moteur/uppercuts_boxe.js"></script>
     <script src="./fichierJs/moteur/boxe_a_deux.js"></script>
+    <script src="./fichierJs/moteur/championnat.js"></script>
+    <script src="./fichierJs/moteur/sergent_boxe.js"></script>
+    <script src="./fichierJs/moteur/lecon_boxe.js"></script>
+    <script src="./fichierJs/moteur/pari.js"></script>
     <script src="./fichierJs/moteur/duo.js"></script>
     <script src="./fichierJs/interface/ecran_a_deux.js"></script>
     <!-- La campagne : son histoire, rangée par chapitre (un fichier par mission, dans l'ordre), puis son moteur -->

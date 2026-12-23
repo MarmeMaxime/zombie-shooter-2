@@ -130,13 +130,13 @@ const Duel = (() => {
     const DUREE = 300, REPIT = 1.5, PERTE = 50;   // le répit après un coup : on ne perd pas tout d'un seul élan
     let manches = [0, 0];     // gagnées par chacun, tant qu'on enchaîne les revanches
     let pertes = [];          // les « -50 » qui montent : { j, quand }
-    let fini = false;
+    let fini = false, marque = false;   // marque : au moins un point a été gagné
 
     // Depuis l'écran de choix (une revanche, elle, garde les manches)
     function preparer() { Duo.preparer(); manches = [0, 0]; }
     function demarrer() {
         pertes = [];
-        fini = false;
+        fini = marque = false;
         Duo.installer('EN DUEL');
     }
     const reste = () => Math.max(0, Math.ceil(DUREE - etat.temps));
@@ -154,6 +154,9 @@ const Duel = (() => {
         if (etat.temps < DUREE || fini) return;
         fini = true;
         if (vainqueur() >= 0) manches[vainqueur()]++;
+        const [a, b] = joueurs.map(j => j.points);
+        if (marque && Math.abs(a - b) < 50) Succes.compter('duelsSerres');
+        if (Math.min(a, b) < 0) Succes.compter('duelsSousZero');
         game_over();
     }
 
@@ -161,6 +164,7 @@ const Duel = (() => {
     // À celui qui donne le coup final ; ceux d'un boss se partagent selon les dégâts de chacun
     function marquer(z, tireur, points) {
         const [un, deux] = joueurs, total = un.surBoss + deux.surBoss;
+        marque ||= points > 0;
         if (z !== boss || total <= 0) tireur.points += points;
         else {
             const part = Math.round(points * un.surBoss / total);

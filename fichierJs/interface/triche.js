@@ -65,7 +65,7 @@ const Triche = (() => {
         D().loot.possedes = [...new Set([...D().loot.possedes, ...toutes])];
     }
     const donner_bestiaire = () => { D().bestiaire = [...new Set([...D().bestiaire, ...FICHES.map(f => f.type)])]; };
-    const donner_succes = () => { D().succes = [...new Set([...D().succes, ...SUCCES.map(s => s.id)])]; };
+    const donner_succes = () => { D().succes = [...new Set([...D().succes, ...SUCCES.filter(s => !s.cache).map(s => s.id)])]; };
 
     /* ---------- Les monstres ---------- */
     // (sauf la tombe du Fossoyeur et le zombie attaché de l'entraînement : ils ne bougent pas, une vague ne finirait jamais)
@@ -343,7 +343,17 @@ const Triche = (() => {
                 PluieDeChiens.tomber(total);   // (bizarreries.js)
             } }
     ];
-    const connues = COMMANDES.filter(c => c.nom);
+    // Celles qu'on ne montre pas dans la liste
+    const CACHEES = [
+        { nom: 'sergent',
+            faire([quoi]) {
+                if (quoi && quoi !== 'battu') refuser('Au choix : sergent, ou sergent battu.');
+                if (quoi) { CombatSergent.debloquer(); return 'Il dit qu\'il a glissé.'; }
+                partir();
+                BoxeADeux.lancer(CombatSergent.combat(BoxeADeux.boxeurs('solo')[0], true, true));
+            } }
+    ];
+    const connues = [...COMMANDES.filter(c => c.nom), ...CACHEES];
     // Les noms d'avant marchent encore
     const ANCIENS = { tout: 'debloquer', annuler: 'restaurer', sauter: 'avancer', perso: 'jouer', seul: 'espece', normal: 'stop', zones: 'contacts', pluie: 'chiens' };
 

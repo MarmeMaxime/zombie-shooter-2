@@ -40,7 +40,7 @@ const Sauvegarde = (() => {
         surMesure: { decor: 'desert', nuit: false, vitesse: 1, sans: [], regles: [] },   // la partie sur mesure (sur_mesure.js) ; sans : les monstres renvoyés ; regles : les bizarres (bizarreries.js)
         relais: { ordre: [], records: {} },   // l'ordre de l'équipe, et ses meilleurs temps (relais.js : « 3-hardcore » : secondes)
         duo: { mode: 'equipe', persos: [], manette: 2, records: {} },   // à deux (duo.js) : le perso de chacun, qui tient la manette (0 : personne), les records de l'équipe (« hardcore » : temps et score)
-        boxe: { solo: [], deux: [] },   // les boxeurs choisis (boxe_a_deux.js)
+        boxe: { solo: [], deux: [], bots: [], ceintures: {}, sergentVu: false, sergentBattu: false },   // les boxeurs choisis (boxe_a_deux.js), les ceintures gagnées par difficulté (championnat.js)
         titre: ''
     });
 

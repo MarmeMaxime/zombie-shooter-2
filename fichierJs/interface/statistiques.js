@@ -49,7 +49,7 @@
         ] : [
             ['🧟', 'zombies', T('Zombies tués'), nombre(totalTues())], ['🎮', 'parties', T('Parties'), nombre(st.parties)], ['👹', 'boss', T('Boss vaincus'), nombre(st.bossTues)],
             ['📦', Loot.cafe_ouvert() ? 'caisses' : 'caissesSeules', T('Caisses ouvertes'), nombre(Loot.stats().ouvertes)], ['📖', 'monstres', T('Monstres croisés'), sur(FICHES.filter(f => Sauvegarde.donnees.bestiaire.includes(f.type)).length, FICHES.length)],
-            ['🏆', 'succes', T('Succès'), sur(SUCCES.filter(s => Sauvegarde.donnees.succes.includes(s.id)).length, SUCCES.length)], ...communs
+            ['🏆', 'succes', T('Succès'), sur(...Succes.avancee())], ...communs
         ];
     }
 

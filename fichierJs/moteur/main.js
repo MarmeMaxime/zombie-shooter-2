@@ -239,17 +239,46 @@ window.addEventListener('keydown', e => {
     if (!e.repeat) passer_discussion();
 }, true);
 
-document.addEventListener('keydown', e => {
+// La touche (ou le clic) de pause
+function basculer_pause(e) {
     if (etat.enCours && Vagues.enBoutique()) return;        // la boutique est ouverte (etat.enCours d'abord : une touche pendant le chargement)
     // Les réglages sont ouverts (la partie reste en pause dessous)
-    if (!document.getElementById('options-overlay').classList.contains('hidden')) return;
-    const pause = Touches.action(e.code) === 'pause' || (e.code === 'KeyP' && du_mode('touches'));
-    if (pause && (etat.enCours || scene_en_cours()) && !e.repeat) {
-        e.preventDefault();
-        if (ADeux.vient_de_sortir() || ecran_pause.inert) return;
-        if (ecran_pause.classList.contains('hidden')) ouvrir_pause(); else fermer_pause();
-    }
+    if (!document.getElementById('options-overlay').classList.contains('hidden') || !(etat.enCours || scene_en_cours())) return;
+    e.preventDefault();
+    if (ADeux.vient_de_sortir() || ecran_pause.inert) return;
+    if (ecran_pause.classList.contains('hidden')) ouvrir_pause(); else fermer_pause();
+}
+document.addEventListener('keydown', e => {
+    if (!e.repeat && (Touches.action(e.code) === 'pause' || (e.code === 'KeyP' && du_mode('touches')))) basculer_pause(e);
 });
+
+/* ---------- La souris, quand on joue seul ----------
+   En plus du clavier : clic gauche pour tirer, droit pour le pouvoir, molette pour une vie (options.js).
+   Elle ne vise pas. À deux et à la boxe, a_deux.js passe avant. */
+let clicTir = 0;   // quand il a commencé
+window.addEventListener('mousedown', e => {
+    if (document.getElementById('game-view').classList.contains('hidden') || du_mode('touches')) return;
+    if (e.button === 1) e.preventDefault();   // (pas de défilement automatique)
+    const code = code_souris(e), action = Touches.action(code);
+    if (!action || (code === 'Souris0' && e.target.closest?.('button, input'))) return;   // un bouton de l'écran : c'est lui qu'on presse
+    if (action === 'pause') { basculer_pause(e); return; }
+    if (!partie_en_cours()) return;
+    e.preventDefault();
+    if (action === 'tir') clicTir = performance.now();
+    commander(action, true);
+});
+window.addEventListener('mouseup', e => {
+    const action = Touches.action(code_souris(e)), siennes = commandes;
+    if (!(action in siennes) || du_mode('touches')) return;
+    // (un clic trop bref tomberait entre deux images : on le laisse durer un peu)
+    if (action === 'tir' && performance.now() - clicTir < 40) setTimeout(() => { siennes.tir = false; }, 40);
+    else commander(action, false);
+});
+// Ni menu du clic droit pendant une partie, ni juste après
+window.addEventListener('contextmenu', e => {
+    if (!document.getElementById('game-view').classList.contains('hidden') && !e.target.closest?.('input')) e.preventDefault();
+});
+
 // Changer d'onglet ou de fenêtre met le jeu en pause automatiquement
 window.addEventListener('pagehide', () => Sauvegarde.sauver());   // onglet fermé, page quittée
 window.addEventListener('blur', () => {
@@ -285,7 +314,7 @@ function avec_confirmation(id, action) {
         texte = null;
     };
     bouton.addEventListener('click', e => {
-        if (texte !== null || !etat.enCours || etat.tuto || sans_recompense(etat.variante) || mission_finie()) { oublier(); action(); return; }
+        if (texte !== null || !etat.enCours || etat.tuto || (sans_recompense(etat.variante) && !du_mode('risque')) || mission_finie()) { oublier(); action(); return; }
         texte = bouton.textContent;
         bouton.textContent = T('SÛR ? CLIQUE ENCORE');
         bouton.classList.add('a-confirmer');
@@ -529,7 +558,8 @@ function init_game(mode, perso, tuto = false, variante = 'classique', mission = 
     ui.gameOver.classList.add('hidden');
     ecran_pause.classList.add('hidden');
     Son.reprendreMusique();
-    Son.jouerAmbiance(tuto ? 'entrainement' : mode);
+    const musique = tuto ? 'entrainement' : du_mode('musique') ?? mode;   // ('' : le silence)
+    if (musique) Son.jouerAmbiance(musique); else Son.arreterMusique();
 
     Vagues.arreter();
     Campagne.arreter();
@@ -546,6 +576,7 @@ function quitter_partie() {
     arreter_boucle();
     if (pauseDiscussion) mettre_discussion_en_pause(false);
     ecran_pause.classList.add('hidden');
+    du_mode('quitte');
     du_mode('garder');     // le record de l'équipe (relais.js), gardé même si on abandonne
     Sauvegarde.sauver();   // les dernières secondes de la partie (victimes, temps…) ne sont pas perdues
     Son.pauseBoucles(false);
@@ -576,7 +607,8 @@ function game_over() {
     remplir_bilan();   // … qui apparaissent donc dans le bilan
     ui.gameOver.classList.remove('hidden');
     ouvertureFin = performance.now();
-    if (du_mode('deux')) { ouvertureFin += 600; ADeux.attendre(ui.gameOver, 1200); }   // (l'autre tirait encore)
+    ADeux.attendre(ui.gameOver, 1200);   // (on cliquait encore pour tirer)
+    if (du_mode('deux')) ouvertureFin += 600;   // (l'autre tirait encore)
 }
 
 // Titre et texte de l'écran de fin : ceux d'origine (gardés au premier affichage,
@@ -633,8 +665,11 @@ function remplir_bilan() {
 }
 
 // La même partie, depuis le début (écran de fin, ou RECOMMENCER dans la pause)
-const rejouer = () => init_game(etat.mode, du_mode('premier') || etat.perso, false, etat.variante, etat.mission);
-document.getElementById('btn-retry').addEventListener('click', rejouer);
+function rejouer() {
+    du_mode('recommencer');   // (la boxe : le combat d'après)
+    init_game(etat.mode, du_mode('premier') || etat.perso, false, etat.variante, etat.mission);
+}
+document.getElementById('btn-retry').addEventListener('click', () => { if (!du_mode('apres_fin')) rejouer(); });
 
 // Raccourcis de l'écran de fin : Entrée pour réessayer, Échap pour le menu. Une courte
 // attente évite qu'une touche encore enfoncée au moment de mourir ne relance tout de suite.

@@ -141,6 +141,7 @@ const Surprises = (() => {
             if (!train.touches.includes(j) && y > train.voie - 20 && y < train.voie + 24) {
                 train.touches.push(j);
                 secouer_ecran(3);
+                if (etat.variante === 'classique' || etat.variante === 'vagues') Succes.compter('renverse');
                 perdre_vie([j]);
                 if (!train) return;   // (c'était la dernière : la partie est finie)
             }

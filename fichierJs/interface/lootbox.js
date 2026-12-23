@@ -439,7 +439,16 @@ const REPLIQUES = {
             fossoyeur: 'Les tombes du Fossoyeur ne restent pas fermées longtemps. Deux tirs, et elles le restent pour de bon.',
             ferrailleur: 'Chaque tir arrache une pièce au Ferrailleur. C\'est quand il est nu qu\'il faut taper. Détournez les yeux, pas l\'arme.',
             candidat: 'Touchez le Candidat pendant sa promesse. Sans voix, il souffre deux fois plus. Enfin un débat utile.'
-        }
+        },
+        // Quand le mode Boxe est ouvert
+        boxe: [
+            'En boxe, ne servez jamais deux fois le même plat. Ils retiennent la recette, et ils vous la rendent.',
+            'Brutus frappe sans arrêt et oublie de se couvrir. Esquivez, puis servez-vous. Il ne tient pas les comptes.',
+            'Mira attend votre erreur, bien au chaud derrière ses gants. Un coup lourd passe à travers. Sonner est inutile.',
+            'La moitié des coups lourds de Lassie n\'arrivent jamais. Esquivez au tout dernier moment. Je connais ce genre de publicité.',
+            'Le Soldat ne feinte jamais. S\'il arme un coup, il viendra. Feintez-le, vous : il n\'a pas l\'habitude qu\'on lui mente.'
+        ],
+        sergent: 'Le Sergent apprend vos coups à mesure qu\'il les reçoit. Gagnez la première manche. La suivante sera plus chère.'
     }
 };
 
@@ -837,7 +846,8 @@ const LootUI = (() => {
         const { persos, protips } = REPLIQUES, connus = (o, test) => Object.keys(o).filter(test).flatMap(k => o[k]);
         if (liste === 'cafe' && Sauvegarde.donnees.sousCafe) return REPLIQUES.sousCafe;
         if (liste === 'cafe') return [...REPLIQUES.cafe, ...connus(persos, Deblocage.est_debloque)];
-        if (liste === 'protips') return [...protips.jeu, ...connus(protips.persos, Deblocage.est_debloque), ...connus(protips.monstres, m => Sauvegarde.donnees.bestiaire.includes(m))];
+        if (liste === 'protips') return [...protips.jeu, ...connus(protips.persos, Deblocage.est_debloque), ...connus(protips.monstres, m => Sauvegarde.donnees.bestiaire.includes(m)),
+            ...(BoxeADeux.possible() ? protips.boxe : []), ...(CombatSergent.rencontre() ? [protips.sergent] : [])];
         return REPLIQUES[liste];
     }
     const tailles = {};       // le répertoire a grandi : on rebat les cartes, il a de nouvelles choses à dire
