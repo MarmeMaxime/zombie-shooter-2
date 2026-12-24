@@ -1,8 +1,8 @@
 /* =========================================================================
    BOSS « LE FOSSOYEUR » (alterne avec le Mastodonte, voir boss.js)
    - Il s'arrête vers la droite de l'écran et suit la ligne du joueur.
-   - Pelletée : il jette une motte de terre là où se trouve le joueur ; un
-     cercle au sol annonce l'impact, il faut en sortir. Sous la moitié de sa vie,
+   - Pelletée : il jette une motte de terre aux pieds du joueur ; un cercle au
+     sol annonce l'impact, il faut en sortir les pieds. Sous la moitié de sa vie,
      il en jette deux de suite.
    - Tombes : il creuse des tombes au milieu du terrain ; un zombie en sort
      au bout de quelques secondes, sauf si on détruit la tombe avant.
@@ -11,12 +11,14 @@
    ========================================================================= */
 let pelletees = [];   // mottes de terre en vol : { x0, y0, x, y, chrono, duree }
 
+// Ses pieds, dans son image (le fusil en prend la moitié droite)
+const pieds_de = j => ({ x: j.x + j.taille / 4, y: j.y + j.taille * 0.92 });
 // Une pelletée sur la position actuelle du joueur
 function jeter_pelletee(z) {
     const duree = CONFIG.fossoyeur.annoncePelletee;
     z.fossoyeur.lancer = 0.4;
     z.etape = 0;
-    pelletees.push({ x0: z.x + 20, y0: z.y + 30, x: joueur.x + joueur.taille / 2, y: joueur.y + joueur.taille / 2, chrono: duree, duree });
+    pelletees.push({ x0: z.x + 20, y0: z.y + 30, ...pieds_de(joueur), chrono: duree, duree });
     Son.effet('pelletee');
 }
 
@@ -122,8 +124,8 @@ EXTENSIONS.push({
         for (const p of pelletees) {
             p.chrono -= dt;
             if (p.chrono > 0) continue;
-            // Impact : le joueur est-il dans le cercle ?
-            frapper(j => Math.hypot((j.x + j.taille / 2 - p.x) / MONDE.echelleX, j.y + j.taille / 2 - p.y) < CONFIG.fossoyeur.rayonPelletee + 14);
+            // Impact : les pieds dans le cercle, et rien d'autre
+            frapper(j => { const q = pieds_de(j); return Math.hypot((q.x - p.x) / MONDE.echelleX, q.y - p.y) < CONFIG.fossoyeur.rayonPelletee; });
             Son.effet('impactTerre');
         }
         pelletees = pelletees.filter(p => p.chrono > 0);
@@ -139,7 +141,7 @@ EXTENSIONS.push({
             ctx.fillStyle = 'rgba(90, 64, 38, 0.35)';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.ellipse(p.x, p.y + 18, r * MONDE.echelleX, r * 0.45, 0, 0, Math.PI * 2);
+            ctx.ellipse(p.x, p.y, r * MONDE.echelleX, r, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
             // La motte en cloche, du fossoyeur jusqu'au cercle

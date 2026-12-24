@@ -448,7 +448,8 @@ const REPLIQUES = {
             'La moitié des coups lourds de Lassie n\'arrivent jamais. Esquivez au tout dernier moment. Je connais ce genre de publicité.',
             'Le Soldat ne feinte jamais. S\'il arme un coup, il viendra. Feintez-le, vous : il n\'a pas l\'habitude qu\'on lui mente.'
         ],
-        sergent: 'Le Sergent apprend vos coups à mesure qu\'il les reçoit. Gagnez la première manche. La suivante sera plus chère.'
+        sergent: 'Le Sergent apprend vos coups à mesure qu\'il les reçoit. Gagnez la première manche. La suivante sera plus chère.',
+        methode: 'L\'entraîneur du Sergent récitait sa méthode à mon comptoir. À l\'envers aussi, mais il entrait toujours en dernier. Un soir, un mort s\'est mis en garde.'
     }
 };
 
@@ -847,7 +848,7 @@ const LootUI = (() => {
         if (liste === 'cafe' && Sauvegarde.donnees.sousCafe) return REPLIQUES.sousCafe;
         if (liste === 'cafe') return [...REPLIQUES.cafe, ...connus(persos, Deblocage.est_debloque)];
         if (liste === 'protips') return [...protips.jeu, ...connus(protips.persos, Deblocage.est_debloque), ...connus(protips.monstres, m => Sauvegarde.donnees.bestiaire.includes(m)),
-            ...(BoxeADeux.possible() ? protips.boxe : []), ...(CombatSergent.rencontre() ? [protips.sergent] : [])];
+            ...(BoxeADeux.possible() ? protips.boxe : []), ...(CombatSergent.rencontre() ? [protips.sergent] : []), ...(Affiche.permise() ? [protips.methode] : [])];
         return REPLIQUES[liste];
     }
     const tailles = {};       // le répertoire a grandi : on rebat les cartes, il a de nouvelles choses à dire

@@ -19,7 +19,7 @@ MISSIONS_CAMPAGNE.push({
     },
     apparition: {
         normal: { depart: 1.35, min: 0.85, acceleration: 0.006, groupe: 0.15, tank: 0.08, joggeur: 0.08, infirmier: 0.07, pondeuse: 0.06 },
-        hardcore: { depart: 1.0, min: 0.54, acceleration: 0.009, groupe: 0.32, tank: 0.15, joggeur: 0.15, infirmier: 0.1, pondeuse: 0.09 }
+        hardcore: { depart: 1.0, min: 0.54, acceleration: 0.009, groupe: 0.32, ecart: 120, tank: 0.15, joggeur: 0.15, infirmier: 0.1, pondeuse: 0.09 }
     },
     debut: [
         { qui: 'brutus', texte: 'Le désert. Des semaines, puis des mois. Je marchais la nuit, et je dormais le jour, à l\'ombre de ce que je trouvais.', bouton: 'Et alors ?' }

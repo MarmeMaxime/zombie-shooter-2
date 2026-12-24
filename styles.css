@@ -228,6 +228,12 @@ button.active { background: #ff3333; border-color: #ff3333; }
 .deux-perso em { font-style: normal; font-size: 0.8rem; font-weight: bold; color: var(--sa-couleur); }
 .deux-perso canvas { width: 88px; height: 88px; border: none; background: none; image-rendering: pixelated; }
 .deux-perso strong { color: #fff; font-size: 0.95rem; }
+/* La tenue de chaque boxeur, sous son nom (garderobe.js) */
+#deux-cartes:has(.deux-tenue) .deux-perso canvas { width: 70px; height: 70px; }
+.deux-tenue { display: flex; align-items: center; justify-content: space-between; gap: 4px; align-self: stretch; height: 24px; }
+.deux-tenue b { flex: 1; min-width: 0; font-size: 0.6rem; line-height: 1.05; text-align: center; }
+.deux-tenue button { flex: none; width: 22px; padding: 2px 0; font-size: 0.6rem; border-color: #777; color: #ccc; }
+.deux-carte.etroite .deux-tenue { align-self: center; width: 170px; max-width: 100%; }
 .deux-touches { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; }
 .deux-touches small { color: #999; font-size: 0.66rem; line-height: 1.35; }
 .deux-touches strong { color: #fff; font-size: 0.75rem; line-height: 1.3; }
@@ -245,7 +251,8 @@ button.active { background: #ff3333; border-color: #ff3333; }
 #deux-choix button { display: flex; align-items: center; justify-content: center; gap: 10px; }
 #fin-deux canvas.ceinture { display: block; margin: 8px auto 0; }
 canvas.ceinture { border: none; background: none; image-rendering: pixelated; }
-.deux-ceintures { display: flex; gap: 6px; min-height: 0; }
+.deux-perso { position: relative; }
+.deux-ceintures { position: absolute; left: 0; top: 38px; display: flex; flex-direction: column; gap: 6px; }   /* à côté de lui */
 .deux-touches .deux-style { color: #ffd23c; margin-top: 4px; }
 /* … le championnat et l'arène des bots : une colonne par boxeur */
 .deux-carte.etroite { flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; height: auto; }
@@ -274,8 +281,13 @@ canvas.ceinture { border: none; background: none; image-rendering: pixelated; }
 .lecon-panneau button { width: 100%; margin-top: 4px; padding: 3px 0; font-size: 0.65rem; letter-spacing: -0.3px; white-space: nowrap; }
 .lecon-panneau button.actif { background: #ffd23c; color: #1a1208; border-color: #ffd23c; }
 .lecon-exercices { display: grid; grid-template-columns: 1fr 1fr; gap: 0 5px; }
-/* Celui qui boxe tout seul est allumé (bot_parfait.js) */
-#temoin-bot { position: absolute; left: 8px; bottom: 6px; z-index: 460; padding: 3px 8px; background: rgba(0, 0, 0, 0.75); color: #ffd23c; font-size: 0.7rem; font-weight: bold; pointer-events: none; zoom: var(--ui); }
+/* L'affiche au mur de la boxe (affiche.js) */
+#affiche-ring { position: absolute; padding: 0; border: none; background: none; transform: rotate(-4deg); }
+#affiche-ring:hover, #affiche-ring:focus-visible { transform: none; }
+#affiche-ring canvas { display: block; width: 100%; border: none; background: none; }
+#affiche-overlay { background: rgba(0, 0, 0, 0.86); gap: 8px; z-index: 221; }
+#affiche-overlay canvas { width: auto; height: 84%; border: none; background: none; }
+#affiche-overlay button { width: 160px; zoom: var(--ui); }
 /* Pendant la partie, la souris est à quelqu'un : ni curseur, ni bouton à l'écran */
 #game-container.a-deux:not(:has(#instructeur:not(.hidden))) canvas#jeu { cursor: none; }
 #game-container.a-deux:has(#pause-overlay.hidden) :is(#btn-pause, #btn-options) { display: none; }
@@ -627,7 +639,7 @@ canvas.ceinture { border: none; background: none; image-rendering: pixelated; }
 #loot-resultat .loot-equiper { margin-left: 10px; padding: 2px 10px; font-size: 0.7rem; border: 1px solid currentColor; color: inherit; vertical-align: 2px; }
 #loot-resultat .loot-equiper:hover:enabled { background: #fff; color: #000; }
 /* La pastille des nouveautés (nouveautes.js) */
-#btn-caisses, #btn-vestiaire, #btn-bestiaire, #vestiaire-persos button { position: relative; }
+#btn-caisses, #btn-vestiaire, #btn-vestiaire-menu, #btn-bestiaire, #vestiaire-persos button { position: relative; }
 button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: #ff3333; border: 2px solid #1a1a1a; animation: pastille 1.2s ease-in-out infinite; }
 @keyframes pastille { 50% { transform: scale(1.3); } }
 .bestiaire-tag.nouveau { background: #ff3333; color: #fff; }
@@ -711,11 +723,21 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
    10. SAUVEGARDE
    ========================================================================= */
 #btn-sauvegarde { left: 70px; font-size: 1.1rem; }
-#save-resume { color: #ffb04a; font-weight: bold; margin-bottom: 10px; font-size: 0.9rem; }
+#save-parties { display: flex; gap: 8px; margin-bottom: 10px; }
+.save-partie { flex: 1; min-width: 0; box-sizing: border-box; min-height: 92px; padding: 7px 9px; display: flex; flex-direction: column; gap: 3px; text-align: left; background: #1a1a1a; border: 2px solid #777; border-radius: 5px; font-size: 0.72rem; color: #ddd; }
+.save-partie strong { color: #fff; font-size: 0.82rem; }
+.save-partie em { margin-top: auto; color: #ffd23c; font-style: normal; font-weight: bold; }
+.save-partie.ici { background: #2a2416; border-color: #ffd23c; }
+.save-partie.ici strong { color: #ffd23c; }
+.save-partie.libre { border-color: #444; color: #999; }
+.save-cranes { color: #ffb04a; }
+.save-partie div { display: flex; gap: 5px; margin-top: auto; }
+.save-partie button { flex: 1; width: auto; min-width: 0; padding: 4px 3px; font-size: 0.68rem; }
+.save-partie .save-supprimer { flex: 0 0 auto; border-color: #777; color: #aaa; }
 #save-message { min-height: 1.2em; font-size: 0.8rem; margin: 6px 0; }
 .save-titre { color: #aaa; font-size: 0.8rem; text-align: left; margin-bottom: 4px; }
 #save-historique {
-  max-height: 150px; overflow-y: auto; margin-bottom: 10px; text-align: left;
+  max-height: 112px; overflow-y: auto; margin-bottom: 10px; text-align: left;
   font-size: 0.72rem; color: #ccc; background: #111; border: 1px solid #333; border-radius: 4px; padding: 4px;
 }
 .save-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px; border-bottom: 1px solid #262626; }
@@ -810,6 +832,8 @@ button.nouveau::before { content: ''; position: absolute; top: -5px; right: -5px
 #btn-succes:hover { background: #c9a227; color: #000; }
 #btn-stats { font-size: 0.95rem; padding: 6px 14px; border-color: #a06ae0; color: #cdb0f5; }
 #btn-stats:hover { background: #a06ae0; color: #fff; }
+#btn-vestiaire-menu { font-size: 0.95rem; padding: 6px 14px; border-color: #d0608a; color: #f5b0c8; }
+#btn-vestiaire-menu:hover { background: #d0608a; color: #fff; }
 .stats-corps { max-height: 290px; overflow-y: auto; margin-bottom: 10px; }
 .stats-corps h3 { margin: 10px 0 5px; font-size: 0.8rem; color: #cdb0f5; text-align: left; }
 #stats-chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

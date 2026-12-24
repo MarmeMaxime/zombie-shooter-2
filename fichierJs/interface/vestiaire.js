@@ -163,6 +163,6 @@
 
     // La souris s'en va : il remet la tenue qu'il porte vraiment
     $('vestiaire-choix').addEventListener('mouseleave', () => essayer(Loot.equipe(perso)));
-    $('btn-vestiaire').addEventListener('click', ouvrir);
+    for (const id of ['btn-vestiaire', 'btn-vestiaire-menu']) $(id).addEventListener('click', ouvrir);   // (il se referme sur l'écran d'où l'on vient)
     $('btn-close-vestiaire').addEventListener('click', () => $('vestiaire-overlay').classList.add('hidden'));
 })();

@@ -37,6 +37,7 @@ const Son = (() => {
     const reglages = Sauvegarde.donnees.son;
     let actif = reglages.actif;
     let volumeBase = 0.1;       // volume propre au morceau en cours (avant le réglage « musique »)
+    let presence = 1, retenue = 0;   // (plus bas : retenir)
     let ambiance = null;        // 'menu' | 'normal' | 'entrainement' | 'hardcore' | null
     let compoEnCours = null;    // musique générée de l'ambiance (null : lecteur MP3)
     let indexHardcore = 0;
@@ -127,9 +128,41 @@ const Son = (() => {
     function chargerPiste(src, volume, enBoucle) {
         musique.src = src;
         volumeBase = volume;
-        musique.volume = volume * reglages.musique;
+        presence = 1;
+        retenue = 0;
+        regler_musique();
         musique.loop = enBoucle;
         musique.currentTime = 0;
+    }
+
+    /* Un morceau à lui (duel_boxe.js) : il peut se taire un moment sans rien perdre, puis repartir d'un instant précis.
+       presence : de 0 (silence) à 1 ; retenue : jusqu'à quand il se tait (performance.now) */
+    const A_PART = { sergentVSzombie: 0.06 };   // son volume : il est enregistré beaucoup plus fort que les autres
+    const EXTINCTION = 0.35, MONTEE = 0.25;     // (secondes)
+    function regler_musique() { musique.volume = volumeBase * reglages.musique * presence * presence * (3 - 2 * presence); }
+    let fonduMusique = null;
+    function fondre_musique() {
+        let avant = performance.now();
+        fonduMusique ??= setInterval(() => {
+            const la = performance.now(), dt = (la - avant) / 1000, seTait = la < retenue;
+            avant = la;
+            if (!(ambiance in A_PART) || (presence === 1 && !seTait)) { clearInterval(fonduMusique); fonduMusique = null; return; }
+            if (suspendue || !actif) return;
+            presence = Math.max(0, Math.min(1, presence + (seTait ? -dt / EXTINCTION : dt / MONTEE)));
+            regler_musique();
+            if (seTait && presence === 0) musique.pause();
+            else if (!seTait && musique.paused) lire(musique);
+        }, 25);
+    }
+    // À redemander tant que le silence doit durer
+    function retenir(secondes) { if (ambiance in A_PART) { retenue = performance.now() + secondes * 1000; fondre_musique(); } }
+    function reprendre_a(nom, secondes) {
+        if (ambiance !== nom) return;
+        retenue = 0;
+        presence = 1;
+        regler_musique();
+        musique.currentTime = secondes;
+        if (actif && !suspendue) lire(musique);
     }
 
     function charger_hardcore() {
@@ -160,8 +193,11 @@ const Son = (() => {
             if (actif) jouer_compo(compoEnCours);
             return;
         }
-        indexHardcore = Math.floor(Math.random() * PISTES.hardcore.length);
-        charger_hardcore();
+        if (nom in A_PART) chargerPiste(`./assets/son/musiques/${nom}.mp3`, A_PART[nom], true);
+        else {
+            indexHardcore = Math.floor(Math.random() * PISTES.hardcore.length);
+            charger_hardcore();
+        }
         if (actif) lire(musique);
     }
 
@@ -199,7 +235,7 @@ const Son = (() => {
     let derniereMusique = null, dernierePosition = 0, surPlace = 0;
     function surveiller_musique() {
         const a = compoEnCours ? mp3_de(compoEnCours) : musique;
-        if (!debloque || !actif || !ambiance || suspendue || !a) { surPlace = 0; return; }
+        if (!debloque || !actif || !ambiance || suspendue || !a || presence < 1) { surPlace = 0; return; }
         if (a !== derniereMusique || a.currentTime !== dernierePosition) { derniereMusique = a; dernierePosition = a.currentTime; surPlace = 0; return; }
         if (++surPlace < 3) return;
         surPlace = 0;
@@ -717,7 +753,7 @@ const Son = (() => {
     function setVolume(quoi, valeur) {
         reglages[quoi] = Math.max(0, Math.min(1, valeur));
         if (quoi === 'musique') {
-            musique.volume = volumeBase * reglages.musique;
+            regler_musique();
             if (sortieMusique) sortieMusique.gain.value = reglages.musique;
             for (const a of Object.values(musiquesMp3)) a.volume = reglages.musique;
         } else {
@@ -1939,6 +1975,10 @@ const Son = (() => {
         // un MP3 qu'on peut couper avant la fin : { arreter(duree) }
         jingle(nom) { const b = actif && boucle_fichier(nom, 1, false); return b ? { arreter: duree => arreter_boucle(b, duree) } : null; },
         fichier,   // seulement le MP3 (false s'il manque : à l'appelant de jouer autre chose)
+        // tous les exemplaires en cours d'un bruitage s'arrêtent
+        couper_effet(nom) { for (const a of lecteurs.get(charges[nom]) || []) a.pause(); },
+        retenir,        // la musique du duel se tait encore tant de secondes (duel_boxe.js)
+        reprendre_a,    // (nom, secondes) : si c'est elle qui joue, elle repart de cet instant
         FICHIERS,  // le nom du fichier de chaque bruitage (outils/sons/exporter.html)
         chanter,
         arreterMusique,

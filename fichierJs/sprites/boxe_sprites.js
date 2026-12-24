@@ -19,21 +19,31 @@ const GORILLE_TOILE = 84, GORILLE_PIEDS = 81;
 const SPRITES_BOXE = (() => {
     const POSES = ['garde1', 'garde2', 'garde3', 'garde4', 'jab1', 'jab2', 'direct1', 'direct2', 'uppercut1', 'uppercut2', 'uppercut3', 'esquive1', 'esquive2', 'touche', 'victoire', 'ko',
         'bloc', 'penche', 'redresse', 'arme', 'arme2', 'retour', 'accroupi', 'retombe', 'etourdi', 'chute1', 'chute2'];
-    function charger(d) {
-        const poses = Object.fromEntries(POSES.map(nom => [nom, image(d + nom)])), suite = (nom, n) => Array.from({ length: n }, (_, k) => poses[nom + (k + 1)]);
+    const POSES_DUEL = ['choc', 'envol', 'fauche', 'glisse', 'marteau1', 'marteau2', 'saut1', 'saut2', 'saut3'];   // seulement ceux d'AILLEURS (duel_boxe.js)
+    function charger(d, liste = POSES) {
+        const poses = Object.fromEntries(liste.map(nom => [nom, image(d + nom)])), suite = (nom, n) => Array.from({ length: n }, (_, k) => poses[nom + (k + 1)]);
         return {
             poses,   // toutes, par leur nom
+            pose: nom => poses[nom],
             garde: suite('garde', 4), jab: suite('jab', 2), direct: suite('direct', 2), uppercut: suite('uppercut', 3), esquive: suite('esquive', 2),
             touche: poses.touche, victoire: poses.victoire, ko: poses.ko
         };
     }
     const AILLEURS = { sergent: 'campagne/sergent/boxe/', zombie: 'monstres/boxeur/boxe/' };   // (ceux qui n'ont pas de tenue)
-    // Un perso dans la tenue qu'il porte (une tenue dédiée a ses propres images ; sinon, les siennes)
+    // Gégé sur le ring des autres : sa toile est plus grande, il n'a que les gestes dont il se sert, et souffle et rugit en deux images
+    const POSES_GEGE = ['garde1', 'garde2', 'garde3', 'garde4', 'bloc', 'arme', 'arme2', 'direct1', 'direct2', 'retour', 'touche', 'etourdi1', 'etourdi2', 'victoire1', 'victoire2', 'ko'];
+    function charger_gege() {
+        const poses = Object.fromEntries(POSES_GEGE.map(nom => [nom, image('campagne/gege/boxe/' + nom)]));
+        return { poses, pose: (nom, t) => poses[nom] || poses[nom + (1 + Math.floor(t * 5) % 2)] || poses.ko };   // (il tombe d'un bloc)
+    }
+    const toile = perso => (perso === 'gege' ? 100 : BOXE_TOILE);
+    // Un perso dans une tenue (id ; null : la sienne ; sans rien : celle qu'il porte). Une tenue dédiée a ses propres images
     const cache = {};
-    function boxeur(perso) {
-        if (AILLEURS[perso]) return cache[perso] ??= charger(AILLEURS[perso]);
-        const id = Loot.equipe(perso), nom = CONFIG.personnages[perso].sprites;
-        const dossier = (id && id.startsWith(perso + '_') ? `skins/${nom}/${id.slice(perso.length + 1)}` : 'persos/' + nom) + '/boxe/';
+    function boxeur(perso, id = Loot.equipe(perso)) {
+        if (perso === 'gege') return cache.gege ??= charger_gege();
+        if (AILLEURS[perso]) return cache[perso] ??= charger(AILLEURS[perso], [...POSES, ...POSES_DUEL]);
+        const nom = CONFIG.personnages[perso].sprites;
+        const dossier = (LOOT.skins[id]?.perso ? `skins/${nom}/${id.slice(id.indexOf('_') + 1)}` : 'persos/' + nom) + '/boxe/';
         return cache[dossier] ??= charger(dossier);
     }
 
@@ -48,5 +58,5 @@ const SPRITES_BOXE = (() => {
         gens: Array.from({ length: 14 }, (_, k) => ({ bas: image(`campagne/foule/spectateur${k + 1}-bas`), haut: image(`campagne/foule/spectateur${k + 1}-haut`) })),
         dos: images('campagne/foule/dos', 5)
     };
-    return { boxeur, gorille, foule };
+    return { boxeur, toile, gorille, foule };
 })();

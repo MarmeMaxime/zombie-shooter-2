@@ -34,6 +34,7 @@ const Championnat = (() => {
         let neuve = false;   // la ceinture vient d'être gagnée
         return genre_boxe({
             coins: [moi, lui], mode, propre, risque: true,
+            garderobe: ['solo', null],   // (eux viennent dans leur tenue de tous les jours)
             nom: i => (i ? BoxeADeux.nom_boxeur(lui).toUpperCase() : T('TOI')),
             nouveau() {
                 const debut = champion() || (!gagne() && hardcore);

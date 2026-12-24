@@ -7,7 +7,7 @@
    du_mode('deux') : la souris est à quelqu'un, elle ne doit plus sortir de l'écran.
    ========================================================================= */
 const COULEURS_JOUEURS = ['#ffd23c', '#5ac8ff'];
-const ORATEURS_PERSOS = { soldat: 'soldat', brute: 'brutus', grenadier: 'mira', lassie: 'lassie' };   // (tutoriel.js : sa tête, son nom)
+const ORATEURS_PERSOS = { soldat: 'soldat', brute: 'brutus', grenadier: 'mira', lassie: 'lassie', gege: 'gorille' };   // (tutoriel.js : sa tête, son nom)
 // Son numéro, sur un carré à sa couleur
 function numero_joueur(ctx, i, x, y, taille) {
     ctx.fillStyle = '#000'; ctx.fillRect(x - 1, y - 1, taille + 2, taille + 2);
@@ -127,13 +127,16 @@ const ADeux = (() => {
         if (bilan?.ceinture) $('fin-deux').append(Championnat.image(bilan.ceinture, 110));
         $('btn-retry').firstChild.textContent = (suite || T('REVANCHE')) + ' ';
     }
-    // La tête d'un perso, avec la tenue qu'il porte
-    function tete(id, taille) {
+    // La tête d'un perso ; skin : la tenue qu'il porte ici, si ce n'est pas celle du vestiaire
+    function tete(id, taille, skin) {
         const c = el('canvas', 'tete-joueur');
         c.width = c.height = 22;
         c.style.width = c.style.height = taille + 'px';
         c.title = BoxeADeux.nom_boxeur(id);
-        Instructeur.visage(c, false, ORATEURS_PERSOS[id] || id);
+        const image = CONFIG.personnages[id] && skin !== undefined ? Loot.sprites_skin(id, skin).arret : undefined;
+        const dessiner = () => Instructeur.visage(c, false, ORATEURS_PERSOS[id] || id, image);
+        dessiner();
+        if (image && !image.complete) image.addEventListener('load', dessiner, { once: true });   // (une tenue qu'on n'avait pas encore vue)
         return c;
     }
 

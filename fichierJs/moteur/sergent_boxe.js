@@ -12,6 +12,9 @@ const CombatSergent = (() => {
     // Comme si on l'avait battu (console)
     function debloquer() { rencontrer(); S().sergentBattu = true; }
     const parler = texte => BoxeADeux.dire('sergent', texte);
+    // Ce que lui répétait son entraîneur : pour qui a tout gagné sur le ring (affiche.js)
+    const METHODE = ['Mon vieil entraîneur répétait toujours : deux en haut, deux en bas, gauche, droite, gauche, droite.',
+        'B, A, et tu entres. J\'ai jamais compris.', 'Il le récitait aussi à l\'envers. Il disait que ça réveillait les morts.'];
 
     // arrivee : il interrompt la remise de la ceinture ; sinon, c'est toi qui viens le chercher
     // essai : lancé par la console, rien n'est retenu
@@ -19,6 +22,7 @@ const CombatSergent = (() => {
         const DUREES = { ceinture: 2.8, silence: 2.6, monte: arrivee ? 1.8 : 2.4, chapeau: arrivee ? 3 : 1.4, parole: 3.8 };
         const etapes = arrivee ? ['ceinture', 'silence', 'monte', 'chapeau', 'parole'] : ['monte', 'chapeau'];
         let rang = -1, depuis = 0, fanfare = null;
+        let conte = -1;                // où il en est de cette histoire (METHODE), ou -1
         const etape = () => etapes[rang];
         // Où en est cette étape, de 0 (pas commencée) à 1 (passée), si elle prenait tant de secondes
         function part(e, s) {
@@ -43,12 +47,19 @@ const CombatSergent = (() => {
             nouveau: () => combat(moi, false, essai, victoires),
             arrete: couper,
             manche(numero) {
-                if (numero === 1) { couper(); Son.jouerAmbiance('hardcore'); }
+                if (numero === 1) { couper(); Son.jouerAmbiance(BoxeADeux.duel() ? DUEL.musique : 'hardcore'); }
                 if (numero === 2) parler('Bien. J\'arrête de m\'échauffer.');
                 if (numero === 3) parler('Celle-là, je ne l\'ai apprise à personne.');
             },
             // Gardé aussitôt, comme une ceinture
             fini(v) {
+                if (!essai && Affiche.permise() && (!S().sergentRaconte || Math.random() < 0.2)) {
+                    S().sergentRaconte = true;
+                    Sauvegarde.sauver();
+                    conte = 0;
+                    parler(METHODE[0]);
+                    return;            // (il est déjà battu : rien d'autre à retenir)
+                }
                 if (v) { parler('La ceinture est à toi. Le ring est à moi. Reviens quand tu veux.'); return; }
                 parler('J\'ai glissé. … Bien joué, recrue.');
                 if (essai || !BoxeADeux.sans_triche() || battu()) return;
@@ -68,7 +79,16 @@ const CombatSergent = (() => {
                 commencer(etape());
                 return false;
             },
-            passer() { depuis = 99; },   // un coup rapide passe à la suite
+            passer() {                 // un coup rapide passe à la suite
+                if (conte < 0) depuis = 99;
+                else if (BoxeADeux.phrase()?.t > 0.8) BoxeADeux.taire();
+            },
+            encore: () => conte >= 0,
+            apres_image() {
+                if (conte < 0 || BoxeADeux.parle()) return;
+                conte = conte + 1 < METHODE.length ? conte + 1 : -1;
+                if (conte >= 0) parler(METHODE[conte]);
+            },
             present: i => i === 0 || part('monte', 1) > 0,
             decalage: i => (i ? -400 * (1 - part('monte', 1.6)) : 0),
             // Tant qu'il l'a sur la tête : dans le même miroir que lui

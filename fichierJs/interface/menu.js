@@ -112,7 +112,7 @@ const ECRANS_FERMABLES = [
     ['options-overlay', 'btn-close-options'], ['premium-overlay', 'btn-close-premium'], ['vestiaire-overlay', 'btn-close-vestiaire'], ['bizarre-overlay', 'btn-bizarre-non'], ['loot-overlay', 'btn-close-loot'],
     ['perso-overlay', 'btn-close-perso'], ['missions-overlay', 'btn-close-missions'], ['bestiaire-overlay', 'btn-close-bestiaire'], ['succes-overlay', 'btn-close-succes'],
     ['stats-overlay', 'btn-close-stats'], ['save-overlay', 'btn-close-save'], ['tutorial-overlay', 'btn-close-tuto'], ['tuto-proposition', 'btn-proposition-non'],
-    ['choix-perso-mission', 'btn-close-choix-perso'], ['regles-overlay', 'btn-close-regles'], ['mesure-overlay', 'btn-close-mesure'], ['relais-overlay', 'btn-close-relais'], ['deux-overlay', 'btn-close-deux'], ['choix-variante', 'btn-close-variante'], ['campagne-overlay', 'btn-close-campagne']
+    ['choix-perso-mission', 'btn-close-choix-perso'], ['regles-overlay', 'btn-close-regles'], ['affiche-overlay', 'btn-close-affiche'], ['mesure-overlay', 'btn-close-mesure'], ['relais-overlay', 'btn-close-relais'], ['deux-overlay', 'btn-close-deux'], ['choix-variante', 'btn-close-variante'], ['campagne-overlay', 'btn-close-campagne']
 ];
 const ecran_ouvert = () => ECRANS_FERMABLES.find(([ecran]) => !$(ecran).classList.contains('hidden'));
 document.addEventListener('keydown', e => {
@@ -178,6 +178,7 @@ function retour_menu_principal() {
 /* ---------- Sauvegarde : téléchargement, import, historique ---------- */
 const ecran_save = $('save-overlay');
 const message_save = $('save-message');
+const CLE_ARRIVEE = 'zs2-arrivee';   // ce qu'on dit en arrivant dans une autre partie (sessionStorage)
 
 function resume(donnees) {
     const l = donnees.loot || {};
@@ -185,8 +186,40 @@ function resume(donnees) {
     return T('{c} 💀 · {s} skin(s) · {o} caisse(s) ouverte(s)', { c: l.cranes || 0, s: skins, o: l.ouvertes || 0 });
 }
 
+function dire_save(texte, bien) {
+    message_save.style.color = bien ? '#3cff7a' : '#ff3333';
+    message_save.textContent = T(texte);
+}
+// Une des trois parties : ce qu'elle contient, y passer, la supprimer
+function carte_partie(n) {
+    const d = Sauvegarde.contenu(n), ici = n === Sauvegarde.emplacement, m = d?.campagne?.missions || {};
+    const faites = MISSIONS_CAMPAGNE.filter(({ id }) => m[id]?.normal || m[id]?.hardcore).length;
+    const bouton = (nom, texte, action) => {
+        const b = el('button', nom, T(texte));
+        b.addEventListener('click', () => { Son.bouton(); action(); });
+        return b;
+    };
+    function aller() {
+        if (!confirm(T(d ? 'Passer à cette partie ? Celle en cours reste dans son emplacement.' : 'Commencer une nouvelle partie dans cet emplacement ? Celle en cours reste dans le sien.'))) return;
+        if (!Sauvegarde.aller(n)) { dire_save('Impossible de changer de partie : rien n\'a bougé.', false); return; }
+        try { sessionStorage.setItem(CLE_ARRIVEE, d ? 'C\'est fait : l\'autre partie t\'attend dans son emplacement.' : 'Nouvelle partie. L\'autre t\'attend dans son emplacement.'); } catch { /* tant pis pour le message */ }
+        location.reload();
+    }
+    function supprimer() {
+        if (!confirm(T('Supprimer la partie de cet emplacement ({r}) ? Une copie reste dans son historique.', { r: resume(d) }))) return;
+        const bien = Sauvegarde.vider(n);
+        remplir_ecran_save();
+        dire_save(bien ? 'Partie supprimée.' : 'Impossible de supprimer cette partie.', bien);
+    }
+    return el('div', 'save-partie' + (ici ? ' ici' : d ? '' : ' libre'),
+        el('strong', '', T('PARTIE {n}', { n })),
+        el('span', '', d ? T('Missions : {n} / {m}', { n: faites, m: MISSIONS_CAMPAGNE.length }) : T('Emplacement libre')),
+        ...(d ? [el('span', 'save-cranes', nombre(d.loot?.cranes || 0) + ' 💀')] : []),
+        ...(ici ? [el('em', '', T('EN COURS'))] : [el('div', '', bouton('', d ? 'Jouer cette partie' : 'Nouvelle partie', aller), ...(d ? [bouton('save-supprimer', 'Supprimer', supprimer)] : []))]));
+}
+
 function remplir_ecran_save() {
-    $('save-resume').textContent = T('Actuellement : {r}', { r: resume(Sauvegarde.donnees) });
+    $('save-parties').replaceChildren(...Array.from({ length: Sauvegarde.EMPLACEMENTS }, (_, k) => carte_partie(k + 1)));
     const liste = $('save-historique');
     const h = Sauvegarde.historique();
     if (!h.length) {
@@ -241,6 +274,16 @@ $('input-import').addEventListener('change', async e => {
     if (!confirm(question)) return;
     Sauvegarde.importer(analyse.obj);
     location.reload();
+});
+
+// On vient de changer de partie : l'écran se rouvre (une fois les missions chargées : campagne/)
+window.addEventListener('load', () => {
+    let texte = null;
+    try { texte = sessionStorage.getItem(CLE_ARRIVEE); sessionStorage.removeItem(CLE_ARRIVEE); } catch { /* stockage bloqué */ }
+    if (!texte) return;
+    remplir_ecran_save();
+    dire_save(texte, true);
+    afficher(ecran_save, true);
 });
 
 /* ---------- Démarrage ---------- */

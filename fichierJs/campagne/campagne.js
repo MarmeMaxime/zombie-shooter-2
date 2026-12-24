@@ -102,6 +102,7 @@ const Campagne = (() => {
     /* ---------- Mission en cours ----------
        Les buts du moteur : « objectif » (nombre de zombies à repousser) et
        « boss » (une horde, puis le boss). Les autres sont des règles de mission. */
+    let arrivee = null;      // où et quand le dernier zombie est arrivé, dans une mission qui les rapproche
     let m = null, chrono = 0, tues = 0, fini = false, phaseBoss = false;
     let regles = [];               // les règles de la mission en cours (REGLES_MISSION)
     let recordsNotes = null;       // records battus, notés dès la victoire (montrés à l'écran de fin)
@@ -157,6 +158,7 @@ const Campagne = (() => {
     function demarrer() {
         m = mission(etat.mission);
         partie++;
+        arrivee = null;
         chrono = 1.5;          // un court répit avant le premier zombie
         tues = 0;
         fini = false;
@@ -257,7 +259,17 @@ const Campagne = (() => {
         for (const t of ['tank', 'joggeur', 'infirmier', 'emeute', 'pondeuse', 'pourri', 'promeneur', 'mineur', 'emeutier', 'chanteuse']) { cumul += a[t] || 0; if (r < cumul) { type = t; break; } }
         const z = creer_zombie(espece_voulue(type), MONDE.largeur, MONDE.hauteur);
         if (a.panique) z.vitesse *= a.panique;   // ils fuient quelque chose : ils courent plus vite
+        if (a.ecart) rapprocher(z, a.ecart);
         appeler('apparu', z, a);
+    }
+    // Jamais plus loin du précédent que cet écart, plus ce que le joueur a eu le temps de parcourir (avec une arme
+    // lente, deux arrivées aux deux bouts de l'écran ne laissaient aucune chance)
+    function rapprocher(z, ecart) {
+        if (arrivee) {
+            const loin = ecart + joueur.vitesse * (etat.temps - arrivee.t), haut = Math.max(CONFIG.margeHaut, arrivee.y - loin), bas = Math.min(MONDE.hauteur - CONFIG.margeBas, arrivee.y + loin);
+            z.y = haut + Math.random() * (bas - haut);
+        }
+        arrivee = { y: z.y, t: etat.temps };
     }
 
     // Un zombie est tombé : objectif atteint ?

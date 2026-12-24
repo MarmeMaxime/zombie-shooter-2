@@ -43,7 +43,7 @@ clic gauche pour tirer, clic droit pour le pouvoir, clic molette pour acheter un
 Une garde trop longue finit par casser ; se garder au début d'un coup lourd l'annule, c'est la feinte.
 
 Les touches (celles du jeu, à deux et de la boxe), le son, les vibrations, les secousses et flashs (normaux ou réduits) et la langue (français, anglais, espagnol… et zombie)
-se règlent dans les Options ⚙️. L'aide-mémoire « ? » permet de refaire l'entraînement.
+se règlent dans les Options ⚙️. L'écran Sauvegarde 💾 a trois emplacements : on peut commencer une partie neuve sans toucher à la sienne. L'aide-mémoire « ? » permet de refaire l'entraînement.
 
 ## Personnages
 

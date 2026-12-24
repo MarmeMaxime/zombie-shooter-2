@@ -1,7 +1,8 @@
 /* =========================================================================
    SAUVEGARDE
-   - Une seule sauvegarde, versionnée, dans le stockage du navigateur.
-   - Un historique de points de restauration (automatiques).
+   - Trois emplacements, une partie chacun, dans le stockage du navigateur ; une sauvegarde
+     versionnée par partie. Les réglages, eux, suivent le joueur d'une partie à l'autre.
+   - Pour chaque partie, un historique de points de restauration (automatiques).
    - Export / import en fichier .json.
 
    Résistance aux mises à jour :
@@ -16,10 +17,10 @@
 const Sauvegarde = (() => {
     const FORMAT = 'zombie-shooter-2';
     const VERSION = 1;
-    const CLE = 'zs2-sauvegarde';
-    const CLE_HISTORIQUE = 'zs2-historique';
-    const CLE_CORROMPUE = 'zs2-sauvegarde-illisible';
-    const CLE_AVANT_TRICHES = 'zs2-avant-triches';
+    // La première partie garde les clés de toujours
+    const EMPLACEMENTS = 3, CLE_EMPLACEMENT = 'zs2-emplacement';   // (celui de la dernière fois)
+    const cles = n => Object.fromEntries(Object.entries({ partie: 'zs2-sauvegarde', historique: 'zs2-historique', corrompue: 'zs2-sauvegarde-illisible', avantTriches: 'zs2-avant-triches' })
+        .map(([quoi, cle]) => [quoi, n === 1 ? cle : cle + '-' + n]));
     const TAILLE_HISTORIQUE = 15;
 
     const defauts = () => ({
@@ -40,7 +41,7 @@ const Sauvegarde = (() => {
         surMesure: { decor: 'desert', nuit: false, vitesse: 1, sans: [], regles: [] },   // la partie sur mesure (sur_mesure.js) ; sans : les monstres renvoyés ; regles : les bizarres (bizarreries.js)
         relais: { ordre: [], records: {} },   // l'ordre de l'équipe, et ses meilleurs temps (relais.js : « 3-hardcore » : secondes)
         duo: { mode: 'equipe', persos: [], manette: 2, records: {} },   // à deux (duo.js) : le perso de chacun, qui tient la manette (0 : personne), les records de l'équipe (« hardcore » : temps et score)
-        boxe: { solo: [], deux: [], bots: [], ceintures: {}, sergentVu: false, sergentBattu: false },   // les boxeurs choisis (boxe_a_deux.js), les ceintures gagnées par difficulté (championnat.js)
+        boxe: { solo: [], deux: [], bots: [], ceintures: {}, sergentVu: false, sergentBattu: false, sergentRaconte: false, tenues: {} },   // les boxeurs choisis (boxe_a_deux.js) et leurs tenues (garderobe.js), les ceintures gagnées par difficulté (championnat.js)
         titre: ''
     });
 
@@ -56,6 +57,7 @@ const Sauvegarde = (() => {
 
     /* ---------- Outils ---------- */
     const lire = cle => { try { return localStorage.getItem(cle); } catch { return null; } };
+    const effacer = cle => { try { localStorage.removeItem(cle); return true; } catch { return false; } };
     const ecrire = (cle, valeur) => { try { localStorage.setItem(cle, valeur); return true; } catch { return false; } };
     const copie = o => JSON.parse(JSON.stringify(o));
     const estObjet = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -101,6 +103,7 @@ const Sauvegarde = (() => {
             if (p.meilleurTemps) garder(p.meilleurTemps, Number.isFinite);
             for (const [cle, v] of Object.entries(p)) if (typeof v === 'number' && !Number.isFinite(v)) delete p[cle];
         }
+        garder(d.boxe.tenues, v => typeof v === 'string');
         garder(d.relais.records, v => Number.isFinite(v) && v >= 0);
         garder(d.loot.equipes, v => typeof v === 'string');
         garder(d.loot.dechets, v => Number.isFinite(v) && v >= 0);
@@ -127,8 +130,9 @@ const Sauvegarde = (() => {
     }
 
     /* ---------- Chargement ---------- */
-    function charger() {
-        const brut = lire(CLE);
+    // La partie de cet emplacement ; neuve s'il est libre
+    function charger(n) {
+        const brut = lire(cles(n).partie);
         if (brut) {
             try {
                 const obj = JSON.parse(brut);
@@ -138,65 +142,111 @@ const Sauvegarde = (() => {
                     return { version: Math.max(numVersion(obj.version), VERSION), donnees: migrer(Math.min(numVersion(obj.version), VERSION), obj.donnees) };
                 }
             } catch { /* illisible : traité juste en dessous */ }
-            ecrire(CLE_CORROMPUE, brut);   // on garde une copie, au cas où
+            ecrire(cles(n).corrompue, brut);   // on garde une copie, au cas où
 
             // Sauvegarde illisible : on repart du point de restauration le plus récent
             try {
-                const h = JSON.parse(lire(CLE_HISTORIQUE));
-                if (Array.isArray(h) && h[0] && estObjet(h[0].donnees)) {
-                    return { version: VERSION, donnees: migrer(Math.min(numVersion(h[0].version) || 1, VERSION), h[0].donnees) };
-                }
+                const [h] = historique(n);
+                if (h && estObjet(h.donnees)) return { version: VERSION, donnees: migrer(Math.min(numVersion(h.version) || 1, VERSION), h.donnees) };
             } catch { /* pas d'historique exploitable */ }
         }
 
         // Pas de sauvegarde au nouveau format : on récupère l'ancienne progression (v0)
         const ancien = defauts();
+        if (n > 1) return { version: VERSION, donnees: ancien };
         try { const l = JSON.parse(lire('zs2-loot')); if (estObjet(l)) ancien.loot = l; } catch { /* rien */ }
         const p = lire('perso'); if (p) ancien.perso = p;
         return { version: VERSION, donnees: migrer(0, ancien) };
     }
 
-    const lu = charger();
+    // Le même jusqu'à ce que la page se recharge
+    const emplacement = (n => (n > 1 && n <= EMPLACEMENTS && lire(cles(n).partie) !== null ? n : 1))(Number(lire(CLE_EMPLACEMENT)));
+    const CLES = cles(emplacement);
+    const lu = charger(emplacement);
     let versionFichier = lu.version;
     const donnees = lu.donnees;
 
-    function serialiser() {
-        return JSON.stringify({ format: FORMAT, version: versionFichier, modifie: new Date().toISOString(), donnees });
+    function serialiser(d = donnees, version = versionFichier) {
+        return JSON.stringify({ format: FORMAT, version, modifie: new Date().toISOString(), donnees: d });
+    }
+
+    // Stockage plein : le plus long des historiques perd sa moitié la plus ancienne. Le dernier point d'une
+    // autre partie, jamais : c'est peut-être tout ce qu'il en reste
+    function alleger() {
+        const longs = Array.from({ length: EMPLACEMENTS }, (_, k) => [k + 1, historique(k + 1)]).filter(([n, h]) => h.length > (n === emplacement ? 0 : 1));
+        if (!longs.length) return false;
+        const [n, h] = longs.sort((a, b) => b[1].length - a[1].length)[0];
+        return ecrire(cles(n).historique, JSON.stringify(h.slice(0, Math.floor(h.length / 2))));
+    }
+    function ecrire_absolument(cle, valeur) {
+        do if (ecrire(cle, valeur)) return true; while (alleger());
+        return false;
     }
 
     // Navigation privée, stockage plein ou bloqué : on prévient une fois, au lieu de perdre la progression en silence
     let averti = false;
     function sauver() {
-        if (ecrire(CLE, serialiser())) return;
-        // Le stockage est peut-être plein de points de restauration : on garde les plus récents et on réessaie
-        const h = historique();
-        while (h.length) {
-            h.splice(Math.max(1, Math.floor(h.length / 2)));
-            if (h.length === 1) h.length = 0;
-            ecrire(CLE_HISTORIQUE, JSON.stringify(h));
-            if (ecrire(CLE, serialiser())) return;
-        }
-        if (averti || typeof Succes === 'undefined') return;
+        if (ecrire_absolument(CLES.partie, serialiser())) return true;
+        if (averti || typeof Succes === 'undefined') return false;
         averti = true;
         Succes.notifier(T('⚠ Impossible d\'enregistrer : ta progression sera perdue en fermant le jeu. Télécharge ta sauvegarde (💾).'));
+        return false;
     }
 
     sauver();   // écrit tout de suite au nouveau format (migration faite une fois pour toutes)
 
     /* ---------- Historique ---------- */
-    function historique() {
-        try { const h = JSON.parse(lire(CLE_HISTORIQUE)); return Array.isArray(h) ? h : []; } catch { return []; }
+    function historique(n = emplacement) {
+        try { const h = JSON.parse(lire(cles(n).historique)); return Array.isArray(h) ? h : []; } catch { return []; }
+    }
+    // Un point de plus dans l'historique de cette partie ; rend false s'il n'a pas pu être gardé
+    function garder_point(n, point) {
+        const h = [{ date: new Date().toISOString(), ...point }, ...historique(n)];
+        // Stockage plein : on garde moins de points (les plus récents), plutôt que de n'en garder aucun de nouveau
+        for (let k = TAILLE_HISTORIQUE; k >= 1; k = Math.floor(k / 2)) if (ecrire(cles(n).historique, JSON.stringify(h.slice(0, k)))) return true;
+        return false;
     }
 
     // raison : le texte en français (traduit à l'affichage, menu.js), params : ses valeurs
     function point_de_restauration(raison, params) {
-        const h = historique();
-        const dernier = h[0];
-        const instantane = JSON.stringify(donnees);
-        if (dernier && JSON.stringify(dernier.donnees) === instantane) return;   // rien n'a changé
-        h.unshift({ date: new Date().toISOString(), raison, ...(params ? { params } : {}), version: versionFichier, donnees: JSON.parse(instantane) });
-        // Stockage plein : on garde moins de points (les plus récents), plutôt que de n'en garder aucun de nouveau
-        for (let n = TAILLE_HISTORIQUE; n >= 1; n = Math.floor(n / 2)) if (ecrire(CLE_HISTORIQUE, JSON.stringify(h.slice(0, n)))) return;
+        const [dernier] = historique();
+        if (dernier && JSON.stringify(dernier.donnees) === JSON.stringify(donnees)) return;   // rien n'a changé
+        garder_point(emplacement, { raison, ...(params ? { params } : {}), version: versionFichier, donnees });
+    }
+
+    /* ---------- Les emplacements ---------- */
+    // Ce que contient celui-ci : ses données, {} si elles sont illisibles, ou null s'il est libre
+    function contenu(n) {
+        if (n === emplacement) return donnees;
+        const brut = lire(cles(n).partie);
+        if (brut === null) return null;
+        try { const { donnees: d } = JSON.parse(brut); return estObjet(d) ? d : {}; } catch { return {}; }
+    }
+    // Ce qui suit le joueur : le son, les touches, la langue, le confort, et qui tient la manette
+    function reporter_reglages(d) {
+        d.son = donnees.son;
+        const { tutoPropose, conseilsVus } = d.options;   // (à qui commence, on propose encore l'entraînement)
+        d.options = { ...donnees.options, tutoPropose, conseilsVus };
+        d.duo.manette = donnees.duo.manette;
+    }
+    // Passe à une autre partie, neuve si l'emplacement est libre : la page est à recharger aussitôt.
+    // Rend false, sans rien changer, si l'une des deux n'a pas pu être écrite
+    function aller(n) {
+        if (n === emplacement || !(n >= 1 && n <= EMPLACEMENTS)) return false;
+        point_de_restauration('Avant de changer de partie');
+        if (!sauver()) return false;
+        const libre = lire(cles(n).partie) === null, autre = charger(n);
+        reporter_reglages(autre.donnees);
+        if (ecrire_absolument(cles(n).partie, serialiser(autre.donnees, autre.version)) && ecrire(CLE_EMPLACEMENT, String(n))) return true;
+        if (libre) effacer(cles(n).partie);
+        return false;
+    }
+    // Libère un emplacement où l'on n'est pas ; ce qu'il contenait reste dans son historique
+    function vider(n) {
+        const d = contenu(n);
+        if (n === emplacement || !d) return false;
+        if (!(Object.keys(d).length ? garder_point(n, { raison: 'Avant de supprimer la partie', version: charger(n).version, donnees: d }) : ecrire(cles(n).corrompue, lire(cles(n).partie)))) return false;
+        return effacer(cles(n).partie);
     }
 
     function remplacer(nouvelles) {
@@ -218,14 +268,14 @@ const Sauvegarde = (() => {
        par l'effacer). donnees.triche dit que la sauvegarde en cours a déjà triché. */
     function garder_avant_triches() {
         if (donnees.triche) return true;
-        if (!ecrire(CLE_AVANT_TRICHES, serialiser())) return false;
+        if (!ecrire(CLES.avantTriches, serialiser())) return false;
         donnees.triche = true;
         return true;
     }
     function annuler_triches() {
         if (!donnees.triche) return false;
         try {
-            const obj = JSON.parse(lire(CLE_AVANT_TRICHES));
+            const obj = JSON.parse(lire(CLES.avantTriches));
             const avant = migrer(Math.min(numVersion(obj.version), VERSION), obj.donnees);
             point_de_restauration('Avant d\'annuler les triches');
             remplacer(avant);
@@ -270,6 +320,11 @@ const Sauvegarde = (() => {
         point_de_restauration,
         historique,
         restaurer,
+        EMPLACEMENTS,
+        emplacement,      // celui de la partie en cours, de 1 à 3
+        contenu,
+        aller,
+        vider,
         garder_avant_triches,
         annuler_triches,
         telecharger,

@@ -30,13 +30,18 @@ const REGLES_BOXE = {
 };
 
 /* suites : ce qui se voit et s'entend, { touche(qui, coup, degats, contre), bloque(qui), esquive(qui, coup), lance(qui, ordre), casse(qui), feinte(qui) }.
-   États : repos, garde, frappe, esquive, decouvert, ouvert, sonne, ko, victoire. */
-function combat_boxe(suites, jauges = [0, 0]) {
-    const R = REGLES_BOXE;
+   États : repos, garde, frappe, esquive, decouvert, ouvert, sonne, ko, victoire.
+   Pour un combat à part, jamais dans les autres : d'autres points de vie et des coups plus ou moins forts (les mêmes des deux
+   côtés), et dans suites, intouchable(qui, coup, degats) : ce coup allait le toucher, il le bloque ou l'esquive quand même ;
+   sauve(qui) : ce coup devait le mettre K.-O. (ou ne lui laisser que « marge »), il s'accroche à son dernier point de vie. */
+function combat_boxe(suites, jauges = [0, 0], { pv = REGLES_BOXE.pv, force = 1 } = {}) {
+    const R = REGLES_BOXE, marge = suites.marge || 0;
+    const degats_de = (coup, contre) => Math.round((contre ? COUPS_BOXE[coup].puni : COUPS_BOXE[coup].degats) * force);
     const b = jauges.map(jauge => ({
-        pv: R.pv, jauge, souffle: 1,   // (souffle : ce qu'il reste de sa garde)
+        pv, jauge, souffle: 1,   // (souffle : ce qu'il reste de sa garde)
         age: 0, duree: 0, etat: 'repos', coup: null,
         garde: false, gardeAvant: false,   // la touche est tenue
+        solide: false,      // sa garde ne s'use pas, et arrête tout
         droite: false,      // un poing, puis l'autre
         reussie: false,     // son esquive a servi
         porte: false,       // son coup est déjà arrivé
@@ -54,12 +59,13 @@ function combat_boxe(suites, jauges = [0, 0]) {
             if (q.etat === 'frappe') changer(q, 'ouvert', R.ouvert);
             suites.esquive(1 - i, coup);
         } else if (issue === 'bloque') {
-            autre.souffle -= R.bloquer;
+            if (!autre.solide) autre.souffle -= R.bloquer;
             q.duree += R.frein;
             suites.bloque(1 - i);
         } else {
-            const degats = contre ? c.puni : c.degats;
-            autre.pv = Math.max(0, autre.pv - degats);
+            const degats = degats_de(coup, contre), sauve = autre.pv <= degats + marge && suites.sauve?.(1 - i);
+            autre.pv = sauve ? 1 : Math.max(0, autre.pv - degats);
+            if (sauve) autre.attente = null;   // il ne pense plus qu'à se défendre
             autre.jauge = Math.min(R.jauge, autre.jauge + R.encaisse);
             q.jauge = Math.min(R.jauge, q.jauge + c.gain);
             q.souffle = Math.min(1, q.souffle + R.toucher);
@@ -70,7 +76,7 @@ function combat_boxe(suites, jauges = [0, 0]) {
     }
     function user(i, dt) {
         const q = b[i];
-        q.souffle = Math.min(1, q.souffle + (q.etat === 'garde' ? -R.tenir : R.souffler) * dt);
+        q.souffle = Math.min(1, q.souffle + (q.etat === 'garde' && !q.solide ? -R.tenir : R.souffler) * dt);
         if (q.souffle > 0 || q.etat !== 'garde') return;
         changer(q, 'ouvert', R.casse);
         q.souffle = R.reprise;
@@ -112,6 +118,7 @@ function combat_boxe(suites, jauges = [0, 0]) {
     const combat = {
         b, libre,
         fini: false,        // au moins un K.-O.
+        vie: i => b[i].pv / pv,   // ce qu'il lui reste, de 0 à 1
         // ordre : 'rapide', 'lourd', 'uppercut' ou 'esquive' (la garde, elle, se tient : b[i].garde)
         ordonner(i, ordre) { b[i].attente = ordre; b[i].depuis = 0; },
         // 0 ou 1, ou -1 : le combat continue, ou les deux sont tombés
@@ -123,8 +130,13 @@ function combat_boxe(suites, jauges = [0, 0]) {
             b.forEach((q, i) => {
                 const autre = b[1 - i];
                 if (combat.fini || q.etat !== 'frappe' || q.porte || q.age < COUPS_BOXE[q.coup].impact) return;
-                const issue = autre.etat === 'esquive' && autre.age <= R.esquive + 1e-9 ? 'esquive' : autre.etat === 'garde' && q.coup === 'rapide' ? 'bloque' : 'touche';
-                portes.push([i, q.coup, issue, autre.etat === 'ouvert']);
+                const contre = autre.etat === 'ouvert';
+                let issue = autre.etat === 'esquive' && autre.age <= R.esquive + 1e-9 ? 'esquive' : autre.etat === 'garde' && (q.coup === 'rapide' || autre.solide) ? 'bloque' : 'touche';
+                if (issue === 'touche' && suites.intouchable?.(1 - i, q.coup, degats_de(q.coup, contre))) {
+                    issue = q.coup === 'rapide' ? 'bloque' : 'esquive';
+                    changer(autre, issue === 'bloque' ? 'garde' : 'esquive', issue === 'bloque' ? 0 : R.esquive);
+                }
+                portes.push([i, q.coup, issue, contre]);
             });
             for (const [i] of portes) b[i].porte = true;
             for (const p of portes) resoudre(...p);

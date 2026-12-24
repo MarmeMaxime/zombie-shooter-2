@@ -40,9 +40,6 @@ const BotParfait = (() => {
     const ENVERS = [...CODE.slice(0, -1).reverse(), 'enter'], [ENDROIT, INVERSE] = [CODE, ENVERS].map(l => l.join());
     let tapees = [];
     const etats = { actif: false, peau: false };
-    const temoin = el('div', 'hidden', T('🥊 BOT PARFAIT'));   // on doit toujours savoir s'il est allumé
-    temoin.id = 'temoin-bot';
-    $('game-container').append(temoin);
     // À l'endroit, le bot ; à l'envers, la peau. (Avant tous les autres raccourcis : ce fichier est chargé avant a_deux.js)
     window.addEventListener('keydown', e => {
         if (e.repeat || !e.key || !BoxeADeux.possible()) return;
@@ -58,7 +55,6 @@ const BotParfait = (() => {
             return;
         }
         etats.actif = !etats.actif;
-        temoin.classList.toggle('hidden', !etats.actif);
         Succes.notifier(T(etats.actif ? '🥊 Bot parfait : il boxe à ta place' : '🥊 Bot parfait : à toi de jouer'), true);
     }, true);
     return etats;

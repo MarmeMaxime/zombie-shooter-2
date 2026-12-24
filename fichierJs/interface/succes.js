@@ -134,6 +134,7 @@ const SUCCES = [
     { id: 'service_apres_vente', nom: 'Service après-vente', desc: 'Finir 10 combats d\'un uppercut', titre: 'Ascenseur', recompense: 200, objectif: 10, boxe: true, valeur: () => SV().stats.boxeUppercuts || 0 },
     { id: 'ceinture', nom: 'La ceinture', desc: 'Gagner le championnat en hardcore', titre: 'Tenant du titre', recompense: 400, objectif: 1, boxe: true, valeur: () => (SV().boxe.ceintures.hardcore ? 1 : 0) },
     { id: 'insubordination', nom: 'Insubordination', desc: 'Battre le Sergent', titre: 'Chef du chef', recompense: 500, objectif: 1, cache: true, valeur: () => (SV().boxe.sergentBattu ? 1 : 0) },
+    { id: 'bot_imparfait', nom: 'C\'était pas un bot parfait ?', desc: 'Voir le Sergent battre le zombie boxeur', titre: 'C\'était pas un bot parfait ?', recompense: 0, objectif: 1, cache: true, valeur: () => SV().stats.boxeZombieBattu || 0 },
     { id: 'zombie_boxeur', nom: 'La mort n\'affaiblit pas', desc: 'Lancer un combat avec le bot parfait, dans la peau du zombie boxeur', titre: 'La mort n\'affaiblit pas', recompense: 0, objectif: 1, cache: true, valeur: () => SV().stats.boxeZombie || 0 },
     // À deux, au Relais, face aux boss à la chaîne, et sous le train
     { id: 'coude_a_coude', nom: 'Coude à coude', desc: 'Finir un duel à moins de 50 points d\'écart', titre: 'Mauvais perdant', recompense: 0, objectif: 1, valeur: () => SV().stats.duelsSerres || 0 },
@@ -253,7 +254,8 @@ const ORDRE_SUCCES = [
     'maintien_ordre', 'ultime', 'profanateur', 'pigeon', 'increvable', 'coeur_brise', 'marathon', 'fleau',
     'sparring', 'ko', 'fausse_note', 'micro', 'grand_chelem', 'exterminateur', 'elu', 'rentier', 'inarretable', 'naturaliste', 'bestiaire', 'perpetuite',
     'pouvoir_100', 'nuit_blanche', 'entre_les_gouttes', 'fragile', 'service_ordre', 'esquives_parfaites', 'terminus_sans_soin', 'vague_10', 'baleine', 'vague_25', 'gege_intouchable', 'campagne_c1_hc', 'campagne_c2_hc', 'campagne_c3_hc', 'campagne_c4_hc', 'campagne_c1_cafe', 'campagne_c2_cafe', 'campagne_c3_cafe', 'campagne_c4_cafe', 'veteran_soldat', 'veteran_brute', 'veteran_mira', 'veteran_lassie', 'legende', 'tir_ami',
-    'diplome_ring', 'du_vent', 'bluffeur', 'service_apres_vente', 'ceinture', 'insubordination', 'zombie_boxeur', 'coude_a_coude', 'sous_la_mer', 'clavier_partage', 'passage_temoin', 'a_la_chaine', 'attention_marche'
+    'diplome_ring', 'du_vent', 'bluffeur', 'service_apres_vente', 'ceinture', 'coude_a_coude', 'sous_la_mer', 'clavier_partage', 'passage_temoin', 'a_la_chaine', 'attention_marche',
+    'insubordination', 'zombie_boxeur', 'bot_imparfait'   // (ceux dont rien ne parle avant de les avoir : toujours les derniers)
 ];
 SUCCES.sort((a, b) => {
     const rang = s => { const i = ORDRE_SUCCES.indexOf(s.id); return i < 0 ? ORDRE_SUCCES.length : i; };

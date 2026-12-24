@@ -13,7 +13,7 @@ let ouvrir_ecran_boxe;   // (page) : revenir d'un combat à « boxe » ou « bot
     const ecran = $('deux-overlay'), S = () => Sauvegarde.donnees.duo;
     const MODES_DEUX = [['equipe', 'EN ÉQUIPE'], ['duel', 'EN DUEL'], ['boxe', 'BOXE']];
     let page = 'deux';
-    let toiles = [];       // les persos à dessiner : { id, c }
+    let toiles = [];       // les persos à dessiner : { id, c, skin }
 
     const mode_deux = () => (S().mode === 'boxe' && !BoxeADeux.possible() ? 'equipe' : S().mode);
     const boxe = () => page !== 'deux' || mode_deux() === 'boxe';
@@ -57,11 +57,23 @@ let ouvrir_ecran_boxe;   // (page) : revenir d'un combat à « boxe » ou « bot
         return l.filter(([action]) => action !== 'vie' || mode_deux() !== 'duel').map(([action, nom]) => [T(nom), Duo.libelle(i, action)]);   // (au duel, aucun achat)
     }
     const ouvrir_touches = () => Options.ouvrir(solo() ? 'boxe' : boxe() ? 'boxe2' : 'duo');
-    // Le perso, son nom, et de quoi en changer ; choisir(sens), ou rien
-    function perso(id, i, titre, choisir) {
+    // La tenue d'un boxeur, pour ce coin du ring ; rien s'il n'en a qu'une
+    function rangee_tenue(ring, i, id, skin) {
+        const def = LOOT.skins[skin], nom = el('b', '', def ? def.nom : T('Par défaut'));
+        nom.style.color = def ? Loot.rarete(def.rarete).couleur : '#ccc';
+        const fleche = (sens, signe, aide) => {
+            const b = bouton('', `tenue${i}${sens}`, signe, () => Garderobe.changer(ring, i, id, sens));
+            b.title = b.ariaLabel = T(aide);
+            return b;
+        };
+        return el('span', 'deux-tenue', fleche(-1, '◀', 'Précédent'), nom, fleche(1, '▶', 'Suivant'));
+    }
+    // Le perso, son nom, et de quoi en changer ; choisir(sens), ou rien ; ring : où est gardée sa tenue, ou rien
+    function perso(id, i, titre, choisir, ring) {
         const c = el('canvas');
         c.width = c.height = 176;
-        toiles.push({ id, c });
+        const skin = Garderobe.tenue(ring, i, id);
+        toiles.push({ id, c, skin });
         const qui = el('div', 'deux-perso', el('em', '', titre), c, el('strong', '', BoxeADeux.nom_boxeur(id).toUpperCase()));
         const fleche = (sens, signe, aide) => {
             const b = bouton('', `perso${i}${sens}`, signe, () => choisir(sens));
@@ -69,6 +81,7 @@ let ouvrir_ecran_boxe;   // (page) : revenir d'un combat à « boxe » ou « bot
             return b;
         };
         if (choisir) qui.append(el('span', 'relais-fleches', fleche(-1, '◀', 'Précédent'), fleche(1, '▶', 'Suivant')));
+        if (ring && Garderobe.choix(id).length > 1) qui.append(rangee_tenue(ring, i, id, skin));
         return qui;
     }
     function carte(i, classe, ...contenu) {
@@ -79,13 +92,13 @@ let ouvrir_ecran_boxe;   // (page) : revenir d'un combat à « boxe » ou « bot
     // À deux, ou contre un bot : le perso, et ses touches à côté
     function carte_joueur(id, i) {
         const seul = solo(), choisir = boxe() ? sens => BoxeADeux.choisir(seul ? 'solo' : 'deux', i, sens) : sens => Duo.choisir(i, sens);
-        const qui = perso(id, i, seul ? T(i ? 'BOT' : 'TOI') : T('JOUEUR {n}', { n: i + 1 }), (boxe() ? BoxeADeux : Duo).choix() && choisir);
+        const qui = perso(id, i, seul ? T(i ? 'BOT' : 'TOI') : T('JOUEUR {n}', { n: i + 1 }), (boxe() ? BoxeADeux : Duo).choix() && choisir, boxe() && (seul ? 'solo' : 'deux'));
         const cote = el('div', 'deux-touches');
         if (seul && i) cote.append(el('strong', '', T(difficulte_choisie === 'hardcore' ? 'Il réagit vite, lit tes coups, esquive et contre.' : 'Il réagit lentement et se laisse surprendre.')),
             el('strong', 'deux-style', T(PUGILISTES[id].texte)));
         else {
             for (const [nom, touche] of touches(i)) cote.append(el('span', '', el('small', '', nom), el('strong', '', touche)));
-            if (seul) qui.append(el('span', 'deux-ceintures', ...['normal', 'hardcore'].filter(Championnat.ceinture).map(mode => Championnat.image(mode, 40))));
+            if (seul) qui.append(el('span', 'deux-ceintures', ...['normal', 'hardcore'].filter(Championnat.ceinture).map(mode => Championnat.image(mode, 34))));
             else cote.append(manette_branchee() ? bouton('', 'manette' + i, '🎮 ' + T(Duo.a_la_manette(i) ? 'Manette : oui' : 'Manette : non'), Duo.passer_manette)
                 : bouton('', 'touches' + i, T('Changer'), ouvrir_touches));
         }
@@ -93,13 +106,13 @@ let ouvrir_ecran_boxe;   // (page) : revenir d'un combat à « boxe » ou « bot
     }
     function cartes_championnat() {
         const [moi] = BoxeADeux.boxeurs('solo');
-        return [carte(0, ' etroite', perso(moi, 0, T('TOI'), BoxeADeux.choix() && (sens => BoxeADeux.choisir('solo', 0, sens)))),
+        return [carte(0, ' etroite', perso(moi, 0, T('TOI'), BoxeADeux.choix() && (sens => BoxeADeux.choisir('solo', 0, sens)), 'solo')),
             ...Championnat.adversaires(moi).map((id, i) => carte(1, ' etroite en-face', perso(id, 1, T('COMBAT {n}', { n: i + 1 })), el('small', '', T(PUGILISTES[id].texte))))];
     }
     function cartes_bots() {
         const l = BoxeADeux.boxeurs('bots', Pari.arene());
         return l.map((id, i) => {
-            const c = carte(i, ' etroite' + (i ? ' en-face' : ''), perso(id, i, '', sens => BoxeADeux.choisir('bots', i, sens, Pari.arene())), el('small', '', T(PUGILISTES[id].texte)));
+            const c = carte(i, ' etroite' + (i ? ' en-face' : ''), perso(id, i, '', sens => BoxeADeux.choisir('bots', i, sens, Pari.arene()), 'bots'), el('small', '', T(PUGILISTES[id].texte)));
             if (Pari.ouverts()) c.append(bouton(Pari.choix() === i ? 'actif' : 'dore', 'miser' + i, T('Miser {n}', { n: Pari.ecrire(Pari.taux(id, l[1 - i], difficulte_choisie)) }), () => Pari.choisir(i)));
             return c;
         });
@@ -196,6 +209,7 @@ let ouvrir_ecran_boxe;   // (page) : revenir d'un combat à « boxe » ou « bot
         p.boutons.at(-1).push(b);
         $('deux-boutons').replaceChildren(...p.boutons.map(l => el('div', 'mesure-boutons', ...l)));
         ecran.querySelector('.deux-pause').textContent = p.bas;
+        Affiche.accrocher(page === 'boxe');
     }
     maj_ecrans_a_deux = () => {
         if (etat.enCours) { chacun(maj_hud_pouvoir); du_mode('touches_changees'); }
@@ -207,12 +221,12 @@ let ouvrir_ecran_boxe;   // (page) : revenir d'un combat à « boxe » ou « bot
     function animer(instant) {
         animee = !ecran.classList.contains('hidden');
         if (!animee) return;
-        for (const { id, c } of toiles) {
+        for (const { id, c, skin } of toiles) {
             const g = c.getContext('2d'), l = c.width;
             g.setTransform(1, 0, 0, 1, 0, 0);
             g.clearRect(0, 0, l, l);
             g.imageSmoothingEnabled = false;
-            if (boxe()) BoxeADeux.en_garde(g, id, l, instant / 1000);
+            if (boxe()) BoxeADeux.en_garde(g, id, skin, l, instant / 1000);
             else Loot.dessiner_debout(g, Loot.skin_equipe(id), Loot.sprites(id).arret, 16, 16, l - 32, 0, instant / 1000);
         }
         requestAnimationFrame(animer);
@@ -222,6 +236,7 @@ let ouvrir_ecran_boxe;   // (page) : revenir d'un combat à « boxe » ou « bot
         remplir();
         $('choix-variante').classList.add('hidden');
         ecran.classList.remove('hidden');
+        Affiche.accrocher(page === 'boxe');   // (à sa place, maintenant que l'écran se mesure)
         if (!animee) { animee = true; requestAnimationFrame(animer); }
     }
     ouvrir_ecran_boxe = p => {

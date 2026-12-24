@@ -6,8 +6,8 @@
 const Nouveautes = (() => {
     const liste = () => Sauvegarde.donnees.nouveautes;
     const est_monstre = id => id.startsWith('monstre:');
-    // Bouton -> ce qu'il annonce (le vestiaire s'ouvre depuis les caisses : les deux ont la pastille)
-    const BOUTONS = { 'btn-caisses': id => !est_monstre(id), 'btn-vestiaire': id => !est_monstre(id), 'btn-bestiaire': est_monstre };
+    // Bouton -> ce qu'il annonce (le vestiaire s'ouvre du menu et des caisses : tous ont la pastille)
+    const BOUTONS = { 'btn-caisses': id => !est_monstre(id), 'btn-vestiaire': id => !est_monstre(id), 'btn-vestiaire-menu': id => !est_monstre(id), 'btn-bestiaire': est_monstre };
 
     const a_voir = id => liste().includes(id);
     const combien = test => liste().filter(test).length;

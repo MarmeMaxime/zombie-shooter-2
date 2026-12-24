@@ -6,10 +6,12 @@
    ========================================================================= */
 const Pari = (() => {
     // Les chances du premier sur le second, en centièmes (l'ordre : celui de PUGILISTES), mesurées sur
-    // 18 000 combats simulés par affiche. À refaire si un style de bot change : node outils/simulation_bots.js
+    // plus de 27 000 combats simulés par affiche. À refaire si un style de bot change : node outils/simulation_bots.js
     const CHANCES = {
-        normal: [[50, 94.6, 75.6, 58.8, 40.7], [5.4, 50, 48.1, 17, 13.4], [24.4, 51.9, 50, 24.4, 19.6], [41.2, 83, 75.6, 50, 42.2], [59.3, 86.6, 80.4, 57.8, 50]],
-        hardcore: [[50, 92.1, 71, 56.2, 45], [7.9, 50, 28.4, 15.8, 10.5], [29, 71.6, 50, 31.7, 23.8], [43.8, 84.2, 68.3, 50, 42.6], [55, 89.5, 76.2, 57.4, 50]]
+        normal: [[50, 94.2, 75.6, 67.2, 34.9, 59.1], [5.8, 50, 49.1, 18.1, 11.1, 88.7], [24.4, 50.9, 50, 33.9, 16.6, 34.6],
+            [32.8, 81.9, 66.1, 50, 29.5, 16], [65.1, 88.9, 83.4, 70.5, 50, 78.4], [40.9, 11.3, 65.4, 84, 21.6, 50]],
+        hardcore: [[50, 91.8, 71.8, 65.7, 34.8, 66], [8.2, 50, 28.5, 23.4, 6.9, 82.6], [28.2, 71.5, 50, 38.9, 16.7, 16.3],
+            [34.3, 76.6, 61.1, 50, 28.2, 36], [65.2, 93.1, 83.3, 71.8, 50, 71.2], [34, 17.4, 83.7, 64, 28.8, 50]]
     };
     const RENDU = 0.9, MOINS = 1.02;   // la maison garde un dixième ; un grand favori rapporte tout de même un peu
     const loot = () => Sauvegarde.donnees.loot;
@@ -38,8 +40,8 @@ const Pari = (() => {
         return { cote: choix, mise: n, taux: taux(coins[choix], coins[1 - choix], mode) };
     }
 
-    // Ceux qu'on peut envoyer dans l'arène : ceux qu'on joue, et ceux qu'on peut affronter
-    const arene = () => { const l = BoxeADeux.camp(); return CombatSergent.rencontre() && !l.includes('sergent') ? [...l, 'sergent'] : l; };
+    // Ceux qu'on peut envoyer dans l'arène : ceux qu'on joue, ceux qu'on peut affronter, et Gégé (la boxe s'ouvre en le battant)
+    const arene = () => { const l = BoxeADeux.camp(); return [...l, ...(CombatSergent.rencontre() && !l.includes('sergent') ? ['sergent'] : []), 'gege']; };
 
     function combat(coins, mode, pari = null, victoires = [0, 0]) {
         const nom = i => BoxeADeux.nom_boxeur(coins[i]).toUpperCase();
@@ -48,8 +50,10 @@ const Pari = (() => {
         return genre_boxe({
             coins, mode, compte: false, victoires, nom,
             risque: Boolean(pari),
+            garderobe: ['bots', 'bots'],
             parfait: !pari,   // il n'entre pas dans un combat où l'on a misé
-            gauche: () => bot_boxe(mode, PUGILISTES[coins[0]].bot),
+            gauche: () => bot_entre_bots(mode, coins[0], coins[1]),
+            adversaire: () => bot_entre_bots(mode, coins[1], coins[0]),
             nouveau: () => combat(coins, mode, null, victoires),
             titre: v => T('{p} GAGNE !', { p: nom(v) }),
             suite: () => T('NOUVEAU COMBAT'),

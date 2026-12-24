@@ -38,6 +38,7 @@ const Instructeur = (() => {
         // Gégé, le gorille (« Le Ring ») : un inconnu, jusqu'à ce que Brutus le reconnaisse
         gorilleInconnu: { nom: '???', image: ouvert => SPRITES_BOXE.gorille.portrait[ouvert ? 1 : 0], cadre: [10, 9, 37, 37] },
         gorille: { nom: 'Gégé', image: ouvert => SPRITES_BOXE.gorille.portrait[ouvert ? 1 : 0], cadre: [10, 9, 37, 37] },
+        boxeurZombie: { nom: 'Le Boxeur', image: () => SPRITES_BOXE.boxeur('zombie').poses.garde1 },   // (en bas de l'écran seulement : duel_boxe.js)
         // Chapitre 3 : Mira, son Commandant (caserne du génie), et le Sergent qu'on n'entend que par radio
         mira: { nom: 'Mira', image: () => Loot.sprites('grenadier').arret, cadre: [3, 0, 22, 22] },
         commandant: { nom: 'Commandant', image: ouvert => SPRITES_COMMANDANT.portrait[ouvert ? 1 : 0] },
@@ -54,12 +55,11 @@ const Instructeur = (() => {
     let orateur = 'sergent';
 
     // Visage dessiné dans un canvas (bouche ouverte ou fermée)
-    function visage(canvas, ouvert, qui = 'sergent') {
+    function visage(canvas, ouvert, qui = 'sergent', image = (ORATEURS[qui] || ORATEURS.sergent).image(ouvert)) {
         const g = canvas.getContext('2d'), o = ORATEURS[qui] || ORATEURS.sergent;
         g.imageSmoothingEnabled = false;
         g.clearRect(0, 0, canvas.width, canvas.height);
-        if (o.cadre) g.drawImage(o.image(ouvert), ...o.cadre, 0, 0, canvas.width, canvas.height);
-        else g.drawImage(o.image(ouvert), 0, 0, canvas.width, canvas.height);
+        g.drawImage(image, ...(o.cadre || []), 0, 0, canvas.width, canvas.height);
     }
 
     // Le sergent parle : la partie se fige jusqu'à ce qu'on accepte (ensuite() est alors appelée).

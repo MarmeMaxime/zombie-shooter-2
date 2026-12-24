@@ -12,7 +12,7 @@ MISSIONS_CAMPAGNE.push({
     objectif: { normal: 90, hardcore: 140 },
     apparition: {
         normal: { depart: 1.25, min: 0.78, acceleration: 0.006, groupe: 0.28, joggeur: 0.12, tank: 0.1 },
-        hardcore: { depart: 0.95, min: 0.5, acceleration: 0.008, groupe: 0.42, joggeur: 0.2, tank: 0.14 }
+        hardcore: { depart: 0.95, min: 0.5, acceleration: 0.008, groupe: 0.42, ecart: 120, joggeur: 0.2, tank: 0.14 }
     },
     // C'est Brutus qui raconte : il ouvre la mission, la commente et la conclut
     debut: [

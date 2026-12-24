@@ -18,6 +18,7 @@ function miroir(ctx) { ctx.translate(MONDE.largeur, 0); ctx.scale(-1, 1); }
 
 const UppercutsBoxe = (() => {
     const SOL = RING_SOL, ECART = ECART_BOXE, visage = visage_boxe, cote = cote_boxe;
+    let id_tenue = null;
     let choc = 0, cogneur = 0, tenue = null;   // ce qu'il reste de l'effet (de 0,5 s à 0) ; de quel côté est celui qui a cogné, et sa tenue
 
     // Un hasard qui redonne les mêmes tirages pour la même graine (une forme qui tient plusieurs images)
@@ -50,7 +51,7 @@ const UppercutsBoxe = (() => {
                 soldat_neige: ['#1e8cff', '#3cf0ff', '#f0ffff'], soldat_prototype: ['#1e8cff', '#3cf0ff', '#f0ffff'],
                 soldat_cyber: ['#c0106a', '#ff2e88', '#ffe0f0'], soldat_apparat: ['#e8c24a', '#fff0a0', '#ffffff']
             };
-            const teintes = TEINTES[Loot.equipe('soldat')] || ['#fa6a0a', '#f9a31b', '#fff2c8'], r = vacille(), x0 = MONDE.largeur / 2 - ECART;
+            const teintes = TEINTES[id_tenue] || ['#fa6a0a', '#f9a31b', '#fff2c8'], r = vacille(), x0 = MONDE.largeur / 2 - ECART;
             for (let brin = 0; brin < 3; brin++) {
                 const points = Array.from({ length: 10 }, (_, k) => {   // du bas de sa hanche jusqu'au-dessus de sa tête
                     const u = k / 9, ecart = k ? 7 + brin * 5 : 0;
@@ -136,7 +137,7 @@ const UppercutsBoxe = (() => {
 
     // qui : le perso (une clé d'UPPERCUTS)
     function dessiner(ctx, qui, reste, cote, skin) {
-        [choc, cogneur, tenue] = [reste, cote, skin];
+        [choc, cogneur, id_tenue, tenue] = [reste, cote, skin, LOOT.skins[skin]];
         ctx.save();
         UPPERCUTS[qui](ctx);
         ctx.restore();

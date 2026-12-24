@@ -27,9 +27,18 @@ const STYLES_BOT = {
     // Patient, menteur, et il apprend : plus il voit un coup, mieux il y répond
     renard: { normal: style_bot(0.64, 0.57, 0.35, 1.21, 0.5, 0.85, 0.61, 0.61, 0.31), hardcore: style_bot(0.64, 0.9, 0.35, 1.1, 0.5, 0.75, 0.8, 0.8, 0.25) }
 };
-// style : une clé de STYLES_BOT, ou rien
-function bot_boxe(mode, style) {
-    const f = { ...FORCES_BOT[mode], ...(style && STYLES_BOT[style][mode]) }, R = REGLES_BOXE, { rapide: RAPIDE } = COUPS_BOXE;
+// Brutus s'est déjà battu contre Gégé : il ne tape jamais dans sa garde. Il attend son coup, l'esquive, et le fait payer
+STYLES_BOT.fonceurContreGege = { normal: style_bot(0.7, 0.7, 0.4, 1.2, 0, 0, 0.8, 1, 0), hardcore: style_bot(0.8, 0.8, 0.3, 0.9, 0, 0, 0.9, 1, 0) };
+// Leur version quand personne ne joue : l'un moins sûr de lui, l'autre plus. Contre un joueur, rien ne change
+const STYLES_ENTRE_BOTS = {
+    feinteur: { normal: style_bot(0.54, 0.75, 0.3, 0.9, 0.4, 0.6, 0.55, 0.25, 0.12), hardcore: style_bot(0.68, 0.9, 0.2, 0.6, 0.45, 0.7, 0.62, 0.45, 0.12) },
+    renard: { normal: style_bot(0.68, 0.57, 0.35, 1.21, 0.5, 0.85, 0.72, 0.61, 0.31), hardcore: style_bot(0.7, 0.75, 0.35, 1.1, 0.5, 0.75, 0.8, 0.8, 0.25) }
+};
+// style : une clé de STYLES_BOT, ou rien ; entreBots : l'autre est un bot aussi ;
+// lucide : moins de 1, cet adversaire le déroute (il n'en retient rien, et réagit moins souvent)
+function bot_boxe(mode, style, entreBots = false, lucide = 1) {
+    const patient = style === 'fonceurContreGege';   // il n'attaque pas : il attend l'erreur de l'autre
+    const f = { ...FORCES_BOT[mode], ...(style && ((entreBots && STYLES_ENTRE_BOTS[style]) || STYLES_BOT[style])[mode]) }, R = REGLES_BOXE, { rapide: RAPIDE } = COUPS_BOXE;
     const chance = p => Math.random() < p;
     const entre = (a, b) => a + (b - a) * Math.random();
     const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
@@ -74,8 +83,8 @@ function bot_boxe(mode, style) {
                 serie = v.coup === dernier && v.quand - vuA < 1.6 ? serie + 1 : 1;
                 dernier = v.coup;
                 vuA = v.quand;
-                const habitude = serie >= 3;                       // toujours le même coup : il finit par le voir venir
-                if (!chance(f.lecture + acquis(v.coup) + (habitude ? 0.3 : 0) - (v.coup === 'lourd' ? Math.min(0.35, 0.07 * feintes) : 0))) return;   // (pas vu : il ne le retient pas non plus)
+                const habitude = serie >= 3 && lucide === 1;                       // toujours le même coup : il finit par le voir venir
+                if (!chance(lucide * (f.lecture + acquis(v.coup) + (habitude ? 0.3 : 0) - (v.coup === 'lourd' ? Math.min(0.35, 0.07 * feintes) : 0)))) return;   // (pas vu : il ne le retient pas non plus)
                 const contact = v.quand + COUPS_BOXE[v.coup].impact;
                 prochain = Math.max(prochain, contact + (habitude ? 0.8 : 0.25));
                 if (v.coup === 'rapide') {
@@ -90,14 +99,14 @@ function bot_boxe(mode, style) {
                 break;
             }
             case 'ouvert': if (prevu?.ordre !== 'uppercut' && moi.etat !== 'frappe' && chance(f.riposte)) { garde = 0; prevoir('rapide', t); } break;
-            case 'garde': if (chance(f.riposte)) prevoir(contre_garde(moi), t + entre(0, 0.3)); break;
+            case 'garde': if (!patient && chance(f.riposte)) prevoir(contre_garde(moi), t + entre(0, 0.3)); break;
             case 'esquive':                                        // dans le vide : il sera à découvert
                 if (v.reponse) esquives++;
                 if (moi.etat !== 'frappe' && chance(f.riposte)) { garde = 0; prevoir('rapide', t); }
                 break;
             case 'sonne': if (chance(f.riposte * 0.5)) prevoir('rapide', t); break;   // il enchaîne
         }
-        deviner(v);
+        if (lucide === 1) deviner(v);
     }
 
     /* ---------- Les habitudes ---------- */
@@ -153,6 +162,7 @@ function bot_boxe(mode, style) {
     // Rien ne se passe : il attaque, ou il se couvre
     function initiative(moi) {
         prochain = t + entre(...f.entre);
+        if (patient) return;
         if (enGarde) prevoir(contre_garde(moi), t);
         else if (chance(f.abri)) garde = t + entre(0.3, 0.8);
         else prevoir(chance(moi.jauge >= R.jauge ? 2 * f.fort : f.fort) ? fort(moi) : 'rapide', t);
@@ -177,6 +187,7 @@ function bot_boxe(mode, style) {
         // Il sent son esquive passer, et la garde céder sous son poing : s'il a sa jauge, il n'attend pas de le voir
         const servi = moi.etat === 'esquive' && moi.reussie, cede = lui.etat === 'ouvert' && moi.etat === 'frappe';
         if (((servi && !esquivait) || (cede && !cassee)) && moi.jauge >= R.jauge && chance(f.punir)) { garde = 0; prevoir('uppercut', cede ? t + Math.max(0, moi.duree - moi.age) : t + entre(0.04, 0.16)); }
+        else if (servi && !esquivait && patient) prevoir('lourd', t + entre(0.02, 0.1));
         esquivait = servi;
         cassee = cede;
         if (sonne && moi.etat !== 'sonne') {                       // il reprend ses esprits : jamais deux fois pareil
@@ -202,12 +213,43 @@ function bot_boxe(mode, style) {
     return { jouer, oublier };
 }
 
+/* ---------- Gégé ----------
+   Toujours en garde, et un seul coup, le lourd. Il ne feinte pas, n'esquive pas, et ne retient rien. */
+function bot_colosse(mode) {
+    // entre : ce qu'il attend entre deux coups ; riposte : ses chances de répondre à ce qui vient de taper dans sa garde, ou dans le vide
+    const { entre: [de, a], riposte } = { normal: { entre: [0.7, 1.7], riposte: 0.4 }, hardcore: { entre: [0.5, 1.3], riposte: 0.5 } }[mode];
+    let attente, vu;                 // vu : l'occasion du moment, il y a déjà réfléchi
+    const attendre = () => { attente = de + (a - de) * Math.random(); };
+    function oublier() { vu = false; attendre(); }
+    function jouer(combat, i, dt) {
+        const moi = combat.b[i], lui = combat.b[1 - i];
+        const occasion = lui.etat === 'decouvert' || (lui.etat === 'frappe' && lui.age >= COUPS_BOXE[lui.coup].impact && moi.etat === 'garde');
+        if (occasion && !vu && Math.random() < riposte) attente = 0;
+        vu = occasion;
+        moi.garde = moi.etat !== 'frappe';   // (la lever trop tôt annulerait son coup)
+        if (!combat.libre(moi) || (attente -= dt) > 0) return;
+        combat.ordonner(i, 'lourd');
+        moi.garde = false;
+        attendre();
+    }
+    oublier();
+    return { jouer, oublier };
+}
+
 /* ---------- Qui peut monter sur le ring ----------
-   Les persos du camp, dans la tenue qu'ils portent, et celui qui n'existe que pour la boxe. */
+   Les persos du camp, et ceux qui n'existent que pour la boxe. */
 const PUGILISTES = {
     soldat: { bot: 'methodique', texte: 'Ne feinte jamais. Ne pardonne rien.' },
     brute: { bot: 'fonceur', texte: 'Attaque sans arrêt.' },
     grenadier: { bot: 'guetteur', texte: 'Attend ta faute, bien à l\'abri.' },
     lassie: { bot: 'feinteur', texte: 'Feinte, et punit ceux qui y croient.' },
-    sergent: { bot: 'renard', texte: 'Prend son temps, et s\'habitue à toi.' }
+    sergent: { bot: 'renard', texte: 'Prend son temps, et s\'habitue à toi.', nom: 'Sergent' },
+    gege: { texte: 'Que des coups forts. Garde incassable.', nom: 'Gégé', solide: true }   // dans l'arène des bots seulement (pari.js)
 };
+// Celui-ci, face à un autre bot
+function bot_entre_bots(mode, id, autre) {
+    if (id === 'gege') return bot_colosse(mode);
+    const sait = id === 'brute' && autre === 'gege';
+    const lucide = autre !== 'gege' ? 1 : (sait ? { normal: 0.7, hardcore: 0.5 } : { normal: 0.88, hardcore: 0.35 })[mode];
+    return bot_boxe(mode, sait ? 'fonceurContreGege' : PUGILISTES[id].bot, true, lucide);
+}
